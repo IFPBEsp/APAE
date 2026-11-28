@@ -222,3 +222,35 @@ export function getStepForBackendField(
   }
   return undefined;
 }
+
+export function buildCreatePatientFormData(
+  state: MembersRegisterState,
+): FormData {
+  const { additionals, profile, personal } = state;
+  const patient = buildPatientPayload(state);
+  patient.registrationDate = serializeCivilDate(new Date());
+
+  const formData = new FormData();
+  formData.append(
+    "patient",
+    new Blob([JSON.stringify(patient)], { type: "application/json" }),
+  );
+
+  if (profile.photo instanceof File) {
+    formData.append("photo", profile.photo);
+  }
+
+  if (personal.cpfFile instanceof File) {
+    formData.append("cpf", personal.cpfFile);
+  }
+
+  if (personal.birth.file instanceof File) {
+    formData.append("birth_certificate", personal.birth.file);
+  }
+
+  if (additionals.disability.report instanceof File) {
+    formData.append("reports", additionals.disability.report);
+  }
+
+  return formData;
+}
