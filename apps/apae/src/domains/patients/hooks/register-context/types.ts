@@ -1,6 +1,7 @@
 export interface PersonalData {
   name: string;
   cpf: string;
+  cpfFile?: File;
   phone: string;
   rg: { number: string; issuing: { body: string; date: Date | null } };
   cns: string;
@@ -22,7 +23,7 @@ export interface KinshipData {
   cpf: string;
   alive: boolean;
   name: string;
-  occupation: string;
+  occupation?: string;
   isLegalGuardian?: boolean;
 }
 
@@ -54,7 +55,7 @@ export interface GuardianData {
   address: AddressData;
   name: string;
   kinship: string;
-  contact: string;
+  contact?: string;
   residesWithPatient?: boolean;
 }
 
