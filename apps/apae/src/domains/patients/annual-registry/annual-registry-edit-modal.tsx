@@ -117,7 +117,7 @@ export default function AnnualRegistryEditModal({
                             {...field}
                             className={`bg-slate-50 h-10 text-sm ${errors.familyIncome ? "border-red-500 focus-visible:ring-red-500" : "border-slate-200"}`}
                             placeholder="R$ 0,00"
-                            value={field.value}
+                            value={field.value ?? ""}
                             onChange={(e) => handleMoneyChange(e, field.onChange)}
                           />
                         </FormControl>

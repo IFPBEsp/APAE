@@ -15,7 +15,7 @@ public record ReplaceAnnualRegistryDTO(
 
         String diseases,
 
-        @NotNull @Positive
+        @Positive
         BigDecimal familyIncome,
         String continuousMedication,
 

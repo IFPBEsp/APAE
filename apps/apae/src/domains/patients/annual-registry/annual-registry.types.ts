@@ -24,7 +24,7 @@ export interface ServiceTypeItem {
 export interface AnnualRegistry {
   id?: string;
   bpc: boolean | string;
-  familyIncome: number | string;
+  familyIncome: number | string | null;
   diseases: string | null;
   continuousMedication: string | null;
   medications?: string;

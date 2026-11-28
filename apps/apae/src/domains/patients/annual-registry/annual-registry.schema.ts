@@ -3,10 +3,15 @@ import * as z from "zod";
 export const annualRegistryFormSchema = z.object({
   year: z.string().min(4, "Ano inválido"),
   bpc: z.enum(["true", "false"]),
-  familyIncome: z.string().min(1, "A renda é obrigatória").refine((val) => {
-    const num = parseFloat(val.replace(/[^\d]/g, ""));
-    return num >= 20000;
-  }, "Mínimo R$ 200,00"),
+    familyIncome: z
+    .string()
+    .optional()
+    .refine((val) => {
+      const digits = val?.replace(/\D/g, "") ?? "";
+      if (digits === "") return true;
+      const num = parseFloat(digits);
+      return !isNaN(num) && num >= 20000;
+    }, "Mínimo R$ 200,00"),
   diseases: z.string().optional(),
   continuousMedication: z.string().optional().nullable(),
   allergies: z.string().optional(),

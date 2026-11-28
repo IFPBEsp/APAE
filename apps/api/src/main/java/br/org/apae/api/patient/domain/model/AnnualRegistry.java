@@ -35,7 +35,7 @@ public class AnnualRegistry {
     @Column(name = "medicamentos_continuos")
     private String continuousMedication;
 
-    @Column(name = "renda_familiar", nullable = false)
+    @Column(name = "renda_familiar")
     private BigDecimal familyIncome;
 
     @Column(name = "ano", nullable = false)
