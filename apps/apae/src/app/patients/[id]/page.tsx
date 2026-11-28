@@ -72,7 +72,7 @@ export default function PersonDetailsPage() {
   interface AnnualRegistry {
     id?: string;
     bpc: boolean;
-    familyIncome: number;
+    familyIncome: number | null;
     diseases: string | null;
     continuousMedication: string | null;
     disorders?: { id?: string; name: string }[];

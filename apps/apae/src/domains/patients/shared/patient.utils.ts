@@ -43,10 +43,10 @@ export function buildPatientListQuery(
   return params;
 }
 
-function parseIncome(value: string) {
-  const clean = String(value).replace(/[^\d]/g, "");
-  const num = parseFloat(clean) * 0.01;
-  return Number.isNaN(num) ? 0.0 : num;
+function parseIncome(value?: string | null): number | null {
+  const digits = value?.replace(/\D/g, "") ?? "";
+  if (digits === "") return null;
+  return parseInt(digits, 10) / 100;
 }
 
 export function toNullableString(value?: string | null): string | null {
