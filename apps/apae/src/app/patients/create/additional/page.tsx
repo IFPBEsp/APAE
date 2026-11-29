@@ -254,7 +254,7 @@ export default function MembersRegisterAdditionalsPage() {
                 name="medications"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Tipo de medicação que toma</FormLabel>
+                    <FormLabel>Medicação</FormLabel>
                     <FormControl>
                       <Input
                         placeholder="Losartana, paracetamol"
@@ -328,7 +328,7 @@ export default function MembersRegisterAdditionalsPage() {
                   name="disability.report"
                   render={({ field, fieldState }) => (
                     <FormItem>
-                      <FormLabel>Laudo da Deficiência *</FormLabel>
+                      <FormLabel>Laudo *</FormLabel>
                       <FormControl>
                         <DocumentUpload
                           id={field.name}
@@ -358,7 +358,7 @@ export default function MembersRegisterAdditionalsPage() {
                   name="care.types"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Tipos de Atendimentos *</FormLabel>
+                      <FormLabel>Tipo de Atendimento *</FormLabel>
                       <FormControl>
                         <CreatableMultiSelect
                           key={`cares-select-${refreshKey}`}
