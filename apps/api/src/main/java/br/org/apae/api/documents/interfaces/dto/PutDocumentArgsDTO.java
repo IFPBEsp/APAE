@@ -24,7 +24,7 @@ public record PutDocumentArgsDTO(
 
     public static class Builder {
         private InputStream stream;
-        private long size;
+        private Long size;
         private DocumentCategory category;
         private DocumentType type;
         private String contentType;
@@ -69,7 +69,7 @@ public record PutDocumentArgsDTO(
         public PutDocumentArgsDTO build() {
             return new PutDocumentArgsDTO(
                     Optional.ofNullable(stream).orElseThrow(InsufficientDataException::new),
-                    size,
+                    Optional.ofNullable(size).orElseThrow(InsufficientDataException::new),
                     Optional.ofNullable(category).orElseThrow(InsufficientDataException::new),
                     Optional.ofNullable(type).orElseThrow(InsufficientDataException::new),
                     Optional.ofNullable(contentType).orElseThrow(InsufficientDataException::new),
