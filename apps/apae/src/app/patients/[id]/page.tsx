@@ -40,7 +40,7 @@ const InfoRow: React.FC<InfoRowProps> = ({ label, value }) => {
 
   if (value === null || value === undefined || value === "") {
     displayValue = "Não informado";
-  } else if (label === "Recebe BPC?") {
+  } else if (label === "Possui BPC?") {
     displayValue = (value === true || String(value).toLowerCase() === 'true') ? "Sim" : "Não";
   } else if (label === "Renda Familiar" && typeof value === 'number') {
     displayValue = value.toLocaleString('pt-BR', {
@@ -381,11 +381,11 @@ export default function PersonDetailsPage() {
               <div className="py-4 flex justify-center"><Loader2 className="h-6 w-6 animate-spin text-[#0D4F97]" /></div>
             ) : annualRegistry  ? (
               <div className="mt-2 animate-in fade-in slide-in-from-bottom-2">
-                <InfoRow label="Recebe BPC?" value={annualRegistry .bpc} />
+                <InfoRow label="Possui BPC?" value={annualRegistry .bpc} />
                 <InfoRow label="Renda Familiar" value={annualRegistry .familyIncome} />
                 <InfoRow label="Tipo de Atendimento" value={annualRegistry .serviceAreas?.map((atendimento) => atendimento.area).join(", ")} />
-                <InfoRow label="Doenças" value={annualRegistry.diseases?.trim() || null} />
-                <InfoRow label="Medicamentos Contínuos" value={annualRegistry .continuousMedication} />
+                <InfoRow label="Doenças (atuais e anteriores)" value={annualRegistry.diseases?.trim() || null} />
+                <InfoRow label="Medicação" value={annualRegistry .continuousMedication} />
                 <InfoRow label="Transtornos" value={annualRegistry.disorders?.map((d) => d.name).join(", ")} />
               </div>
             ) : (
