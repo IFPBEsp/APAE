@@ -37,6 +37,7 @@ yarn-error.log*
 # dados locais gerados pela suíte E2E
 .env.e2e
 tests/e2e/.auth/
+playwright-report/
 
 # vercel
 .vercel
