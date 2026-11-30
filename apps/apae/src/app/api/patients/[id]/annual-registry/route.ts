@@ -1,3 +1,4 @@
+import { SESSION_COOKIE_NAME } from "@/lib/session-cookie";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 
@@ -12,7 +13,7 @@ export async function POST(
     const body = await request.json();
 
     const cookieStore = await cookies();
-    const tokenRaw = cookieStore.get("session")?.value || 
+    const tokenRaw = cookieStore.get(SESSION_COOKIE_NAME)?.value ||
                      cookieStore.get("token")?.value || 
                      cookieStore.get("access_token")?.value;
 
