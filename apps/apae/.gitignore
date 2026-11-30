@@ -32,6 +32,11 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.e2e.example
+
+# dados locais gerados pela suíte E2E
+.env.e2e
+tests/e2e/.auth/
 
 # vercel
 .vercel
