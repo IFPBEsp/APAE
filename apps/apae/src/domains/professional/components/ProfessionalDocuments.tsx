@@ -125,6 +125,7 @@ export function ProfessionalDocuments({
       </div>
 
       <DocumentUpload
+        id="volunteerAgreement"
         label="Termo do Voluntário"
         file={volunteerFile}
         onFileChange={setVolunteerFile}
@@ -132,6 +133,7 @@ export function ProfessionalDocuments({
       />
 
       <DocumentUpload
+        id="curriculum"
         label="Currículo"
         file={curriculumFile}
         onFileChange={setCurriculumFile}
@@ -139,6 +141,7 @@ export function ProfessionalDocuments({
       />
 
       <DocumentUpload
+        id="attachmentAny"
         label="Anexo qualquer"
         multiple
         files={attachmentFiles}
