@@ -239,7 +239,7 @@ export default function MembersRegisterPersonalPage() {
                 <FormLabel>RG</FormLabel>
                 <FormControl>
                   <Input
-                    placeholder="12.345.678-9"
+                    placeholder="1234567"
                     maxLength={15}
                     value={field.value}
                     onChange={(e) => {
@@ -261,7 +261,7 @@ export default function MembersRegisterPersonalPage() {
                 <FormLabel>Órgão Emissor</FormLabel>
                 <FormControl>
                   <Input
-                    placeholder="SSP/SP"
+                    placeholder="SSP/PB"
                     maxLength={13}
                     value={field.value}
                     onChange={(e) => {
@@ -447,7 +447,7 @@ export default function MembersRegisterPersonalPage() {
                 <FormLabel>Naturalidade *</FormLabel>
                 <FormControl>
                   <Input
-                    placeholder="Brasil"
+                    placeholder="Esperança"
                     {...field}
                     onChange={(e) => field.onChange(capitalizeFirst(e.target.value))}
                   />
