@@ -187,7 +187,7 @@ export default function AnnualRegistryEditModal({
 
                     <FormField control={form.control} name="serviceTypes" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className={`font-bold text-xs ${errors.serviceTypes ? "text-red-500" : "text-slate-700"} mb-1.5 block`}>Tipos de Atendimento</FormLabel>
+                        <FormLabel className={`font-bold text-xs ${errors.serviceTypes ? "text-red-500" : "text-slate-700"} mb-1.5 block`}>Tipo de Atendimento</FormLabel>
                         <FormControl>
                           <GenericDatabaseSelect value={field.value || []} onChange={field.onChange} endpoint="/apae-geral/api/service-types" labelSingular="Tipo" placeholder="Selecione tipos..." labelKey="area" menuPlacement="top" />
                         </FormControl>
