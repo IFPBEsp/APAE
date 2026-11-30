@@ -195,7 +195,7 @@ export const Additionals = z.object({
   disability: z.object({
     types: z
       .array(z.string().min(1))
-      .min(1, "O tipo de atendimento é obrigatório."),
+      .min(1, "Selecione pelo menos uma opção."),
     report: documentFileSchema,
   }),
   care: z.object({
