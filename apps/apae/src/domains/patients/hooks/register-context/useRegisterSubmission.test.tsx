@@ -56,3 +56,51 @@ describe("useRegisterSubmission birth certificate upload", () => {
     expect(requestBody.has("birth_certificate")).toBe(false);
   });
 });
+
+describe("useRegisterSubmission rg upload", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.mocked(bffFetch).mockResolvedValue({
+      ok: false,
+      status: 400,
+      json: async () => ({}),
+    } as Response);
+  });
+
+  it("sends an attached rg copy with the expected multipart field", async () => {
+    const file = new File(["cópia"], "rg.pdf", {
+      type: "application/pdf",
+    });
+    const state: MembersRegisterState = {
+      ...initialState,
+      personal: {
+        ...initialState.personal,
+        rg: { ...initialState.personal.rg, file },
+      },
+    };
+    const { result } = renderHook(() =>
+      useRegisterSubmission(state, "patient-draft"),
+    );
+
+    await act(async () => {
+      await result.current();
+    });
+
+    const requestBody = vi.mocked(bffFetch).mock.calls[0][1]?.body as FormData;
+    expect(requestBody.get("rg")).toBe(file);
+  });
+
+  it("does not add the rg field when no file was selected", async () => {
+    const { result } = renderHook(() =>
+      useRegisterSubmission(initialState, "patient-draft"),
+    );
+
+    await act(async () => {
+      await result.current();
+    });
+
+    const requestBody = vi.mocked(bffFetch).mock.calls[0][1]?.body as FormData;
+    expect(requestBody.has("rg")).toBe(false);
+  });
+});
