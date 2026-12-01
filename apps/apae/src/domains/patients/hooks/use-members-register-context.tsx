@@ -57,6 +57,7 @@ function stripFiles(state: MembersRegisterState): MembersRegisterState {
   draft.personal.rg.file = initialState.personal.rg.file;
   draft.personal.cpfFile = initialState.personal.cpfFile;
   draft.profile.photo = initialState.profile.photo;
+  draft.address.proofOfAddress = initialState.address.proofOfAddress;
 
   return draft;
 }
@@ -156,7 +157,7 @@ export function MembersRegisterProvider({
     
     if (draft) {
       if (draft.step && draftNeedsFileWarning(draft.step)) {
-        toast.warning("Os arquivos anexados não ficam salvos no rascunho. Anexe novamente o laudo, a foto, a cópia da certidão de nascimento, a cópia do RG e a cópia do CPF.");
+                toast.warning("Os arquivos anexados não ficam salvos no rascunho. Anexe novamente o laudo, a foto, a cópia da certidão de nascimento, o comprovante de residência, a cópia do RG e a cópia do CPF.");
       }
       dispatch({
         type: "LOAD_ALL_DATA",
