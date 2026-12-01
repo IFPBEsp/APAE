@@ -64,3 +64,6 @@ O `package-lock.json` da raiz estava obsoleto e continha um workspace inexistent
 - `pnpm test`: 141 testes executados, sem falhas.
 - `pnpm build`: build de producao concluido com sucesso.
 - `trivy fs --severity HIGH,CRITICAL .`: somente as duas CVEs de `spring-webmvc` sem patch na linha 6.2.x, ignoradas com justificativa no `.trivyignore`.
+
+## 3. Pendências de Correção Upstream (SO)
+- As 2 vulnerabilidades HIGH remanescentes na imagem do frontend (`libssl3t64`) possuem status `fix_deferred` pelo mantenedor do Debian upstream. Estão registradas como pendências fora do escopo de código da aplicação e serão corrigidas automaticamente nos próximos rebuilds da base oficial Distroless.
