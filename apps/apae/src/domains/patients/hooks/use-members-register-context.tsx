@@ -44,7 +44,7 @@ type DraftCache = {
   step?: MembersRegisterStep;
   personal?: {
     rg?: { issuing?: { date?: string | Date | null; } };
-    birth?: { date?: string | Date };
+    birth?: { date?: string | Date | null };
   };
 };
 
@@ -70,9 +70,12 @@ function reviveDates(obj: DraftCache) {
       : null;
   }
 
-  if (obj.personal?.birth?.date) {
-    obj.personal.birth.date =
-      parseCivilDate(obj.personal.birth.date) ?? new Date();
+  if (obj.personal?.birth) {
+    const birthDate = obj.personal.birth.date;
+
+    obj.personal.birth.date = birthDate
+      ? parseCivilDate(birthDate) ?? null
+      : null;
   }
 
   return obj;
