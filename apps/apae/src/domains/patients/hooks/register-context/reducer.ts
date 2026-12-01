@@ -92,7 +92,7 @@ export const initialState: MembersRegisterState = {
     nis: "",
     birth: {
       certificate: "",
-      date: new Date(),
+      date: null,
       place: "",
       file: undefined,
       registryOffice: undefined,

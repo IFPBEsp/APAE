@@ -1,4 +1,4 @@
-import z, { ZodCoercedDate } from "zod";
+import z from "zod";
 import { parseCivilDate } from "@/lib/date";
 import { optionalPhotoSchema } from "@/lib/photo.schema";
 import {
@@ -34,6 +34,8 @@ const BIRTH_CERTIFICATE_MAX_DIGITS = 32;
 const BIRTH_CERTIFICATE_REQUIRED_MESSAGE =
   "Informe o número da certidão de nascimento";
 
+const BIRTH_DATE_REQUIRED_MESSAGE = "Data de nascimento é obrigatória";
+
 const countDigits = (value: string) => value.replace(/\D/g, "").length;
 
 export const birthCertificateSchema = z
@@ -49,11 +51,17 @@ const civilDateSchema = (
   futureMessage: string,
   minYearsBack: number,
   minMessage: string,
+  requiredMessage: string,
 ) =>
   z.preprocess(
     (value) => parseCivilDate(value as string | Date | null | undefined),
     z
-      .date({ error: "Data inválida" })
+      .date({
+        error: (issue) =>
+          issue.input === null || issue.input === undefined
+            ? requiredMessage
+            : "Data inválida",
+      })
       .refine((date) => date <= new Date(), { message: futureMessage })
       .refine(
         (date) => {
@@ -63,9 +71,9 @@ const civilDateSchema = (
         },
         { message: minMessage },
       ),
-  ) as unknown as ZodCoercedDate<Date>;
+  ) as unknown as z.ZodType<Date, string | Date | null | undefined>;
 
-  const optionalCivilDateSchema = z
+const optionalCivilDateSchema = z
   .union([z.string(), z.date(), z.null(), z.undefined()])
   .transform((value): Date | null => {
     if (value === "" || value === null || value === undefined) {
@@ -74,10 +82,9 @@ const civilDateSchema = (
 
     return parseCivilDate(value as string | Date) ?? null;
   })
-  .refine(
-    (date) => date === null || date <= new Date(),
-    { message: "Data de emissão não pode ser futura" },
-  )
+  .refine((date) => date === null || date <= new Date(), {
+    message: "Data de emissão não pode ser futura",
+  })
   .refine(
     (date) => {
       if (date === null) return true;
@@ -118,26 +125,27 @@ export const Personal = z
     nis: NIS,
     birth: z
       .object({
-      certificate: birthCertificateSchema,
-      file: z.instanceof(File).optional(),
-      registryOffice: z.string().optional(),
-      book: z.string().optional(),
-      fls: z.string().optional(),
-      date: civilDateSchema(
-        "Data de nascimento não pode ser futura",
-        150,
-        "Data de nascimento inválida",
-      ).refine(
-        (date) => {
-          const today = new Date();
-          const age = today.getFullYear() - date.getFullYear();
-          return age >= 0;
-        },
-        {
-          message: "Idade deve ser positiva",
-        },
-      ) as ZodCoercedDate<Date>,
-      place: z.string().min(1, "Naturalidade é obrigatória."),
+        certificate: birthCertificateSchema,
+        file: z.instanceof(File).optional(),
+        registryOffice: z.string().optional(),
+        book: z.string().optional(),
+        fls: z.string().optional(),
+        date: civilDateSchema(
+          "Data de nascimento não pode ser futura",
+          150,
+          "Data de nascimento inválida",
+          BIRTH_DATE_REQUIRED_MESSAGE,
+        ).refine(
+          (date) => {
+            const today = new Date();
+            const age = today.getFullYear() - date.getFullYear();
+            return age >= 0;
+          },
+          {
+            message: "Idade deve ser positiva",
+          },
+        ),
+        place: z.string().min(1, "Naturalidade é obrigatória."),
       })
       .superRefine((birth, ctx) => {
         const digits = countDigits(birth.certificate);
@@ -175,6 +183,7 @@ export const Personal = z
       });
       return;
     }
+    if (!data.birth.date) return;
 
     if (data.rg.issuing.date <= data.birth.date) {
       ctx.addIssue({

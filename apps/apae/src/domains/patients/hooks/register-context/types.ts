@@ -8,7 +8,7 @@ export interface PersonalData {
   nis: string;
   birth: {
     certificate: string;
-    date: Date;
+    date: Date | null;
     place: string;
     file?: File;
     registryOffice?: string;

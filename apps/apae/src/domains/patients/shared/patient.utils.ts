@@ -82,7 +82,9 @@ export function buildPatientPayload(
   return {
     fullName: personal.name || "Não informado",
     nationality: personal.birth.place || "Brasileiro",
-    birthDate: serializeCivilDate(personal.birth.date),
+    birthDate: personal.birth.date
+      ? serializeCivilDate(personal.birth.date)
+      : "",
     contact: personal.phone || null,
     birthCertificateNumber: personal.birth.certificate,
     registryOffice: personal.birth.registryOffice?.trim() || null,
