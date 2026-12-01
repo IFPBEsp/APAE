@@ -152,7 +152,7 @@ export function MembersRegisterProvider({
     
     if (draft) {
       if (draft.step && draftNeedsFileWarning(draft.step)) {
-        toast.warning("Os arquivos anexados não ficam salvos no rascunho. Anexe novamente o laudo, a foto e a cópia da certidão de nascimento.");
+        toast.warning("Os arquivos anexados não ficam salvos no rascunho. Anexe novamente o laudo, a foto, a cópia da certidão de nascimento e o comprovante de residência.");
       }
       dispatch({
         type: "LOAD_ALL_DATA",

@@ -56,3 +56,48 @@ describe("useRegisterSubmission birth certificate upload", () => {
     expect(requestBody.has("birth_certificate")).toBe(false);
   });
 });
+
+describe("useRegisterSubmission proof of address upload", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.mocked(bffFetch).mockResolvedValue({
+      ok: false,
+      status: 400,
+      json: async () => ({}),
+    } as Response);
+  });
+
+  it("sends an attached proof of address with the expected multipart field", async () => {
+    const file = new File(["comprovante"], "comprovante.pdf", {
+      type: "application/pdf",
+    });
+    const state: MembersRegisterState = {
+      ...initialState,
+      address: { ...initialState.address, proofOfAddress: file },
+    };
+    const { result } = renderHook(() =>
+      useRegisterSubmission(state, "patient-draft"),
+    );
+
+    await act(async () => {
+      await result.current();
+    });
+
+    const requestBody = vi.mocked(bffFetch).mock.calls[0][1]?.body as FormData;
+    expect(requestBody.get("proof_of_address")).toBe(file);
+  });
+
+  it("does not add the proof of address field when no file was selected", async () => {
+    const { result } = renderHook(() =>
+      useRegisterSubmission(initialState, "patient-draft"),
+    );
+
+    await act(async () => {
+      await result.current();
+    });
+
+    const requestBody = vi.mocked(bffFetch).mock.calls[0][1]?.body as FormData;
+    expect(requestBody.has("proof_of_address")).toBe(false);
+  });
+});
