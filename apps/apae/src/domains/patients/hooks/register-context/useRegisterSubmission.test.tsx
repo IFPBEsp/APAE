@@ -62,6 +62,44 @@ describe("useRegisterSubmission birth certificate upload", () => {
   });
 });
 
+describe("useRegisterSubmission rg upload", () => {
+  it("sends an attached rg copy with the expected multipart field", async () => {
+    const file = new File(["cópia"], "rg.pdf", {
+      type: "application/pdf",
+    });
+    const state: MembersRegisterState = {
+      ...initialState,
+      personal: {
+        ...initialState.personal,
+        rg: { ...initialState.personal.rg, file },
+      },
+    };
+    const { result } = renderHook(() =>
+      useRegisterSubmission(state, "patient-draft"),
+    );
+
+    await act(async () => {
+      await result.current();
+    });
+
+    const requestBody = vi.mocked(bffFetch).mock.calls[0][1]?.body as FormData;
+    expect(requestBody.get("rg")).toBe(file);
+  });
+
+  it("does not add the rg field when no file was selected", async () => {
+    const { result } = renderHook(() =>
+      useRegisterSubmission(initialState, "patient-draft"),
+    );
+
+    await act(async () => {
+      await result.current();
+    });
+
+    const requestBody = vi.mocked(bffFetch).mock.calls[0][1]?.body as FormData;
+    expect(requestBody.has("rg")).toBe(false);
+  });
+});
+
 describe("useRegisterSubmission CPF copy upload", () => {
   it("sends an attached CPF copy with the 'cpf' multipart field alongside patient JSON", async () => {
     const cpfFile = new File(["cópia"], "cpf.pdf", {

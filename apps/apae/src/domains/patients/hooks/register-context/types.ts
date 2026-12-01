@@ -3,7 +3,11 @@ export interface PersonalData {
   cpf: string;
   cpfFile?: File;
   phone: string;
-  rg: { number: string; issuing: { body: string; date: Date | null } };
+  rg: {
+    number: string;
+    issuing: { body: string; date: Date | null };
+    file?: File;
+  };
   cns: string;
   nis: string;
   birth: {

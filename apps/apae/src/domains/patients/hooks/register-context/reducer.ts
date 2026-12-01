@@ -87,7 +87,7 @@ export const initialState: MembersRegisterState = {
     cpf: "",
     cpfFile: undefined,
     phone: "",
-    rg: { number: "", issuing: { body: "", date: null } },
+    rg: { number: "", issuing: { body: "", date: null }, file: undefined },
     cns: "",
     nis: "",
     birth: {
