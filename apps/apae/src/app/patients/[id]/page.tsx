@@ -255,7 +255,7 @@ export default function PersonDetailsPage() {
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-4">
             <InfoRow label="CPF" value={person.cpf} />
             <InfoRow label="RG" value={person.rg} />
-            <InfoRow label="Orgão Emissor" value={person.issuingAgency} />
+            <InfoRow label="Órgão Emissor" value={person.issuingAgency} />
             <InfoRow label="Data de Emissão" value={person.issueDate} />
             <InfoRow label="CNS" value={person.cns} />
             <InfoRow label="NIS" value={person.nis} />
@@ -299,10 +299,11 @@ export default function PersonDetailsPage() {
                 <InfoRow label="Complemento" value={person.guardian.address?.complement} />
               </div>
             )}
+            {!!person.parents?.length && <p className="mb-2 px-2 font-bold text-base">Parentes</p>}
             {person.parents?.map((parent) => (
               <div key={parent.id} className="mb-2 p-2 border-t border-gray-200">
-                <p className="font-bold text-base">Parentes</p>
                 <InfoRow label="Nome" value={parent.name} />
+                <InfoRow label="RG" value={parent.rg} />
                 <InfoRow label="CPF" value={parent.cpf} />
                 <InfoRow label="Parentesco" value={parent.kinship}/>
                 <InfoRow label="Profissão" value={parent.profession?.trim() || null} />
