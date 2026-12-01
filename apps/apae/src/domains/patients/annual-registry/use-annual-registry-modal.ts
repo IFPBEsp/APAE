@@ -37,9 +37,10 @@ function formatCurrencyForDisplay(value: number | string) {
   return Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
-function cleanCurrency(value: string) {
-  if (!value) return "0.00";
-  return value.replace(/[^\d,]/g, "").replace(",", ".");
+function cleanCurrency(value?: string | null): number | null {
+  const digits = value?.replace(/\D/g, "") ?? "";
+  if (digits === "") return null;
+  return parseInt(digits, 10) / 100;
 }
 
 function cleanPatientData(data: Record<string, unknown>) {
@@ -223,7 +224,7 @@ export function useAnnualRegistryModal({
     e: React.ChangeEvent<HTMLInputElement>,
     onChange: (value: string) => void,
   ) => {
-    const value = e.target.value.replace(/\D/g, "");
+    const value = e.target.value.replace(/\D/g, "").replace(/^0+/, "");
     if (value === "") { onChange(""); return; }
     onChange((parseFloat(value) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
   };
@@ -233,7 +234,7 @@ export function useAnnualRegistryModal({
     toast.dismiss();
     try {
       const registryId = initialData?.id;
-      const income = parseFloat(cleanCurrency(data.familyIncome));
+      const income = cleanCurrency(data.familyIncome);
       const medicationPayload = toNullableString(data.continuousMedication);
 
       const regPayload = {

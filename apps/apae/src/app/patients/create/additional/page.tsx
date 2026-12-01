@@ -40,7 +40,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useDisordersContext } from "@/domains/disorders/use-disorders";
-import { formatCurrency, capitalizeFirst } from "@/lib/formats";
+import { formatOptionalCurrency, capitalizeFirst } from "@/lib/formats";
 import { useFetchServiceTypes } from "@/domains/service-types";
 import { CreateCare } from "@/domains/patients/schemas/care-schemas";
 
@@ -254,7 +254,7 @@ export default function MembersRegisterAdditionalsPage() {
                 name="medications"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Tipo de medicação que toma</FormLabel>
+                    <FormLabel>Medicação</FormLabel>
                     <FormControl>
                       <Input
                         placeholder="Losartana, paracetamol"
@@ -328,7 +328,7 @@ export default function MembersRegisterAdditionalsPage() {
                   name="disability.report"
                   render={({ field, fieldState }) => (
                     <FormItem>
-                      <FormLabel>Laudo da Deficiência *</FormLabel>
+                      <FormLabel>Laudo *</FormLabel>
                       <FormControl>
                         <DocumentUpload
                           id={field.name}
@@ -358,7 +358,7 @@ export default function MembersRegisterAdditionalsPage() {
                   name="care.types"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Tipos de Atendimentos *</FormLabel>
+                      <FormLabel>Tipo de Atendimento *</FormLabel>
                       <FormControl>
                         <CreatableMultiSelect
                           key={`cares-select-${refreshKey}`}
@@ -394,14 +394,14 @@ export default function MembersRegisterAdditionalsPage() {
                   name="householdIncome"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Renda Familiar *:</FormLabel>
+                      <FormLabel>Renda Familiar:</FormLabel>
                       <FormControl>
                         <Input
                           placeholder="R$ 2.100,00"
                           maxLength={15}
-                          value={field.value}
+                          value={field.value ?? ""}
                           onChange={(e) =>
-                            field.onChange(formatCurrency(e.target.value))
+                            field.onChange(formatOptionalCurrency(e.target.value))
                           }
                         />
                       </FormControl>

@@ -43,10 +43,10 @@ export function buildPatientListQuery(
   return params;
 }
 
-function parseIncome(value: string) {
-  const clean = String(value).replace(/[^\d]/g, "");
-  const num = parseFloat(clean) * 0.01;
-  return Number.isNaN(num) ? 0.0 : num;
+function parseIncome(value?: string | null): number | null {
+  const digits = value?.replace(/\D/g, "") ?? "";
+  if (digits === "") return null;
+  return parseInt(digits, 10) / 100;
 }
 
 export function toNullableString(value?: string | null): string | null {
@@ -221,4 +221,40 @@ export function getStepForBackendField(
     return MembersRegisterStep.GUARDIAN;
   }
   return undefined;
+}
+
+export function buildCreatePatientFormData(
+  state: MembersRegisterState,
+): FormData {
+  const { additionals, profile, personal } = state;
+  const patient = buildPatientPayload(state);
+  patient.registrationDate = serializeCivilDate(new Date());
+
+  const formData = new FormData();
+  formData.append(
+    "patient",
+    new Blob([JSON.stringify(patient)], { type: "application/json" }),
+  );
+
+  if (profile.photo instanceof File) {
+    formData.append("photo", profile.photo);
+  }
+
+  if (personal.cpfFile instanceof File) {
+    formData.append("cpf", personal.cpfFile);
+  }
+
+  if (personal.birth.file instanceof File) {
+    formData.append("birth_certificate", personal.birth.file);
+  }
+
+  if (personal.rg.file instanceof File) {
+    formData.append("rg", personal.rg.file);
+  }
+
+  if (additionals.disability.report instanceof File) {
+    formData.append("reports", additionals.disability.report);
+  }
+
+  return formData;
 }

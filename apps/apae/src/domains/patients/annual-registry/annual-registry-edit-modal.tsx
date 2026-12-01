@@ -97,7 +97,7 @@ export default function AnnualRegistryEditModal({
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField control={form.control} name="bpc" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-slate-700 font-bold text-xs">Recebe BPC?</FormLabel>
+                        <FormLabel className="text-slate-700 font-bold text-xs">Possui BPC?</FormLabel>
                         <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl><SelectTrigger className="bg-slate-50 border-slate-200 h-10 text-sm"><SelectValue placeholder="Selecione" /></SelectTrigger></FormControl>
                           <SelectContent>
@@ -117,7 +117,7 @@ export default function AnnualRegistryEditModal({
                             {...field}
                             className={`bg-slate-50 h-10 text-sm ${errors.familyIncome ? "border-red-500 focus-visible:ring-red-500" : "border-slate-200"}`}
                             placeholder="R$ 0,00"
-                            value={field.value}
+                            value={field.value ?? ""}
                             onChange={(e) => handleMoneyChange(e, field.onChange)}
                           />
                         </FormControl>
@@ -153,10 +153,10 @@ export default function AnnualRegistryEditModal({
 
                     <FormField control={form.control} name="continuousMedication" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className={`font-bold text-xs ${errors.continuousMedication ? "text-red-500" : "text-slate-700"}`}>Medicamentos</FormLabel>
+                        <FormLabel className={`font-bold text-xs ${errors.continuousMedication ? "text-red-500" : "text-slate-700"}`}>Medicação</FormLabel>
                         <FormControl>
                           <div className={errors.continuousMedication ? "border-red-500 border rounded-md" : ""}>
-                            <StringMultiSelect value={field.value || ""} onChange={field.onChange} placeholder="Digite medicamentos..." />
+                            <StringMultiSelect value={field.value || ""} onChange={field.onChange} placeholder="Digite a medicação..." />
                           </div>
                         </FormControl>
                         <FormMessage />
@@ -187,7 +187,7 @@ export default function AnnualRegistryEditModal({
 
                     <FormField control={form.control} name="serviceTypes" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className={`font-bold text-xs ${errors.serviceTypes ? "text-red-500" : "text-slate-700"} mb-1.5 block`}>Tipos de Atendimento</FormLabel>
+                        <FormLabel className={`font-bold text-xs ${errors.serviceTypes ? "text-red-500" : "text-slate-700"} mb-1.5 block`}>Tipo de Atendimento</FormLabel>
                         <FormControl>
                           <GenericDatabaseSelect value={field.value || []} onChange={field.onChange} endpoint="/apae-geral/api/service-types" labelSingular="Tipo" placeholder="Selecione tipos..." labelKey="area" menuPlacement="top" />
                         </FormControl>

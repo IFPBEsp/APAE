@@ -17,8 +17,9 @@ import {
 } from "@/components/ui/select";
 
 const documentTypeTranslations: Record<string, string> = {
-  MEDICAL_REPORT: "Laudo Médico",
+  MEDICAL_REPORT: "Laudo",
   BIRTH_CERTIFICATE: "Certidão de Nascimento",
+  CPF: "CPF",
   PRESCRIPTION: "Receita Médica",
   EXAM: "Exame",
   VACCINE_CARD: "Cartão de Vacina",

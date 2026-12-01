@@ -93,6 +93,7 @@ export const Personal = z
   .object({
     name: nomeCompletoSchema,
     cpf: cpfSchema,
+    cpfFile: z.instanceof(File).optional(),
     phone: z
       .string()
       .optional()
@@ -195,7 +196,7 @@ export const Additionals = z.object({
   disability: z.object({
     types: z
       .array(z.string().min(1))
-      .min(1, "O tipo de atendimento é obrigatório."),
+      .min(1, "Selecione pelo menos uma opção."),
     report: documentFileSchema,
   }),
   care: z.object({
@@ -206,9 +207,11 @@ export const Additionals = z.object({
   bpc: z.boolean(),
   householdIncome: z
     .string()
-    .min(1, "A renda familiar é obrigatória.")
+    .optional()
     .refine((val) => {
-      const num = parseFloat(val.replace(/[^\d]/g, ""));
+      const digits = val?.replace(/\D/g, "") ?? "";
+      if (digits === "") return true;
+      const num = parseFloat(digits);
       return !isNaN(num) && num >= 20000;
     }, "A renda familiar deve ser pelo menos R$ 200,00"),
 });
