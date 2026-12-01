@@ -4,6 +4,7 @@
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import DocumentCategoriesCard from "@/domains/documents/shared/document-categories-card";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -202,6 +203,7 @@ export default function PersonDetailsPage() {
   }
 
   const hasRegistry = !!annualRegistry;
+  const years = existingYears.length > 0 ? existingYears : [new Date().getFullYear().toString()];
 
   return (
     <main className="container mx-auto p-4 md:p-6">
@@ -315,7 +317,7 @@ export default function PersonDetailsPage() {
 
         {/* --- CARD DE SAÚDE DINÂMICO --- */}
         <Card className="w-full relative font-nunito">
-          <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <CardHeader className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <CardTitle className="text-[#0D4F97]">Informações de Saúde</CardTitle>
             <div className="flex flex-wrap items-center gap-2">
               <TooltipProvider>
@@ -346,20 +348,20 @@ export default function PersonDetailsPage() {
                     {!hasRegistry && !loadingRegistry && (<TooltipContent><p>Não existe registro para este ano.</p></TooltipContent>)}
                 </Tooltip>
               </TooltipProvider>
-              <div className="flex items-center gap-1 border border-gray-300 rounded-md px-2 py-1 h-8">
-                 <label htmlFor="year-select" className="text-sm font-semibold text-gray-600">Ano:</label>
-                <select
-                    id="year-select"
-                    value={selectedYear}
-                    onChange={(e) => setSelectedYear(e.target.value)}
-                    className="text-sm focus:outline-none bg-transparent"
-                >
-                    {existingYears.length > 0 ? (
-                        existingYears.map((year) => <option key={year} value={year}>{year}</option>)
-                    ) : (
-                        <option value={new Date().getFullYear()}>{new Date().getFullYear()}</option>
-                    )}
-                </select>
+              <div className="flex items-center gap-2">
+                <label htmlFor="year-select" className="text-sm font-medium text-gray-600">Ano:</label>
+                <Select value={selectedYear} onValueChange={setSelectedYear}>
+                  <SelectTrigger id="year-select" size="sm" className="w-20 bg-white border-gray-300 sm:w-24">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {years.map((year) => (
+                      <SelectItem key={year} value={year}>
+                        {year}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
           </CardHeader>
