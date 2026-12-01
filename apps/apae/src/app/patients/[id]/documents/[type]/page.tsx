@@ -17,8 +17,9 @@ import {
 } from "@/components/ui/select";
 
 const documentTypeTranslations: Record<string, string> = {
-  MEDICAL_REPORT: "Laudo Médico",
+  MEDICAL_REPORT: "Laudo",
   BIRTH_CERTIFICATE: "Certidão de Nascimento",
+  CPF: "CPF",
   PRESCRIPTION: "Receita Médica",
   EXAM: "Exame",
   VACCINE_CARD: "Cartão de Vacina",
@@ -27,6 +28,7 @@ const documentTypeTranslations: Record<string, string> = {
   PHOTO: "Foto",
   EXAMINATION: "Exame",
   PROOF_OF_ADDRESS: "Comprovante de Residência",
+  RG: "RG",
   OTHER: "Outro",
 };
 
@@ -72,7 +74,6 @@ export default function DocumentTypePage() {
   const [replaceFile, setReplaceFile] = React.useState<File | null>(null);
   const [replaceLoading, setReplaceLoading] = React.useState(false);
 
-  // Generate a list of years (last 5 years + current year + next year)
   const availableYears = React.useMemo(() => {
     const currentYear = new Date().getFullYear();
     const years = [];

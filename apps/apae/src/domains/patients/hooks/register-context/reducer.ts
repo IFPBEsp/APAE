@@ -85,13 +85,14 @@ export const initialState: MembersRegisterState = {
   personal: {
     name: "",
     cpf: "",
+    cpfFile: undefined,
     phone: "",
-    rg: { number: "", issuing: { body: "", date: null } },
+    rg: { number: "", issuing: { body: "", date: null }, file: undefined },
     cns: "",
     nis: "",
     birth: {
       certificate: "",
-      date: new Date(),
+      date: null,
       place: "",
       file: undefined,
       registryOffice: undefined,

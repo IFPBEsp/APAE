@@ -153,6 +153,40 @@ export default function MembersRegisterPersonalPage() {
             )}
           />
 
+          {!isEditing && (
+            <FormField
+              control={form.control}
+              name="cpfFile"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Cópia do CPF (opcional)</FormLabel>
+                  <FormControl>
+                    <FileInputButton
+                      id={field.name}
+                      className="min-w-3xs"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (file) field.onChange(file);
+                      }}
+                    >
+                      {field.value instanceof File ? (
+                        <span
+                          className="truncate text-left"
+                          title={field.value.name}
+                        >
+                          Arquivo: {field.value.name}
+                        </span>
+                      ) : (
+                        "Selecionar Cópia do CPF"
+                      )}
+                    </FileInputButton>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
+
           <FormField
             control={form.control}
             name="cns"
@@ -205,7 +239,7 @@ export default function MembersRegisterPersonalPage() {
                 <FormLabel>RG</FormLabel>
                 <FormControl>
                   <Input
-                    placeholder="12.345.678-9"
+                    placeholder="1234567"
                     maxLength={15}
                     value={field.value}
                     onChange={(e) => {
@@ -227,7 +261,7 @@ export default function MembersRegisterPersonalPage() {
                 <FormLabel>Órgão Emissor</FormLabel>
                 <FormControl>
                   <Input
-                    placeholder="SSP/SP"
+                    placeholder="SSP/PB"
                     maxLength={13}
                     value={field.value}
                     onChange={(e) => {
@@ -267,6 +301,34 @@ export default function MembersRegisterPersonalPage() {
               </FormItem>
             )}
           />
+
+          {}
+          {!isEditing && (
+            <FormField
+              control={form.control}
+              name="rg.file"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Cópia do RG (opcional)</FormLabel>
+                  <FormControl>
+                    <FileInputButton
+                      id={field.name}
+                      className="min-w-3xs"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (file) field.onChange(file);
+                      }}
+                    >
+                      {field.value instanceof File
+                        ? `Arquivo: ${field.value.name}`
+                        : "Selecionar Cópia do RG"}
+                    </FileInputButton>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
 
           <FormField
             control={form.control}
@@ -413,7 +475,7 @@ export default function MembersRegisterPersonalPage() {
                 <FormLabel>Naturalidade *</FormLabel>
                 <FormControl>
                   <Input
-                    placeholder="Brasil"
+                    placeholder="Esperança"
                     {...field}
                     onChange={(e) => field.onChange(capitalizeFirst(e.target.value))}
                   />
