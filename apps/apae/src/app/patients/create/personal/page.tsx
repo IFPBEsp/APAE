@@ -25,14 +25,21 @@ import {
 import { Personal } from "@/domains/patients/schemas/member-schemas";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { handleBackendValidationErrors } from "@/lib/utils/form-errors";
 import { formatCivilDateDisplayValue } from "@/lib/date";
 import { InputMask } from "@react-input/mask";
 
-import { DoubleColumn, FileInputButton, FormButton, MembersRegisterForm } from "@/domains/patients/components/form";
+import {
+  DoubleColumn,
+  FormButton,
+  MembersRegisterForm,
+  OptionalDocumentField,
+} from "@/domains/patients/components/form";
 import z from "zod";
+
+const documentFields = ["cpfFile", "rg.file", "birth.file"] as const;
 
 export default function MembersRegisterPersonalPage() {
   const {
@@ -41,6 +48,7 @@ export default function MembersRegisterPersonalPage() {
   } = useMembersRegisterContext();
 
   const [isLoading, setIsLoading] = useState(false);
+  const skipPersonalReset = useRef(false);
 
   const pathname = usePathname();
   const router = useRouter();
@@ -62,6 +70,10 @@ export default function MembersRegisterPersonalPage() {
     certificateDigits >= 1 && certificateDigits <= 31;
 
   useEffect(() => {
+    if (skipPersonalReset.current) {
+      skipPersonalReset.current = false;
+      return;
+    }
     if (personal.name !== "") {
       form.reset(personal);
     }
@@ -72,14 +84,20 @@ export default function MembersRegisterPersonalPage() {
     try {
       setPersonalData({
         ...values,
-      rg: {
-        ...values.rg,
-        issuing: {
-          ...values.rg.issuing,
-          date: values.rg.issuing.date ?? null,
+        cpfFile: values.cpfFile ?? undefined,
+        rg: {
+          ...values.rg,
+          file: values.rg.file ?? undefined,
+          issuing: {
+            ...values.rg.issuing,
+            date: values.rg.issuing.date ?? null,
+          },
         },
-      },
-    });
+        birth: {
+          ...values.birth,
+          file: values.birth.file ?? undefined,
+        },
+      });
       setStep(MembersRegisterStep.KINSHIPS);
     } catch (error: unknown) {
       const err = error as { response?: { data?: Record<string, string[]> } };
@@ -95,7 +113,18 @@ export default function MembersRegisterPersonalPage() {
     <Form {...form}>
       <MembersRegisterForm
         title={isEditing ? "Editar Dados Pessoais" : "Dados Pessoais"}
-        onSubmit={form.handleSubmit(onSubmit)}
+        onSubmit={(event) => {
+          if (
+            !isEditing &&
+            documentFields.some(
+              (name) => form.getFieldState(name).error?.type === "manual",
+            )
+          ) {
+            event.preventDefault();
+            return;
+          }
+          void form.handleSubmit(onSubmit)(event);
+        }}
         buttons={
           <div className="flex gap-4">
             <FormButton
@@ -154,36 +183,15 @@ export default function MembersRegisterPersonalPage() {
           />
 
           {!isEditing && (
-            <FormField
+            <OptionalDocumentField
               control={form.control}
               name="cpfFile"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Cópia do CPF (opcional)</FormLabel>
-                  <FormControl>
-                    <FileInputButton
-                      id={field.name}
-                      className="min-w-3xs"
-                      onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        if (file) field.onChange(file);
-                      }}
-                    >
-                      {field.value instanceof File ? (
-                        <span
-                          className="truncate text-left"
-                          title={field.value.name}
-                        >
-                          Arquivo: {field.value.name}
-                        </span>
-                      ) : (
-                        "Selecionar Cópia do CPF"
-                      )}
-                    </FileInputButton>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+              label="Cópia do CPF (opcional)"
+              onRemove={() => {
+                if (!personal.cpfFile) return;
+                skipPersonalReset.current = true;
+                setPersonalData({ cpfFile: undefined });
+              }}
             />
           )}
 
@@ -304,29 +312,15 @@ export default function MembersRegisterPersonalPage() {
 
           {}
           {!isEditing && (
-            <FormField
+            <OptionalDocumentField
               control={form.control}
               name="rg.file"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Cópia do RG (opcional)</FormLabel>
-                  <FormControl>
-                    <FileInputButton
-                      id={field.name}
-                      className="min-w-3xs"
-                      onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        if (file) field.onChange(file);
-                      }}
-                    >
-                      {field.value instanceof File
-                        ? `Arquivo: ${field.value.name}`
-                        : "Selecionar Cópia do RG"}
-                    </FileInputButton>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+              label="Cópia do RG (opcional)"
+              onRemove={() => {
+                if (!personal.rg.file) return;
+                skipPersonalReset.current = true;
+                setPersonalData({ rg: { ...personal.rg, file: undefined } });
+              }}
             />
           )}
 
@@ -352,29 +346,15 @@ export default function MembersRegisterPersonalPage() {
           />
 
           {!isEditing && (
-            <FormField
+            <OptionalDocumentField
               control={form.control}
               name="birth.file"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Cópia da Certidão de Nascimento (opcional)</FormLabel>
-                  <FormControl>
-                    <FileInputButton
-                      id={field.name}
-                      className="min-w-3xs"
-                      onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        if (file) field.onChange(file);
-                      }}
-                    >
-                      {field.value instanceof File
-                        ? `Arquivo: ${field.value.name}`
-                        : "Selecionar Cópia da Certidão de Nascimento"}
-                    </FileInputButton>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+              label="Cópia da Certidão de Nascimento (opcional)"
+              onRemove={() => {
+                if (!personal.birth.file) return;
+                skipPersonalReset.current = true;
+                setPersonalData({ birth: { ...personal.birth, file: undefined } });
+              }}
             />
           )}
 

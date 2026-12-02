@@ -26,12 +26,17 @@ import { Address } from "@/domains/patients/schemas/member-schemas";
 import { EditAddress } from "@/domains/patients/schemas/edit-member-schemas";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { handleBackendValidationErrors } from "@/lib/utils/form-errors";
 import { Checkbox } from "@/components/ui/checkbox";
 
-import { DoubleColumn, FileInputButton, FormButton, MembersRegisterForm } from "@/domains/patients/components/form";
+import {
+  DoubleColumn,
+  FormButton,
+  MembersRegisterForm,
+  OptionalDocumentField,
+} from "@/domains/patients/components/form";
 import z from "zod";
 
 export default function MembersRegisterAddressPage() {
@@ -41,6 +46,7 @@ export default function MembersRegisterAddressPage() {
   } = useMembersRegisterContext();
 
   const [isLoading, setIsLoading] = useState(false);
+  const skipAddressReset = useRef(false);
 
   const pathname = usePathname();
   const isEditing = pathname.includes("/edit");
@@ -70,21 +76,32 @@ export default function MembersRegisterAddressPage() {
   }, [isNoNumber, form]);
 
   useEffect(() => {
+    if (skipAddressReset.current) {
+      skipAddressReset.current = false;
+      return;
+    }
     if (address && Object.keys(address).length > 0) {
-      form.reset({
-        ...address,
-        state: normalizeStateToUF(address.state) as z.infer<typeof Address>["state"],
-        noNumber: address.number === "SN" || false
-      });
+      form.reset(
+        {
+          ...address,
+          state: normalizeStateToUF(address.state) as z.infer<typeof Address>["state"],
+          noNumber: address.number === "SN",
+        },
+        { keepErrors: true },
+      );
     }
   }, [address, form]);
 
   useEffect(() => {
     if (!guardian.residesWithPatient) return;
 
-    const { proofOfAddress: currentProofOfAddress, ...addressFields } = address;
-    const isAddressEmpty = Object.values(addressFields).every(
-      (value) => value === "" || value === false || value === undefined || value === null
+    const isAddressEmpty = Object.entries(address).every(
+      ([name, value]) =>
+        name === "proofOfAddress" ||
+        value === "" ||
+        value === false ||
+        value === undefined ||
+        value === null,
     );
     if (!isAddressEmpty) return;
 
@@ -106,11 +123,10 @@ export default function MembersRegisterAddressPage() {
       noNumber: guardianAddr.number === "SN",
     };
 
-    const currentProof =
-      form.getValues("proofOfAddress") ?? currentProofOfAddress;
-
-    form.reset({ ...copiedAddress, proofOfAddress: currentProof });
-    setAddressData({ ...copiedAddress, proofOfAddress: currentProof });
+    const proofOfAddress = form.getValues("proofOfAddress") ?? undefined;
+    const addressWithProof = { ...copiedAddress, proofOfAddress };
+    form.reset(addressWithProof, { keepErrors: true });
+    setAddressData(addressWithProof);
   }, [address, guardian.residesWithPatient, guardian.address, form, setAddressData]);
 
   const onSubmit = async (values: z.infer<typeof Address>) => {
@@ -118,6 +134,7 @@ export default function MembersRegisterAddressPage() {
     try {
       const dataToSave = {
         ...values,
+        proofOfAddress: values.proofOfAddress ?? undefined,
         number: values.noNumber ? "SN" : values.number
       }
       setAddressData(dataToSave);
@@ -133,27 +150,27 @@ export default function MembersRegisterAddressPage() {
     }
   };
 
-  useEffect(() => {
-    if (address.cep !== "") {
-      form.reset({
-        ...address,
-        state: normalizeStateToUF(address.state) as z.infer<typeof Address>["state"],
-      });
-    }
-  }, [address, form]);
-
   return (
     <Form {...form}>
       <MembersRegisterForm
         title={isEditing ? "Editar Endereço" : "Endereço"}
-        onSubmit={form.handleSubmit(onSubmit)}
+        onSubmit={(event) => {
+          if (!isEditing && form.getFieldState("proofOfAddress").error?.type === "manual") {
+            event.preventDefault();
+            return;
+          }
+          void form.handleSubmit(onSubmit)(event);
+        }}
         buttons={
           <>
             <FormButton
               type="button"
               onClick={() => {
                 const currentValues = form.getValues();
-                setAddressData(currentValues);
+                setAddressData({
+                  ...currentValues,
+                  proofOfAddress: currentValues.proofOfAddress ?? undefined,
+                });
                 setStep(MembersRegisterStep.GUARDIAN);
               }}
               disabled={isLoading}
@@ -333,29 +350,15 @@ export default function MembersRegisterAddressPage() {
           />
 
           {!isEditing && (
-            <FormField
+            <OptionalDocumentField
               control={form.control}
               name="proofOfAddress"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Comprovante de Residência (opcional)</FormLabel>
-                  <FormControl>
-                    <FileInputButton
-                      id={field.name}
-                      className="min-w-3xs"
-                      onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        if (file) field.onChange(file);
-                      }}
-                    >
-                      {field.value instanceof File
-                        ? `Arquivo: ${field.value.name}`
-                        : "Selecionar Comprovante de Residência"}
-                    </FileInputButton>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+              label="Comprovante de Residência (opcional)"
+              onRemove={() => {
+                if (!address.proofOfAddress) return;
+                skipAddressReset.current = true;
+                setAddressData({ proofOfAddress: undefined });
+              }}
             />
           )}
         </DoubleColumn>

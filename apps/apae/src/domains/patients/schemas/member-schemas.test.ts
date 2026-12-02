@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  Address,
   Additionals,
   Personal,
   Guardian,
@@ -19,6 +20,51 @@ function firstError(value: string) {
   const result = birthCertificateSchema.safeParse(value);
   return result.success ? null : result.error.issues[0].message;
 }
+
+describe.each([
+  ["birth.file", Personal.shape.birth.shape.file],
+  ["rg.file", Personal.shape.rg.shape.file],
+  ["cpfFile", Personal.shape.cpfFile],
+  ["proofOfAddress", Address.shape.proofOfAddress],
+] as const)("Documento opcional %s", (_name, schema) => {
+  it("aceita quando não há arquivo", () => {
+    expect(schema.safeParse(undefined).success).toBe(true);
+  });
+
+  it.each([
+    ["documento.pdf", "application/pdf"],
+    [
+      "documento.docx",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ],
+  ])("aceita %s", (name, type) => {
+    const file = new File(["documento"], name, { type });
+
+    expect(schema.safeParse(file).success).toBe(true);
+  });
+
+  it("rejeita TXT com a mensagem de formato inválido", () => {
+    const file = new File(["documento"], "documento.txt", { type: "text/plain" });
+    const result = schema.safeParse(file);
+
+    expect(result.error?.issues[0]?.message).toBe(
+      "Formato inválido. Use PDF, DOCX, PNG, JPG ou WEBP",
+    );
+  });
+
+  it("rejeita PDF acima de 10MB com a mensagem de limite", () => {
+    const file = new File(
+      [new Uint8Array(MAX_FILE_SIZE_BYTES + 1)],
+      "documento.pdf",
+      { type: "application/pdf" },
+    );
+    const result = schema.safeParse(file);
+
+    expect(result.error?.issues[0]?.message).toBe(
+      "O arquivo excede o limite máximo permitido de 10MB",
+    );
+  });
+});
 
 describe("birthCertificateSchema (#1122)", () => {
   it("aceita matrícula de 32 dígitos com máscara", () => {
