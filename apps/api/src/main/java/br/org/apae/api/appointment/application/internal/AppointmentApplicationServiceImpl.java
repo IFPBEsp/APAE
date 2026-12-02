@@ -1,5 +1,6 @@
 package br.org.apae.api.appointment.application.internal;
 
+import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -78,6 +79,7 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
     private final AppointmentMapper mapper;
     private final VaccineMapper vaccineMapper;
     private final ParentMapper parentMapper;
+    private final Clock clock;
 
     public AppointmentApplicationServiceImpl(
             AppointmentRepository appointmentRepo,
@@ -88,7 +90,8 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
             PatientRepository patientRepo,
             GuardianRepository guardianRepo,
             ParentRepository parentRepo,
-            AppointmentMapper mapper) {
+            AppointmentMapper mapper,
+            Clock clock) {
         this.appointmentRepo = appointmentRepo;
         this.generatedRepo = generatedRepo;
         this.registryRepo = registryRepo;
@@ -100,12 +103,13 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
         this.mapper = mapper;
         this.vaccineMapper = new VaccineMapper();
         this.parentMapper = new ParentMapper();
+        this.clock = clock;
     }
 
     @Override
     public void create(CreateAppointmentDTO dto) {
-        LocalDate today = LocalDate.now();
-        LocalTime now = LocalTime.now();
+        LocalDate today = LocalDate.now(clock);
+        LocalTime now = LocalTime.now(clock);
 
         if (dto.initialDate().isBefore(today)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -117,7 +121,7 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
         }
 
         AnnualRegistry annualRegistry = this.registryRepo
-                .findByPatientIdAndYear(dto.patientId(), Year.now().getValue())
+                .findByPatientIdAndYear(dto.patientId(), Year.now(clock).getValue())
                 .orElseThrow(AnnualRegistrationNotFound::new);
 
         HealthProfessional professional = this.professionalRepo
@@ -311,7 +315,7 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
 
     @Override
     public Page<TodayAppointmentsResponseDTO> listAppointmentForToday(LocalDate date, Pageable pageable) {
-        LocalDate target = (date != null) ? date : LocalDate.now();
+        LocalDate target = (date != null) ? date : LocalDate.now(clock);
         LocalDateTime start = target.atStartOfDay();
         LocalDateTime end = target.atTime(23, 59, 59);
 
@@ -380,8 +384,8 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
         Integer frequencyDays = dto.frequencyDays() != null ? dto.frequencyDays() : current.getFrequencyDays();
         LocalTime appointmentHour = dto.hour() != null ? dto.hour() : current.getHour();
 
-        LocalDate today = LocalDate.now();
-        LocalTime now = LocalTime.now();
+        LocalDate today = LocalDate.now(clock);
+        LocalTime now = LocalTime.now(clock);
 
         boolean dateChanged = dto.initialDate() != null && !dto.initialDate().isEqual(current.getInitialDate());
         boolean timeChanged = dto.hour() != null && !dto.hour().equals(current.getHour());
@@ -396,25 +400,32 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
                     "O novo horário selecionado já passou.");
         }
 
+        LocalDate cutoffDate = startDate.isAfter(today) ? startDate : today;
+
         validateProfessionalAvailability(current.getProfessional(), startDate, appointmentHour);
 
-        LocalDate end = startDate.plusYears(1);
-        List<LocalDateTime> projectedDates = calculateRecurrence(startDate, frequencyDays, appointmentHour, startDate, end);
+        LocalDate end = cutoffDate.plusYears(1);
+        List<LocalDateTime> projectedDates = calculateRecurrence(cutoffDate, frequencyDays, appointmentHour, cutoffDate, end);
         validateNoDuplicateAppointments(current.getAnnualRegistration().getPatientId(),
                 current.getProfessional().getId(), projectedDates, current.getId());
 
+        LocalDate previousEndDate = cutoffDate.minusDays(1);
+        if (previousEndDate.isBefore(current.getInitialDate())) {
+            previousEndDate = current.getInitialDate();
+        }
+
         current.setActive(false);
-        current.setEndDate(startDate.minusDays(1));
+        current.setEndDate(previousEndDate);
         appointmentRepo.save(current);
 
-        generatedRepo.deleteFutureByAppointmentId(current.getId(), startDate.atStartOfDay());
+        generatedRepo.deleteFutureByAppointmentId(current.getId(), cutoffDate.atStartOfDay());
 
         Appointment newRule = new Appointment(
                 current.getProfessional(),
                 current.getAnnualRegistration(),
                 frequencyDays,
                 appointmentHour,
-                startDate,
+                cutoffDate,
                 null);
         newRule = appointmentRepo.save(newRule);
 
@@ -423,7 +434,7 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
         appointmentRepo.save(current);
         appointmentRepo.save(newRule);
 
-        generateAppointments(newRule.getId(), startDate, end);
+        generateAppointments(newRule.getId(), cutoffDate, end);
 
         Patient patient = patientRepo.findByIdIncludingDeleted(newRule.getAnnualRegistration().getPatientId()).orElseThrow();
         Guardian guardian = guardianRepo.findByPatientId(patient.getId()).orElseThrow();
@@ -548,7 +559,7 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
     @Override
     @Transactional
     public void deactivateAndRemoveFutureAppointments(UUID patientId) {
-        appointmentRepo.deactivateAllByPatientId(patientId, LocalDate.now());
-        generatedRepo.deleteFutureByPatientId(patientId, LocalDateTime.now());
+        appointmentRepo.deactivateAllByPatientId(patientId, LocalDate.now(clock));
+        generatedRepo.deleteFutureByPatientId(patientId, LocalDateTime.now(clock));
     }
 }

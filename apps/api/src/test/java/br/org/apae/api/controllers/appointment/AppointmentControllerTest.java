@@ -351,6 +351,22 @@ class AppointmentControllerTest {
 
         @Test
         @WithMockUser(username = "admin", roles = {"ADMIN"})
+        @DisplayName("Deve aceitar atualização quando initialDate original enviada estiver no passado (200)")
+        void shouldAcceptUpdateWhenOriginalInitialDateIsInThePast() throws Exception {
+            UUID id = UUID.randomUUID();
+            var payload = new UpdateAppointmentDTO(UUID.randomUUID(), UUID.randomUUID(), 7, LocalDate.now().minusMonths(2), LocalTime.of(11, 0, 0), null);
+            var response = new AppointmentResponseDTO(id, mock(HealthProfessionalResponseDTO.class), mock(AnnualRegistryResponseDTO.class), payload.frequencyDays(), LocalDate.now(), null, payload.hour(), true, LocalDateTime.now().withNano(0), null, null);
+
+            when(service.update(id, payload)).thenReturn(response);
+
+            mockMvc.perform(patch(URI_WITH_ID, id).contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(payload)).with(csrf()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(response.id().toString()));
+        }
+
+        @Test
+        @WithMockUser(username = "admin", roles = {"ADMIN"})
         @DisplayName("Deve reagendar agendamento gerado com sucesso (200)")
         void shouldRescheduleAppointmentSuccessfully() throws Exception {
             UUID id = UUID.randomUUID();
