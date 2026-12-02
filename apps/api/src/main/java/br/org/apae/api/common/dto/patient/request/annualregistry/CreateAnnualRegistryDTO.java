@@ -17,7 +17,7 @@ public record CreateAnnualRegistryDTO(
 
                 String continuousMedication,
 
-                @NotNull @Positive BigDecimal familyIncome,
+                @Positive BigDecimal familyIncome,
 
                 @NotNull Year year,
 

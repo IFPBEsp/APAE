@@ -38,7 +38,7 @@ export interface PatientAnnualRegistry {
   diseases: string | null;
   continuousMedication: string | null;
   serviceArea: { area: string }[];
-  familyIncome: number;
+  familyIncome: number | null;
   year: number;
   disorders: { name: string }[];
 }

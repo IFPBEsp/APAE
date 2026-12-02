@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { initialState } from "@/domains/patients/hooks/register-context/reducer";
 import type { MembersRegisterState } from "@/domains/patients/hooks/register-context/types";
 import {
+  buildCreatePatientFormData,
   buildPatientPayload,
   draftNeedsFileWarning,
   getStepForBackendField,
@@ -18,6 +19,90 @@ const buildState = (
     ...initialState.personal,
     birth: { ...initialState.personal.birth, ...birth },
   },
+});
+
+describe("buildCreatePatientFormData", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 1, 3, 23, 30));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("envia o payload completo como JSON com a data civil de cadastro", async () => {
+    const state = buildState({
+      certificate: "12345",
+      date: new Date(2010, 0, 2),
+    });
+    const patient = buildCreatePatientFormData(state).get("patient");
+
+    expect(patient).toBeInstanceOf(Blob);
+    expect(patient).toHaveProperty("type", "application/json");
+
+    const json = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsText(patient as Blob);
+    });
+
+    expect(JSON.parse(json)).toStrictEqual({
+      ...buildPatientPayload(state),
+      registrationDate: "2026-02-03",
+    });
+  });
+
+  it("inclui os quatro arquivos nas partes correspondentes", () => {
+    const photo = new File(["foto"], "foto.png");
+    const cpfFile = new File(["CPF"], "cpf.pdf");
+    const birthCertificate = new File(["certidão"], "certidao.pdf");
+    const report = new File(["laudo"], "laudo.pdf");
+    const state = buildState({ file: birthCertificate });
+
+    const formData = buildCreatePatientFormData({
+      ...state,
+      personal: { ...state.personal, cpfFile },
+      profile: { ...state.profile, photo },
+      additionals: {
+        ...state.additionals,
+        disability: { ...state.additionals.disability, report },
+      },
+    });
+
+    expect([...formData.keys()]).toEqual([
+      "patient",
+      "photo",
+      "cpf",
+      "birth_certificate",
+      "reports",
+    ]);
+    expect(formData.get("photo")).toBe(photo);
+    expect(formData.get("cpf")).toBe(cpfFile);
+    expect(formData.get("birth_certificate")).toBe(birthCertificate);
+    expect(formData.get("reports")).toBe(report);
+  });
+
+  it.each([undefined, null, "https://exemplo.com/anexo.pdf", { name: "anexo.pdf" }])(
+    "omite anexos que não são File (%j)",
+    (value) => {
+      const attachment = value as File | undefined;
+      const state = buildState({ file: attachment });
+
+      const formData = buildCreatePatientFormData({
+        ...state,
+        personal: { ...state.personal, cpfFile: attachment },
+        profile: { ...state.profile, photo: attachment },
+        additionals: {
+          ...state.additionals,
+          disability: { ...state.additionals.disability, report: attachment },
+        },
+      });
+
+      expect([...formData.keys()]).toEqual(["patient"]);
+    },
+  );
 });
 
 describe("buildPatientPayload - certidão (#1132)", () => {

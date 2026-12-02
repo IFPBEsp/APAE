@@ -105,7 +105,7 @@ function EditPatientDataLoader({ children }: { children: React.ReactNode }) {
               certificate: formatBirthCertificate(
                 data.birthCertificateNumber || "",
               ),
-              date: parseCivilDate(data.birthDate) || new Date(),
+              date: parseCivilDate(data.birthDate) ?? null,
               place: data.birthplace || data.nationality || "",
               registryOffice: data.registryOffice || "",
               book: data.book || "",

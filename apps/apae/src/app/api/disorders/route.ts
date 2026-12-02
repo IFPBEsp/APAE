@@ -1,4 +1,5 @@
 import { createBaseApi } from "@/lib/axios";
+import { handleBffRouteError } from "@/lib/bff-route-error";
 import { disorderFormSchema } from "@/domains/disorders/disorders.schema";
 import { NextResponse } from "next/server";
 import { AxiosError } from "axios";
@@ -9,11 +10,11 @@ export async function POST(request: Request) {
 
     const validation = disorderFormSchema.safeParse(body);
     if (!validation.success) {
-      return new NextResponse(
-        JSON.stringify({
+      return NextResponse.json(
+        {
           message: "Dados inválidos.",
           errors: validation.error.flatten().fieldErrors,
-        }),
+        },
         { status: 400 }
       );
     }
@@ -29,22 +30,15 @@ export async function POST(request: Request) {
 
     return NextResponse.json(data, { status: 201 });
 
-  } catch (error) {    
-    if (error instanceof AxiosError) {
-      if (error.response?.status === 409) {
-        return new NextResponse(
-          JSON.stringify({ message: "Transtorno já existente, prosseguindo." }), 
-          { status: 200 }
-        );
-      }
-
-      return new NextResponse(
-        JSON.stringify(error.response?.data || { message: error.message }),
-        { status: error.response?.status || 500 } 
+  } catch (error) {
+    if (error instanceof AxiosError && error.response?.status === 409) {
+      return NextResponse.json(
+        { message: "Transtorno já existente, prosseguindo." },
+        { status: 200 }
       );
     }
-    
-    return new NextResponse(JSON.stringify({ message: "Erro inesperado ao criar dados" }), { status: 500 });
+
+    return handleBffRouteError(error, "Erro inesperado ao criar dados");
   }
 }
 
@@ -54,10 +48,6 @@ export async function GET() {
     const { data } = await api.get("/disorders");
     return NextResponse.json(data);
   } catch (error) {
-    if (error instanceof AxiosError) {
-      return new NextResponse(JSON.stringify(error.response?.data || { message: error.message }), { status: error.response?.status || 500 });
-    }
-
-    return new NextResponse(JSON.stringify({ message: "Erro ao buscar transtornos." }), { status: 500 });
+    return handleBffRouteError(error, "Erro ao buscar transtornos.");
   }
 }
