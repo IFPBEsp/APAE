@@ -72,14 +72,20 @@ export default function MembersRegisterPersonalPage() {
     try {
       setPersonalData({
         ...values,
-      rg: {
-        ...values.rg,
-        issuing: {
-          ...values.rg.issuing,
-          date: values.rg.issuing.date ?? null,
+        cpfFile: values.cpfFile ?? undefined,
+        rg: {
+          ...values.rg,
+          file: values.rg.file ?? undefined,
+          issuing: {
+            ...values.rg.issuing,
+            date: values.rg.issuing.date ?? null,
+          },
         },
-      },
-    });
+        birth: {
+          ...values.birth,
+          file: values.birth.file ?? undefined,
+        },
+      });
       setStep(MembersRegisterStep.KINSHIPS);
     } catch (error: unknown) {
       const err = error as { response?: { data?: Record<string, string[]> } };

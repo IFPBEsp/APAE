@@ -118,6 +118,7 @@ export default function MembersRegisterAddressPage() {
     try {
       const dataToSave = {
         ...values,
+        proofOfAddress: values.proofOfAddress ?? undefined,
         number: values.noNumber ? "SN" : values.number
       }
       setAddressData(dataToSave);
@@ -153,7 +154,10 @@ export default function MembersRegisterAddressPage() {
               type="button"
               onClick={() => {
                 const currentValues = form.getValues();
-                setAddressData(currentValues);
+                setAddressData({
+                  ...currentValues,
+                  proofOfAddress: currentValues.proofOfAddress ?? undefined,
+                });
                 setStep(MembersRegisterStep.GUARDIAN);
               }}
               disabled={isLoading}

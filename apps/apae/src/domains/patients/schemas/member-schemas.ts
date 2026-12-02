@@ -8,7 +8,10 @@ import {
   telefoneSchema,
 } from "@/lib/personal-data.schema";
 import { addressSchema } from "@/schemas/shared/address.schema";
-import { documentFileSchema } from "@/schemas/shared/document.schema";
+import {
+  documentFileSchema,
+  optionalDocumentFileSchema,
+} from "@/schemas/shared/document.schema";
 
 const OptionalRG = z
   .string()
@@ -100,7 +103,7 @@ export const Personal = z
   .object({
     name: nomeCompletoSchema,
     cpf: cpfSchema,
-    cpfFile: z.instanceof(File).optional(),
+    cpfFile: optionalDocumentFileSchema,
     phone: z
       .string()
       .optional()
@@ -120,14 +123,14 @@ export const Personal = z
           ),
         date: optionalCivilDateSchema,
       }),
-      file: z.instanceof(File).optional(),
+      file: optionalDocumentFileSchema,
     }),
     cns: CNS,
     nis: NIS,
     birth: z
       .object({
         certificate: birthCertificateSchema,
-        file: z.instanceof(File).optional(),
+        file: optionalDocumentFileSchema,
         registryOffice: z.string().optional(),
         book: z.string().optional(),
         fls: z.string().optional(),
@@ -196,7 +199,7 @@ export const Personal = z
   });
 
 export const Address = addressSchema.extend({
-  proofOfAddress: z.instanceof(File).optional(),
+  proofOfAddress: optionalDocumentFileSchema,
 });
 
 export const Additionals = z.object({
@@ -258,7 +261,7 @@ export const Guardian = z.object({
     ),
 
   kinship: z.string().min(1, "Informar o parentesco é obrigatório."),
-  address: Address,
+  address: addressSchema,
   residesWithPatient: z.boolean().optional(),
 });
 
