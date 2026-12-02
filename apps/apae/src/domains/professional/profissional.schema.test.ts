@@ -1,5 +1,161 @@
 import { describe, it, expect } from "vitest";
-import { registerSchema, updateProfessionalSchema } from "./profissional.schema";
+import { MAX_FILE_SIZE_BYTES } from "@/lib/constants";
+import {
+  registerSchema,
+  updateProfessionalSchema,
+} from "./profissional.schema";
+
+const makePdfFile = (name = "doc.pdf") =>
+  new File([new Uint8Array(1024)], name, { type: "application/pdf" });
+
+const makePhotoFile = (name = "foto.png") =>
+  new File([new Uint8Array(1024)], name, { type: "image/png" });
+
+const baseValidData = {
+  fullName: "Maria da Silva",
+  email: "maria@apae.org.br",
+  cpf: "529.982.247-25",
+  serviceArea: "PSICOLOGIA",
+  rg: "1234567",
+  state: "PB",
+  city: "Esperança",
+  neighborhood: "Centro",
+  street: "Rua Principal",
+  number: "100",
+  complement: "Sala 1",
+  cep: "58135-000",
+  phone: "(83) 99999-9999",
+  availability: [],
+};
+
+const validRegisterData = {
+  ...baseValidData,
+  photo: makePhotoFile(),
+  volunteerAgreement: makePdfFile("termo.pdf"),
+  curriculum: makePdfFile("curriculo.pdf"),
+};
+
+describe("profissional.schema - professionalDocument", () => {
+  describe("campo vazio ou ausente (opcional)", () => {
+    it.each([
+      ["string vazia", ""],
+      ["apenas espaços", "   "],
+      ["undefined", undefined],
+      ["null", null],
+    ])(
+      "aceita documento profissional como %s no cadastro e na edição",
+      (_, professionalDocument) => {
+        const registerResult = registerSchema.safeParse({
+          ...validRegisterData,
+          professionalDocument,
+        });
+        const updateResult = updateProfessionalSchema.safeParse({
+          ...baseValidData,
+          professionalDocument,
+        });
+
+        expect(registerResult.success).toBe(true);
+        expect(updateResult.success).toBe(true);
+      },
+    );
+  });
+
+  describe("valor válido (entre 3 e 50 caracteres)", () => {
+    it.each([
+      ["3 caracteres (limite mínimo)", "CRP"],
+      ["formato comum", "CRP/PB 123456"],
+      ["50 caracteres (limite máximo)", "A".repeat(50)],
+    ])(
+      "aceita documento profissional com %s no cadastro e na edição",
+      (_, professionalDocument) => {
+        const registerResult = registerSchema.safeParse({
+          ...validRegisterData,
+          professionalDocument,
+        });
+        const updateResult = updateProfessionalSchema.safeParse({
+          ...baseValidData,
+          professionalDocument,
+        });
+
+        expect(registerResult.success).toBe(true);
+        expect(updateResult.success).toBe(true);
+      },
+    );
+  });
+
+  describe("valor curto demais (menos de 3 caracteres)", () => {
+    it.each(["A", "AB", " AB "])(
+      "rejeita documento profissional curto demais ('%s') no cadastro e na edição",
+      (professionalDocument) => {
+        const registerResult = registerSchema.safeParse({
+          ...validRegisterData,
+          professionalDocument,
+        });
+        const updateResult = updateProfessionalSchema.safeParse({
+          ...baseValidData,
+          professionalDocument,
+        });
+
+        expect(registerResult.success).toBe(false);
+        expect(updateResult.success).toBe(false);
+
+        if (!registerResult.success) {
+          expect(registerResult.error.issues[0].path).toEqual([
+            "professionalDocument",
+          ]);
+          expect(registerResult.error.issues[0].message).toBe(
+            "O documento profissional deve ter no mínimo 3 caracteres",
+          );
+        }
+
+        if (!updateResult.success) {
+          expect(updateResult.error.issues[0].path).toEqual([
+            "professionalDocument",
+          ]);
+          expect(updateResult.error.issues[0].message).toBe(
+            "O documento profissional deve ter no mínimo 3 caracteres",
+          );
+        }
+      },
+    );
+  });
+
+  describe("valor longo demais (mais de 50 caracteres)", () => {
+    it("rejeita documento profissional com 51 caracteres no cadastro e na edição", () => {
+      const professionalDocument = "A".repeat(51);
+
+      const registerResult = registerSchema.safeParse({
+        ...validRegisterData,
+        professionalDocument,
+      });
+      const updateResult = updateProfessionalSchema.safeParse({
+        ...baseValidData,
+        professionalDocument,
+      });
+
+      expect(registerResult.success).toBe(false);
+      expect(updateResult.success).toBe(false);
+
+      if (!registerResult.success) {
+        expect(registerResult.error.issues[0].path).toEqual([
+          "professionalDocument",
+        ]);
+        expect(registerResult.error.issues[0].message).toBe(
+          "O documento profissional deve ter no máximo 50 caracteres",
+        );
+      }
+
+      if (!updateResult.success) {
+        expect(updateResult.error.issues[0].path).toEqual([
+          "professionalDocument",
+        ]);
+        expect(updateResult.error.issues[0].message).toBe(
+          "O documento profissional deve ter no máximo 50 caracteres",
+        );
+      }
+    });
+  });
+});
 
 const makeFile = (name: string, type: string, size = 1024) =>
   new File([new Uint8Array(size)], name, { type });
@@ -76,4 +232,89 @@ describe("Critério: registerSchema aceita RG vazio e valida RG preenchido", () 
   });
 });
 
+describe("Critério: nome do profissional aceita símbolos", () => {
+  it.each([
+    "Ana Clara D'Ávila",
+    "Maria Sant’Ana",
+    "Ana-Clara Souza",
+    "José Silva Jr.",
+  ])("aceita nome do profissional: %s", (fullName) => {
+    expect(
+      updateProfessionalSchema.safeParse({ ...makeValues(""), fullName }).success,
+    ).toBe(true);
+  });
+});
 
+describe("Critério: endereço do profissional aceita símbolos", () => {
+  it.each([
+    { city: "Olho d’Água" },
+    { neighborhood: "Jd. Cidade Universitária" },
+    { neighborhood: "Conj. Hab. Ernani Sátiro" },
+    { street: "Rua Pe. Ibiapina (Loteamento)" },
+    { street: "Rua José Américo nº 5" },
+  ])("aceita endereço do profissional: %o", (address) => {
+    expect(
+      updateProfessionalSchema.safeParse({ ...makeValues(""), ...address })
+        .success,
+    ).toBe(true);
+  });
+});
+
+describe("Critério: upload de documentos do profissional usa documentFileSchema compartilhado (#1085)", () => {
+  const docxMime =
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+  it("aceita arquivo .docx válido em volunteerAgreement, curriculum e attachmentAny", () => {
+    const docx = makeFile("documento.docx", docxMime);
+    const result = registerSchema.safeParse({
+      ...makeRegisterValues(""),
+      volunteerAgreement: docx,
+      curriculum: docx,
+      attachmentAny: docx,
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it.each(["volunteerAgreement", "curriculum", "attachmentAny"] as const)(
+    "rejeita formato inválido (.txt) em %s com a mensagem padronizada",
+    (field) => {
+      const txt = makeFile("notas.txt", "text/plain");
+      const result = registerSchema.safeParse({
+        ...makeRegisterValues(""),
+        [field]: txt,
+      });
+
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues[0].path).toEqual([field]);
+        expect(result.error.issues[0].message).toBe(
+          "Formato inválido. Use PDF, DOCX, PNG, JPG ou WEBP",
+        );
+      }
+    },
+  );
+
+  it.each(["volunteerAgreement", "curriculum", "attachmentAny"] as const)(
+    "rejeita arquivo acima de 10MB em %s com a mensagem de tamanho padronizada",
+    (field) => {
+      const oversized = makeFile(
+        "grande.pdf",
+        "application/pdf",
+        MAX_FILE_SIZE_BYTES + 1,
+      );
+      const result = registerSchema.safeParse({
+        ...makeRegisterValues(""),
+        [field]: oversized,
+      });
+
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues[0].path).toEqual([field]);
+        expect(result.error.issues[0].message).toBe(
+          "O arquivo excede o limite máximo permitido de 10MB",
+        );
+      }
+    },
+  );
+});

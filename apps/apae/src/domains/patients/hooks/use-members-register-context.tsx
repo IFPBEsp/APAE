@@ -34,14 +34,17 @@ import {
 
 import { membersRegisterReducer, initialState } from "./register-context/reducer";
 import { useRegisterSubmission } from "./register-context/useRegisterSubmission";
+import { toast } from "react-toastify";
+import { draftNeedsFileWarning } from "@/domains/patients/shared/patient.utils";
 
 export { MembersRegisterStep };
 export type { MembersRegisterState };
 
 type DraftCache = {
+  step?: MembersRegisterStep;
   personal?: {
     rg?: { issuing?: { date?: string | Date | null; } };
-    birth?: { date?: string | Date };
+    birth?: { date?: string | Date | null };
   };
 };
 
@@ -50,8 +53,11 @@ function stripFiles(state: MembersRegisterState): MembersRegisterState {
 
   draft.additionals.disability.report =
     initialState.additionals.disability.report;
-  draft.additionals.care.referral = initialState.additionals.care.referral;
+  draft.personal.birth.file = initialState.personal.birth.file;
+  draft.personal.rg.file = initialState.personal.rg.file;
+  draft.personal.cpfFile = initialState.personal.cpfFile;
   draft.profile.photo = initialState.profile.photo;
+  draft.address.proofOfAddress = initialState.address.proofOfAddress;
 
   return draft;
 }
@@ -65,9 +71,12 @@ function reviveDates(obj: DraftCache) {
       : null;
   }
 
-  if (obj.personal?.birth?.date) {
-    obj.personal.birth.date =
-      parseCivilDate(obj.personal.birth.date) ?? new Date();
+  if (obj.personal?.birth) {
+    const birthDate = obj.personal.birth.date;
+
+    obj.personal.birth.date = birthDate
+      ? parseCivilDate(birthDate) ?? null
+      : null;
   }
 
   return obj;
@@ -134,6 +143,8 @@ export function MembersRegisterProvider({
     }, []),
   };
 
+  
+
   useEffect(() => {
     if (hasHydrated.current) return;
     if (typeof window === "undefined") return;
@@ -143,7 +154,11 @@ export function MembersRegisterProvider({
     purgeForeignDrafts(ownerId);
 
     const draft = loadDraft<DraftCache>(STORAGE_KEY, ownerId);
+    
     if (draft) {
+      if (draft.step && draftNeedsFileWarning(draft.step)) {
+                toast.warning("Os arquivos anexados não ficam salvos no rascunho. Anexe novamente o laudo, a foto, a cópia da certidão de nascimento, o comprovante de residência, a cópia do RG e a cópia do CPF.");
+      }
       dispatch({
         type: "LOAD_ALL_DATA",
         payload: reviveDates(draft) as MembersRegisterState,

@@ -31,7 +31,7 @@ import { usePathname } from "next/navigation";
 import { handleBackendValidationErrors } from "@/lib/utils/form-errors";
 import { Checkbox } from "@/components/ui/checkbox";
 
-import { DoubleColumn, FormButton, MembersRegisterForm } from "@/domains/patients/components/form";
+import { DoubleColumn, FileInputButton, FormButton, MembersRegisterForm } from "@/domains/patients/components/form";
 import z from "zod";
 
 export default function MembersRegisterAddressPage() {
@@ -82,21 +82,36 @@ export default function MembersRegisterAddressPage() {
   useEffect(() => {
     if (!guardian.residesWithPatient) return;
 
-    const isAddressEmpty = Object.values(address).every(
-      (value) => value === "" || value === false
+    const { proofOfAddress: currentProofOfAddress, ...addressFields } = address;
+    const isAddressEmpty = Object.values(addressFields).every(
+      (value) => value === "" || value === false || value === undefined || value === null
     );
-
     if (!isAddressEmpty) return;
 
-    const guardianAddress = {
-      ...guardian.address,
-      state: normalizeStateToUF(guardian.address.state) as z.infer<typeof Address>["state"],
-      noNumber: guardian.address.number === "SN",
+    const guardianAddr = guardian.address;
+    const hasGuardianAddress = Boolean(
+      guardianAddr?.street || guardianAddr?.cep || guardianAddr?.city
+    );
+    if (!hasGuardianAddress) return;
+
+    const copiedAddress = {
+      cep: guardianAddr.cep ?? "",
+      state: normalizeStateToUF(guardianAddr.state) as z.infer<typeof Address>["state"],
+      city: guardianAddr.city ?? "",
+      neighborhood: guardianAddr.neighborhood ?? "",
+      street: guardianAddr.street ?? "",
+      number: guardianAddr.number ?? "",
+      complement: guardianAddr.complement ?? "",
+      district: guardianAddr.district ?? "",
+      noNumber: guardianAddr.number === "SN",
     };
 
-    form.reset(guardianAddress);
-    setAddressData(guardianAddress);
-  }, [address, guardian, form, setAddressData]);
+    const currentProof =
+      form.getValues("proofOfAddress") ?? currentProofOfAddress;
+
+    form.reset({ ...copiedAddress, proofOfAddress: currentProof });
+    setAddressData({ ...copiedAddress, proofOfAddress: currentProof });
+  }, [address, guardian.residesWithPatient, guardian.address, form, setAddressData]);
 
   const onSubmit = async (values: z.infer<typeof Address>) => {
     setIsLoading(true);
@@ -316,6 +331,33 @@ export default function MembersRegisterAddressPage() {
               </FormItem>
             )}
           />
+
+          {!isEditing && (
+            <FormField
+              control={form.control}
+              name="proofOfAddress"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Comprovante de Residência (opcional)</FormLabel>
+                  <FormControl>
+                    <FileInputButton
+                      id={field.name}
+                      className="min-w-3xs"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (file) field.onChange(file);
+                      }}
+                    >
+                      {field.value instanceof File
+                        ? `Arquivo: ${field.value.name}`
+                        : "Selecionar Comprovante de Residência"}
+                    </FileInputButton>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
         </DoubleColumn>
       </MembersRegisterForm>
     </Form>

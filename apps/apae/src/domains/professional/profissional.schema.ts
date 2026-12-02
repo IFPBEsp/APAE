@@ -5,31 +5,25 @@ import {
   rgSchema,
   telefoneSchema,
 } from "@/lib/personal-data.schema";
-import { MAX_FILE_SIZE_BYTES, MAX_FILE_SIZE_LABEL } from "@/lib/constants";
 import { optionalPhotoSchema, photoFileSchema } from "@/lib/photo.schema";
 import { addressSchema } from "@/schemas/shared/address.schema";
-
-const fileSchema = z
-  .instanceof(File, { message: "Selecione um arquivo" })
-  .refine((file) => file.size > 0, "Arquivo não pode estar vazio")
-  .refine(
-    (file) =>
-      [
-        "application/pdf",
-        "image/png",
-        "image/jpeg",
-        "image/jpg",
-        "image/webp",
-      ].includes(file.type),
-    "Apenas imagens ou PDF são permitidos"
-  )
-  .refine((file) => file.size <= MAX_FILE_SIZE_BYTES, `Arquivo deve ser menor que ${MAX_FILE_SIZE_LABEL}`);
+import { documentFileSchema } from "@/schemas/shared/document.schema";
 
 const baseSchema = z.object({
   fullName: nomeCompletoSchema,
   email: z.email("Email inválido"),
   cpf: cpfSchema,
-  professionalDocument: z.string().optional().nullable(),
+  professionalDocument: z
+    .string()
+    .trim()
+    .refine((val) => val === "" || val.length >= 3, {
+      message: "O documento profissional deve ter no mínimo 3 caracteres",
+    })
+    .refine((val) => val.length <= 50, {
+      message: "O documento profissional deve ter no máximo 50 caracteres",
+    })
+    .optional()
+    .nullable(),
   serviceArea: z.string().min(1, "Selecione uma área"),
   rg: rgSchema.or(z.literal("")),
 
@@ -52,9 +46,9 @@ const baseSchema = z.object({
 
 export const registerSchema = baseSchema.extend({
   photo: photoFileSchema,
-  volunteerAgreement: fileSchema,
-  curriculum: fileSchema,
-  attachmentAny: fileSchema.optional(),
+  volunteerAgreement: documentFileSchema,
+  curriculum: documentFileSchema,
+  attachmentAny: documentFileSchema.optional(),
 });
 
 export const updateProfessionalSchema = baseSchema;
