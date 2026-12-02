@@ -17,11 +17,13 @@
 - Aline Mouzinho da Silva — Product Owner (PO)
 - Dário Matias Sales — Scrum Master (SM)
 - Camila Moura Maia Dornelas — Desenvolvedora
-- João Monte — Desenvolvedor
-- João Victor Lucena — Desenvolvedor
-- José Arthur Almeida — Desenvolvedor
+- João Francisco da Silva Monte — Desenvolvedor
+- João Victor de Lucena Silva — Desenvolvedor
+- José Arthur de Araújo Almeida — Desenvolvedor
+- Mateus Miranda da Silva — Desenvolvedor (entrou a partir do dia 24/11/2026)
 - Paulo Moura Menezes — Desenvolvedor
-- Pedro Pereira da Silva — Desenvolvedor
+- Pedro Pereira da Silva — Desenvolvedor (entrou a partir do dia 17/11/2026)
+- Ruan Gouveia dos Santos — Desenvolvedor (entrou a partir do dia 23/11/2026)
 - Valdênio Pantaleão dos Santos — Desenvolvedor
 
 ## 1. Visão Geral
