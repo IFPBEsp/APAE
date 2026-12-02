@@ -89,19 +89,22 @@ public class PatientDocumentsControllerImpl implements PatientDocumentsControlle
         this.patientDomainService.getByIdOrThrow(id);
 
         try {
-            Iterable<DocumentDTO> documents = this.documentService.listDocuments(
-                    ListDocumentsArgsDTO.builder()
-                            .owner(id.toString())
-                            .category(DocumentCategory.MEDICAL)
-                            .build()
-            );
-
             DocumentDTO target = null;
-            for (DocumentDTO document : documents) {
-                if (document != null && Objects.equals(document.id(), documentId)) {
-                    target = document;
-                    break;
+            for (DocumentCategory category : List.of(DocumentCategory.MEDICAL, DocumentCategory.PERSONAL)) {
+                Iterable<DocumentDTO> documents = this.documentService.listDocuments(
+                        ListDocumentsArgsDTO.builder()
+                                .owner(id.toString())
+                                .category(category)
+                                .build()
+                );
+
+                for (DocumentDTO document : documents) {
+                    if (document != null && Objects.equals(document.id(), documentId)) {
+                        target = document;
+                        break;
+                    }
                 }
+                if (target != null) break;
             }
 
             if (target == null) {
