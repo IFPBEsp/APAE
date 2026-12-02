@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useReducer } from "react";
 import MembersRegisterAddressPage from "./page";
 import {
@@ -11,9 +11,12 @@ import type {
   MembersRegisterContextData,
   MembersRegisterState,
 } from "@/domains/patients/hooks/register-context/types";
+import { MembersRegisterStep } from "@/domains/patients/hooks/register-context/types";
+import { MAX_FILE_SIZE_BYTES } from "@/lib/constants";
 
-const { contextRef } = vi.hoisted(() => ({
+const { contextRef, pathnameMock } = vi.hoisted(() => ({
   contextRef: { current: null as MembersRegisterContextData | null },
+  pathnameMock: vi.fn(),
 }));
 
 if (typeof globalThis.ResizeObserver === "undefined") {
@@ -26,7 +29,7 @@ if (typeof globalThis.ResizeObserver === "undefined") {
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
-  usePathname: () => "/patients/create/address",
+  usePathname: pathnameMock,
   useParams: () => ({}),
 }));
 
@@ -51,6 +54,7 @@ const guardianAddress: AddressData = {
   noNumber: false,
   district: "",
 };
+const PROOF_LABEL = "Comprovante de Residência (opcional)";
 
 let latestState: MembersRegisterState;
 
@@ -66,15 +70,25 @@ function Harness({ initial }: { initial: MembersRegisterState }) {
       setAddressData: (data) =>
         dispatch({ type: "SET_ADDRESS_DATA", payload: data }),
       setAdditionalsData: vi.fn(),
-      setGuardianData: vi.fn(),
+      setGuardianData: (data) =>
+        dispatch({ type: "SET_GUARDIAN_DATA", payload: data }),
       setProfileData: vi.fn(),
-      setStep: vi.fn(),
+      setStep: (step) => dispatch({ type: "SET_STEP", payload: step }),
       loadAllData: vi.fn(),
     },
     register: vi.fn(),
   };
 
-  return <MembersRegisterAddressPage />;
+  return (
+    <>
+      <button onClick={() => contextRef.current?.setters.setGuardianData({
+        residesWithPatient: true,
+      })}>
+        Marcar que o responsável reside com o paciente
+      </button>
+      <MembersRegisterAddressPage />
+    </>
+  );
 }
 
 function buildState(
@@ -95,6 +109,7 @@ function buildState(
 describe("MembersRegisterAddressPage - cópia do endereço do responsável", () => {
   beforeEach(() => {
     contextRef.current = null;
+    pathnameMock.mockReturnValue("/patients/create/address");
   });
 
   it("copia o endereço do responsável quando o endereço do paciente está vazio e 'reside junto' está marcado", async () => {
@@ -121,7 +136,7 @@ describe("MembersRegisterAddressPage - cópia do endereço do responsável", () 
     });
   });
 
-  it("mantém o comprovante de residência já anexado ao copiar o endereço", async () => {
+  it("mantém o comprovante já anexado ao copiar e limpa a seleção ao remover", async () => {
     const file = new File(["comprovante"], "comprovante.pdf", {
       type: "application/pdf",
     });
@@ -134,7 +149,60 @@ describe("MembersRegisterAddressPage - cópia do endereço do responsável", () 
       ),
     );
     expect(latestState.address.proofOfAddress).toBe(file);
-    expect(screen.getByText("Arquivo: comprovante.pdf")).toBeInTheDocument();
+    expect(screen.getByText("Selecionado: comprovante.pdf")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Remover" }));
+    expect(latestState.address.proofOfAddress).toBeUndefined();
+    expect(screen.queryByText("Selecionado: comprovante.pdf")).not.toBeInTheDocument();
+  });
+
+  it("preserva o comprovante escolhido no formulário ao copiar e limpa o contexto ao remover", async () => {
+    const file = new File(["comprovante"], "comprovante.pdf", {
+      type: "application/pdf",
+    });
+    render(<Harness initial={buildState({}, false)} />);
+    fireEvent.change(screen.getByLabelText(PROOF_LABEL), { target: { files: [file] } });
+    fireEvent.click(screen.getByRole("button", { name: /marcar que o responsável/i }));
+
+    await waitFor(() => expect(latestState.address.proofOfAddress).toBe(file));
+    expect(screen.getByPlaceholderText("Adielson Assis Alves")).toHaveValue("Rua das Flores");
+    expect(screen.getByText("Selecionado: comprovante.pdf")).toBeInTheDocument();
+
+    const street = screen.getByPlaceholderText("Adielson Assis Alves");
+    fireEvent.change(street, { target: { value: "Rua do Paciente" } });
+    fireEvent.click(screen.getByRole("button", { name: "Remover" }));
+    expect(latestState.address.proofOfAddress).toBeUndefined();
+    expect(screen.queryByText("Selecionado: comprovante.pdf")).not.toBeInTheDocument();
+    expect(street).toHaveValue("Rua do Paciente");
+  });
+
+  it("bloqueia o avanço com comprovante acima de 10MB e avança após limpar", async () => {
+    const largeFile = new File(
+      [new Uint8Array(MAX_FILE_SIZE_BYTES + 1)],
+      "grande.pdf",
+      { type: "application/pdf" },
+    );
+    render(<Harness initial={{ ...buildState(), step: MembersRegisterStep.ADDRESS }} />);
+    const input = screen.getByLabelText(PROOF_LABEL);
+    const message = "O arquivo excede o limite máximo permitido de 10MB";
+
+    fireEvent.change(input, { target: { files: [largeFile] } });
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(fireEvent.submit(input.closest("form")!)).toBe(false);
+    expect(latestState.step).toBe(MembersRegisterStep.ADDRESS);
+
+    fireEvent.click(screen.getByRole("button", { name: "Limpar seleção" }));
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Próximo" }));
+
+    await waitFor(() => expect(latestState.step).toBe(MembersRegisterStep.ADDITIONALS));
+    expect(latestState.address.proofOfAddress).toBeUndefined();
+  });
+
+  it("esconde o comprovante de residência durante a edição", () => {
+    pathnameMock.mockReturnValue("/patients/123/edit/address");
+    render(<Harness initial={buildState()} />);
+    expect(screen.queryByLabelText(PROOF_LABEL)).not.toBeInTheDocument();
   });
 
   it("não copia quando o endereço do paciente já possui dados", async () => {
