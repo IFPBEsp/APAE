@@ -103,7 +103,7 @@ public class PatientDocumentsControllerTest {
                 UUID.randomUUID(),
                 "document.pdf",
                 category,
-                DocumentType.REFERRAL,
+                DocumentType.MEDICAL_REPORT,
                 patientId.toString(),
                 Year.now());
     }
@@ -130,7 +130,7 @@ public class PatientDocumentsControllerTest {
                             multipart(BASE_URL, patientId)
                                     .file(file)
                                     .param("category", "MEDICAL")
-                                    .param("type", "REFERRAL")
+                                    .param("type", "MEDICAL_REPORT")
                                     .header("Authorization", AuthTestHelper.bearerToken())
                                     .with(csrf()))
                     .andDo(new DebugResultHandler())
@@ -152,10 +152,32 @@ public class PatientDocumentsControllerTest {
                             multipart(BASE_URL, patientId)
                                     .file(file)
                                     .param("category", "MEDICAL")
-                                    .param("type", "REFERRAL")
+                                    .param("type", "MEDICAL_REPORT")
                                     .header("Authorization", AuthTestHelper.bearerToken())
                                     .with(csrf()))
                     .andExpect(status().isInternalServerError());
+            }
+
+            @Test
+            @DisplayName("Deve retornar 400 ao enviar documento em formato não permitido (.txt)")
+            void shouldReturnBadRequestWhenUploadingDocumentWithInvalidFormat() throws Exception {
+            UUID patientId = UUID.randomUUID();
+            MockMultipartFile invalidFile = new MockMultipartFile(
+                    "file", "teste.txt", "text/plain", "conteudo".getBytes());
+
+            mockMvc.perform(
+                            multipart(BASE_URL, patientId)
+                                    .file(invalidFile)
+                                    .param("category", "MEDICAL")
+                                    .param("type", "MEDICAL_REPORT")
+                                    .header("Authorization", AuthTestHelper.bearerToken())
+                                    .with(csrf()))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fields[0].field").value("file"))
+                    .andExpect(jsonPath("$.fields[0].message").value(
+                            "Formato de arquivo 'text/plain' não permitido. Formatos permitidos: PDF, JPG, PNG, DOCX, WEBP"));
+
+            verify(documentService, never()).putDocument(any());
             }
 
     }
@@ -172,7 +194,7 @@ public class PatientDocumentsControllerTest {
             when(documentService.listDocuments(any())).thenReturn(List.of(document(patientId, category)));
             DocumentWithUrlResponseDTO urlResponse = new DocumentWithUrlResponseDTO(
                     UUID.randomUUID(), "document.pdf", category,
-                    DocumentType.REFERRAL, patientId.toString(), Year.now(), "http://presigned-url");
+                    DocumentType.MEDICAL_REPORT, patientId.toString(), Year.now(), "http://presigned-url");
             when(documentService.generatePresignedUrl(any(), any())).thenReturn(urlResponse);
 
             mockMvc.perform(get(endpoint, patientId)
@@ -203,10 +225,10 @@ public class PatientDocumentsControllerTest {
             UUID documentId = UUID.randomUUID();
             DocumentDTO existingDoc = new DocumentDTO(
                     documentId, "old-document.pdf", DocumentCategory.MEDICAL,
-                    DocumentType.REFERRAL, patientId.toString(), Year.now());
+                    DocumentType.MEDICAL_REPORT, patientId.toString(), Year.now());
             DocumentDTO replacedDoc = new DocumentDTO(
                     UUID.randomUUID(), "new-document.pdf", DocumentCategory.MEDICAL,
-                    DocumentType.REFERRAL, patientId.toString(), Year.now());
+                    DocumentType.MEDICAL_REPORT, patientId.toString(), Year.now());
 
             when(documentService.listDocuments(any())).thenReturn(List.of(existingDoc));
             when(documentService.putDocument(any())).thenReturn(replacedDoc);
@@ -226,6 +248,27 @@ public class PatientDocumentsControllerTest {
                             .with(csrf()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.url").value("http://presigned-url"));
+            }
+
+            @Test
+            @DisplayName("Deve retornar 400 ao substituir documento por arquivo em formato não permitido (.txt)")
+            void shouldReturnBadRequestWhenReplacingDocumentWithInvalidFormat() throws Exception {
+            UUID patientId = UUID.randomUUID();
+            UUID documentId = UUID.randomUUID();
+            MockMultipartFile invalidFile = new MockMultipartFile(
+                    "file", "teste.txt", "text/plain", "content".getBytes());
+
+            mockMvc.perform(multipart(BASE_URL + "/{documentId}", patientId, documentId)
+                            .file(invalidFile)
+                            .with(request -> { request.setMethod("PATCH"); return request; })
+                            .header("Authorization", AuthTestHelper.bearerToken())
+                            .with(csrf()))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fields[0].field").value("file"))
+                    .andExpect(jsonPath("$.fields[0].message").value(
+                            "Formato de arquivo 'text/plain' não permitido. Formatos permitidos: PDF, JPG, PNG, DOCX, WEBP"));
+
+            verify(documentService, never()).putDocument(any());
             }
 
             @Test
@@ -297,7 +340,7 @@ public class PatientDocumentsControllerTest {
                             multipart(BASE_URL, patientId)
                                     .file(file)
                                     .param("category", "INVALID")
-                                    .param("type", "REFERRAL")
+                                    .param("type", "MEDICAL_REPORT")
                                     .header("Authorization", AuthTestHelper.bearerToken())
                                     .with(csrf()))
                     .andExpect(status().isBadRequest())
@@ -335,7 +378,7 @@ public class PatientDocumentsControllerTest {
                             multipart(BASE_URL, patientId)
                                     .file(file)
                                     .param("category", "MEDICAL")
-                                    .param("type", "REFERRAL")
+                                    .param("type", "MEDICAL_REPORT")
                                     .header("Authorization", AuthTestHelper.bearerToken())
                                     .with(csrf()))
                     .andExpect(status().isNotFound());

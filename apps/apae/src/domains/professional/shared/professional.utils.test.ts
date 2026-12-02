@@ -1,11 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { Professional, daysOfWeek, shifts } from "@/types/profissional";
-import { ProfessionalFormValues } from "@/schemas/profissional.schema";
+import { Professional, daysOfWeek, shifts } from "@/domains/professional/profissional.types";
+import { ProfessionalFormValues } from "@/domains/professional/profissional.schema";
 import {
   filterProfessionals,
   buildProfessionalPayload,
   mapProfessionalToForm,
-  isValidFile,
   getStatusActionConfig,
 } from "./professional.utils";
 
@@ -146,6 +145,14 @@ describe("buildProfessionalPayload", () => {
     expect(address.complement).toBe("");
   });
 
+  it("envia number como 'SN' quando noNumber é true", () => {
+    const { address } = buildProfessionalPayload(
+      makeFormValues({ noNumber: true, number: "" }),
+    );
+
+    expect(address.number).toBe("SN");
+  });
+
   it("inclui apenas as disponibilidades marcadas, só com day e shift", () => {
     const payload = buildProfessionalPayload(
       makeFormValues({
@@ -204,10 +211,30 @@ describe("mapProfessionalToForm", () => {
       city: "Esperança",
       neighborhood: "Centro",
       street: "Rua A",
+      noNumber: false,
       number: "10",
       complement: "Casa",
       cep: "58135-000",
     });
+  });
+
+  it("preenche noNumber como true quando o número do endereço é 'SN'", () => {
+    const form = mapProfessionalToForm(
+      makeProfessional({
+        address: {
+          state: "PB",
+          city: "Esperança",
+          neighborhood: "Centro",
+          street: "Rua A",
+          number: "SN",
+          complement: "Casa",
+          cep: "58135-000",
+        },
+      }),
+    );
+
+    expect(form.noNumber).toBe(true);
+    expect(form.number).toBe("SN");
   });
 
   it("usa string vazia para cpf, professionalDocument e complement ausentes", () => {
@@ -256,38 +283,6 @@ describe("mapProfessionalToForm", () => {
 
     expect(form.availability).toHaveLength(daysOfWeek.length * shifts.length);
     expect(form.availability.every((a) => !a.checked)).toBe(true);
-  });
-});
-
-describe("isValidFile", () => {
-  const MB = 1024 * 1024;
-  const makeFile = (type: string, size: number) =>
-    new File([new Uint8Array(size)], "arquivo", { type });
-
-  it.each([
-    "application/pdf",
-    "image/png",
-    "image/jpeg",
-    "image/jpg",
-    "image/webp",
-  ])("aceita o tipo %s", (type) => {
-    expect(isValidFile(makeFile(type, 1024))).toBe(true);
-  });
-
-  it("rejeita tipo não permitido", () => {
-    expect(isValidFile(makeFile("text/plain", 1024))).toBe(false);
-  });
-
-  it("rejeita arquivo vazio (size 0)", () => {
-    expect(isValidFile(makeFile("application/pdf", 0))).toBe(false);
-  });
-
-  it("aceita arquivo com exatamente 5MB", () => {
-    expect(isValidFile(makeFile("application/pdf", 5 * MB))).toBe(true);
-  });
-
-  it("rejeita arquivo maior que 5MB", () => {
-    expect(isValidFile(makeFile("application/pdf", 5 * MB + 1))).toBe(false);
   });
 });
 

@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { DocumentUpload } from "@/components/shared/DocumentUpload";
 import {
   Form,
   FormField,
@@ -20,14 +21,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
 import { toast } from "react-toastify";
 
-import AbsenceService from "@/domains/absence/absence.service";
-import { FormDataType } from "@/types/absence";
-import { buildAbsencePayload } from "@/domains/absence/absence.utils";
+import { registerAbsence, uploadJustificationDocument } from "@/domains/absences/absences.api";
+import { buildAbsencePayload } from "@/domains/absences/absences.utils";
+import type { FormDataType } from "@/domains/absences/types/absences.types";
 
 interface AbsenceFormProps {
   generatedAppointmentId: string;
@@ -53,14 +53,13 @@ export function AbsenceForm({
   const hasJustification = form.watch("hasJustification");
 
   const [file, setFile] = useState<File | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const onSubmit = async (data: FormDataType) => {
     try {
       let documentId: string | null = null;
 
       if (data.hasJustification === "yes" && file) {
-        documentId = await AbsenceService.uploadJustificationDocument(patientId, file);
+        documentId = await uploadJustificationDocument(patientId, file);
       }
 
       const absencePayload = buildAbsencePayload({
@@ -70,16 +69,12 @@ export function AbsenceForm({
         documentId,
       });
 
-      await AbsenceService.registerAbsence(absencePayload);
+      await registerAbsence(absencePayload);
 
       toast.success("Falta registrada com sucesso!");
 
       form.reset();
       setFile(null);
-
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
 
       onSuccess?.();
 
@@ -167,43 +162,11 @@ export function AbsenceForm({
                   )}
                 />
 
-                <div className="space-y-2">
-                  <FormLabel>Anexar documento</FormLabel>
-
-                  <Input
-                    ref={fileInputRef}
-                    type="file"
-                    onChange={(e) => {
-                      if (e.target.files?.[0]) {
-                        setFile(e.target.files[0]);
-                      }
-                    }}
-                  />
-
-                  {file && (
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-muted-foreground">
-                        {file.name}
-                      </span>
-
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="text-red-500 hover:text-red-600"
-                        onClick={() => {
-                          setFile(null);
-
-                          if (fileInputRef.current) {
-                            fileInputRef.current.value = "";
-                          }
-                        }}
-                      >
-                        Remover
-                      </Button>
-                    </div>
-                  )}
-                </div>
+                <DocumentUpload
+                  label="Anexar documento"
+                  file={file}
+                  onFileChange={setFile}
+                />
 
               </div>
             )}

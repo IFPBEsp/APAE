@@ -38,7 +38,10 @@ export function membersRegisterReducer(
               ...action.payload.rg?.issuing,
             },
           },
-          birth: { ...state.personal.birth, ...action.payload.birth },
+          birth: {
+            ...state.personal.birth,
+            ...action.payload.birth,
+          },
         },
       };
     case "SET_KINSHIPS_DATA":
@@ -82,11 +85,20 @@ export const initialState: MembersRegisterState = {
   personal: {
     name: "",
     cpf: "",
+    cpfFile: undefined,
     phone: "",
-    rg: { number: "", issuing: { body: "", date: new Date() } },
+    rg: { number: "", issuing: { body: "", date: null }, file: undefined },
     cns: "",
     nis: "",
-    birth: { certificate: "", date: new Date(), place: "" },
+    birth: {
+      certificate: "",
+      date: null,
+      place: "",
+      file: undefined,
+      registryOffice: undefined,
+      book: undefined,
+      fls: undefined,
+    },
   },
   address: {
     cep: "",
@@ -98,6 +110,7 @@ export const initialState: MembersRegisterState = {
     complement: "",
     noNumber: false,
     district: "",
+    proofOfAddress: undefined,
   },
   additionals: {
     id: undefined,
@@ -106,7 +119,7 @@ export const initialState: MembersRegisterState = {
     vaccines: [],
     allergies: "",
     disability: { types: [], report: undefined },
-    care: { types: [], referral: undefined },
+    care: { types: [] },
     bpc: false,
     householdIncome: "",
   },

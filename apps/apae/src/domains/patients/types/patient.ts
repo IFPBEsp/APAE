@@ -8,7 +8,6 @@ export interface PatientAddress {
   complement: string;
 }
 
-/** Endereço reduzido devolvido pela listagem: só a cidade é garantida. */
 export type PatientAddressSummary = Pick<PatientAddress, "city"> &
   Partial<Omit<PatientAddress, "city">>;
 
@@ -16,16 +15,16 @@ export type PatientGuardianAddress = PatientAddress;
 
 export interface PatientGuardian {
   name: string;
-  contact: string;
+  contact: string | null;
   kinship: string;
   address?: PatientGuardianAddress;
 }
 
 export interface PatientParentPayload {
   name: string;
-  rg: string;
-  cpf: string;
-  profession: string;
+  rg: string | null;
+  cpf: string | null;
+  profession: string | null;
   isAlive: boolean;
   kinship: string;
 }
@@ -36,10 +35,10 @@ export interface PatientParent extends PatientParentPayload {
 
 export interface PatientAnnualRegistry {
   bpc: boolean;
-  diseases: string;
-  continuousMedication: string;
+  diseases: string | null;
+  continuousMedication: string | null;
   serviceArea: { area: string }[];
-  familyIncome: number;
+  familyIncome: number | null;
   year: number;
   disorders: { name: string }[];
 }
@@ -48,25 +47,25 @@ export interface PatientPayload {
   fullName: string;
   nationality: string;
   birthDate: string | null;
-  contact: string;
+  contact: string | null;
   birthCertificateNumber: string;
-  registryOffice: string;
-  fls: string;
-  book: string;
-  rg: string;
+  registryOffice: string | null;
+  fls: string | null;
+  book: string | null;
+  rg: string | null;
   issueDate: string | null;
-  issuingAgency: string;
+  issuingAgency: string | null;
   cpf: string;
   cns: string;
   nis: string;
   registrationDate: Date | string | null;
-  allergies: string;
-  continuousMedication: string;
+  allergies: string | null;
+  continuousMedication: string | null;
   isStudent: boolean;
   address: PatientAddress;
   guardian: {
     name: string;
-    contact: string;
+    contact: string | null;
     kinship: string;
     address: PatientGuardianAddress;
   };
@@ -75,12 +74,15 @@ export interface PatientPayload {
   annualRegistry: PatientAnnualRegistry;
 }
 
+export type PatientStatus = "active" | "inactive";
+
 export interface PatientListQueryValues {
   name?: string;
   disorder?: string;
   year?: string;
   city?: string;
   treatmentType?: string;
+  status?: PatientStatus | "";
   page?: number;
   size?: number;
 }

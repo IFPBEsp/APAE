@@ -2,6 +2,7 @@ package br.org.apae.api.auth.application.internal;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.HexFormat;
 import java.util.List;
@@ -21,9 +22,11 @@ import br.org.apae.api.auth.application.interfaces.AuthApplicationService;
 import br.org.apae.api.auth.domain.exceptions.AuthenticationException;
 import br.org.apae.api.auth.domain.exceptions.InvalidPasswordException;
 import br.org.apae.api.auth.domain.exceptions.UserNotFoundException;
+import br.org.apae.api.auth.domain.exceptions.UserWithoutProductAccessException;
 import br.org.apae.api.auth.domain.interfaces.TokenProvider;
 import br.org.apae.api.auth.domain.model.PasswordRecoveryToken;
 import br.org.apae.api.auth.domain.model.User;
+import br.org.apae.api.auth.domain.model.UserRole;
 import br.org.apae.api.auth.domain.repository.PasswordRecoveryTokenRepository;
 import br.org.apae.api.common.dto.auth.request.PasswordRecoveryRequestDTO;
 import br.org.apae.api.common.dto.auth.request.PasswordResetDTO;
@@ -43,6 +46,7 @@ public class AuthApplicationServiceImpl implements AuthApplicationService {
   private final AuthenticationConfiguration authenticationConfiguration;
   private final PasswordRecoveryTokenRepository passwordRecoveryTokenRepository;
   private final EmailSender emailSender;
+  private final Clock clock;
 
   @Value("${app.frontend.reset-password-url}")
   private String resetPasswordUrl;
@@ -53,13 +57,15 @@ public class AuthApplicationServiceImpl implements AuthApplicationService {
       AuthenticationConfiguration authenticationConfiguration,
       TokenProvider tokenProvider,
       PasswordRecoveryTokenRepository passwordRecoveryTokenRepository,
-      EmailSender emailSender) {
+      EmailSender emailSender,
+      Clock clock) {
     this.userService = userService;
     this.passwordEncoder = passwordEncoder;
     this.authenticationConfiguration = authenticationConfiguration;
     this.tokenProvider = tokenProvider;
     this.passwordRecoveryTokenRepository = passwordRecoveryTokenRepository;
     this.emailSender = emailSender;
+    this.clock = clock;
   }
 
   @Override
@@ -83,11 +89,17 @@ public class AuthApplicationServiceImpl implements AuthApplicationService {
       var authentication = authenticationManager.authenticate(authenticationToken);
 
       UserDetails userDetails = (UserDetails) authentication.getPrincipal();
-      String token = tokenProvider.generateToken((User) userDetails);
+      User authenticatedUser = (User) userDetails;
+      if (authenticatedUser.getRole() == UserRole.GESTAO_ESCOLAR || authenticatedUser.getRole() == UserRole.ATENDIMENTO) {
+        throw new UserWithoutProductAccessException();
+      }
+      String token = tokenProvider.generateToken(authenticatedUser);
 
-      return new TokenResponseDTO(token);
+      return new TokenResponseDTO(token, authenticatedUser.getRole().name());
     } catch (UserNotFoundException | InvalidPasswordException e) {
         throw new InvalidPasswordException();
+    } catch (UserWithoutProductAccessException e) {
+      throw e;
     } catch (Exception e) {
       throw new AuthenticationException();
     }
@@ -110,7 +122,7 @@ public class AuthApplicationServiceImpl implements AuthApplicationService {
     PasswordRecoveryToken passwordRecoveryToken = new PasswordRecoveryToken(
         tokenHash,
         user,
-        LocalDateTime.now().plusMinutes(PASSWORD_RECOVERY_EXPIRATION_MINUTES));
+        currentLocalDateTime().plusMinutes(PASSWORD_RECOVERY_EXPIRATION_MINUTES));
 
     passwordRecoveryTokenRepository.save(passwordRecoveryToken);
 
@@ -144,7 +156,7 @@ public class AuthApplicationServiceImpl implements AuthApplicationService {
       throw new AuthenticationException("Token já utilizado.");
     }
 
-    if (recoveryToken.getExpiresAt().isBefore(LocalDateTime.now())) {
+    if (recoveryToken.getExpiresAt().isBefore(currentLocalDateTime())) {
       throw new AuthenticationException("Token expirado.");
     }
 
@@ -156,6 +168,10 @@ public class AuthApplicationServiceImpl implements AuthApplicationService {
 
     recoveryToken.markAsUsed();
     passwordRecoveryTokenRepository.save(recoveryToken);
+  }
+
+  private LocalDateTime currentLocalDateTime() {
+    return LocalDateTime.ofInstant(clock.instant(), clock.getZone());
   }
 
   private String hashToken(String rawToken) {

@@ -5,29 +5,26 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { JSX } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { DocumentUpload } from "@/components/shared/DocumentUpload";
 import {
   Form,
   FormControl,
   FormField,
   FormItem,
-  FormLabel,
-  FormMessage,
 } from "@/components/ui/form";
-import { useCreateProfessional } from "@/hooks/profissional/use-create-profissional";
+import { useCreateProfessional } from "@/domains/professional/hooks/use-create-profissional";
 import {
   registerSchema,
   type RegisterProfessionalFormValues,
-} from "@/schemas/profissional.schema";
+} from "@/domains/professional/profissional.schema";
 import { ProfessionalFormFields } from "@/domains/professional/components/ProfessionalFormFields";
 import { generateAvailabilityMatrix } from "@/domains/professional/shared/disponibilidade.utils";
 import { buildProfessionalPayload } from "@/domains/professional/shared/professional.utils";
-import { usePhotoUpload } from "@/hooks/use-photo-upload";
+import { usePhotoUpload } from "@/lib/use-photo-upload";
 import { PhotoUpload } from "@/components/shared/PhotoUpload";
 
 export default function ProfessionalRegister(): JSX.Element {
   const router = useRouter();
-  const { create, loading, error, success } = useCreateProfessional();
 
   const form = useForm<RegisterProfessionalFormValues>({
     resolver: zodResolver(registerSchema),
@@ -39,16 +36,19 @@ export default function ProfessionalRegister(): JSX.Element {
       serviceArea: "",
       phone: "",
       rg: "",
-      state: "",
+      state: "" as RegisterProfessionalFormValues["state"],
       city: "",
       neighborhood: "",
       street: "",
+      noNumber: false,
       number: "",
       complement: "",
       cep: "",
       availability: generateAvailabilityMatrix([]),
     },
   });
+
+  const { create, loading, error, success } = useCreateProfessional(form.setError);
 
   const {
     fileInputRef,
@@ -97,17 +97,29 @@ export default function ProfessionalRegister(): JSX.Element {
           <FormField
             control={form.control}
             name="volunteerAgreement"
-            render={({ field }) => (
+            render={({ field, fieldState }) => (
               <FormItem>
-                <FormLabel>Termo do Voluntário *</FormLabel>
                 <FormControl>
-                  <Input
-                    type="file"
-                    accept="image/*, application/pdf"
-                    onChange={(e) => field.onChange(e.target.files?.[0] ?? null)}
+                  <DocumentUpload
+                    id={field.name}
+                    label="Termo do Voluntário *"
+                    file={field.value instanceof File ? field.value : null}
+                    externalError={fieldState.error?.message ?? null}
+                    onFileChange={(file) => {
+                      field.onChange(file ?? undefined);
+                    }}
+                    onErrorChange={(err) => {
+                      if (err) {
+                        form.setError("volunteerAgreement", {
+                          type: "manual",
+                          message: err,
+                        });
+                      } else {
+                        form.clearErrors("volunteerAgreement");
+                      }
+                    }}
                   />
                 </FormControl>
-                <FormMessage />
               </FormItem>
             )}
           />
@@ -115,17 +127,29 @@ export default function ProfessionalRegister(): JSX.Element {
           <FormField
             control={form.control}
             name="curriculum"
-            render={({ field }) => (
+            render={({ field, fieldState }) => (
               <FormItem>
-                <FormLabel>Currículo *</FormLabel>
                 <FormControl>
-                  <Input
-                    type="file"
-                    accept="image/*, application/pdf"
-                    onChange={(e) => field.onChange(e.target.files?.[0] ?? null)}
+                  <DocumentUpload
+                    id={field.name}
+                    label="Currículo *"
+                    file={field.value instanceof File ? field.value : null}
+                    externalError={fieldState.error?.message ?? null}
+                    onFileChange={(file) => {
+                      field.onChange(file ?? undefined);
+                    }}
+                    onErrorChange={(err) => {
+                      if (err) {
+                        form.setError("curriculum", {
+                          type: "manual",
+                          message: err,
+                        });
+                      } else {
+                        form.clearErrors("curriculum");
+                      }
+                    }}
                   />
                 </FormControl>
-                <FormMessage />
               </FormItem>
             )}
           />
@@ -133,17 +157,29 @@ export default function ProfessionalRegister(): JSX.Element {
           <FormField
             control={form.control}
             name="attachmentAny"
-            render={({ field }) => (
+            render={({ field, fieldState }) => (
               <FormItem>
-                <FormLabel>Anexo qualquer</FormLabel>
                 <FormControl>
-                  <Input
-                    type="file"
-                    accept="image/*, application/pdf"
-                    onChange={(e) => field.onChange(e.target.files?.[0] ?? null)}
+                  <DocumentUpload
+                    id={field.name}
+                    label="Anexo qualquer"
+                    file={field.value instanceof File ? field.value : null}
+                    externalError={fieldState.error?.message ?? null}
+                    onFileChange={(file) => {
+                      field.onChange(file ?? undefined);
+                    }}
+                    onErrorChange={(err) => {
+                      if (err) {
+                        form.setError("attachmentAny", {
+                          type: "manual",
+                          message: err,
+                        });
+                      } else {
+                        form.clearErrors("attachmentAny");
+                      }
+                    }}
                   />
                 </FormControl>
-                <FormMessage />
               </FormItem>
             )}
           />

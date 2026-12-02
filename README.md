@@ -57,7 +57,8 @@ O projeto foi automatizado para rodar com o mínimo de comandos utilizando **pnp
 
 - Docker com Docker Compose;
 - Java 21;
-- Node.js e pnpm.
+- Node.js e pnpm;
+- [Gitleaks](https://github.com/IFPBEsp/APAE-INFRA/blob/dev/docs/seguranca/gitleaks.md) v8.30.1+ (necessário para a verificação de segurança no hook de pré-commit).
 
 #### Passo 1: Setup inicial
 
@@ -69,8 +70,9 @@ pnpm install
 cp .env.example .env
 ```
 
-O arquivo `.env.example` já contém valores adequados ao desenvolvimento local. Não use
-credenciais de produção nesse arquivo.
+O `.env.example` não traz os segredos (`JWT_SECRET` e credenciais do MinIO): gere os seus
+com o bloco do passo 2 de [DOCKER_LOCAL.md](docs/docs-docker/DOCKER_LOCAL.md#2-prepare-o-env-e-gere-os-segredos).
+Sem eles, o `docker compose` não sobe. Nunca coloque valores de segredo no `.env.example`.
 
 #### Passo 2: Preparar os serviços locais
 
@@ -268,7 +270,7 @@ Ao rodar `pnpm run dev`, o script verifica a existência do arquivo `.env`.
 Caso ele não exista, uma cópia será criada automaticamente a partir do `.env.example`.
 
 **Nota:** O script nunca sobrescreverá um arquivo `.env` já existente.
-Caso precise resetar as configurações, delete o `.env` manualmente, faça as modificações necessárias no .env.example e execute o comando novamente.
+Caso precise resetar as configurações, delete o `.env` manualmente, crie-o de novo gerando os segredos (passo 1 do setup) e execute o comando novamente. Não coloque valores de segredo no `.env.example`.
 
 ### Variáveis de Ambiente (Opcional)
 

@@ -36,7 +36,7 @@ public final class HealthProfessionalMockDto {
     }
 
     public static MockMultipartFile attachmentAnyFile() {
-        return new MockMultipartFile("attachmentAny", "attachment.txt", MediaType.TEXT_PLAIN_VALUE, "optional attachment content".getBytes());
+        return new MockMultipartFile("attachmentAny", "attachment.pdf", MediaType.APPLICATION_PDF_VALUE, "optional attachment content".getBytes());
     }
 
     public static CreateProfessionalDocumentsDTO createProfessionalDocumentsRequest() {
@@ -80,10 +80,27 @@ public final class HealthProfessionalMockDto {
             List.of(
                 new CreateAvailabilityDTO("SEGUNDA", "MANHA"),
                 new CreateAvailabilityDTO("TERCA", "TARDE")
-            ),
-            "http://example.com/photo.jpg"
+            )
         );
     }
+
+    public static CreateHealthProfessionalDTO createHealthProfessionalRequestWithInvalidCpf() {
+        return new CreateHealthProfessionalDTO(
+            createServiceAreaRequestPsychology(),
+            "11999999999",
+            "CRP-12345",
+            "teste@apae.org.br",
+            "834.002.892-24", // CPF inválido
+            "João da Silva",
+            "123456789",
+            createAddressRequest(),
+            List.of(
+                new CreateAvailabilityDTO("SEGUNDA", "MANHA"),
+                new CreateAvailabilityDTO("TERCA", "TARDE")
+            )
+        );
+    }
+
 
     public static AddressResponseDTO createAddressResponse1() {
         return new AddressResponseDTO(ADDRESS_ID_1, "01000-000", "São Paulo", "SP", "Centro", "Rua A", "123", "Apto 10");

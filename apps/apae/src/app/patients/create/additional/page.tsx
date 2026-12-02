@@ -14,7 +14,7 @@ import {
   useMembersRegisterContext,
 } from "@/domains/patients/hooks/use-members-register-context";
 import { Additionals, AdditionalsData } from "@/domains/patients/schemas/member-schemas";
-import { EditAdditionals } from "@/schemas/edit-member-schemas";
+import { EditAdditionals } from "@/domains/patients/schemas/edit-member-schemas";
 import { zodResolver } from "@hookform/resolvers/zod";
 import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
@@ -25,12 +25,12 @@ import z from "zod";
 import {
   DoubleCheckboxFormField,
   DoubleColumn,
-  FileInputButton,
   FormButton,
   MembersRegisterForm,
-} from "../form";
+} from "@/domains/patients/components/form";
+import { DocumentUpload } from "@/components/shared/DocumentUpload";
 import { CreatableMultiSelect } from "@/components/creatable-multi-select";
-import { useVaccinesContext } from "@/hooks/use-vaccines";
+import { useVaccinesContext } from "@/domains/vaccines/use-vaccines";
 import {
   Dialog,
   DialogContent,
@@ -39,10 +39,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { useDisordersContext } from "@/hooks/use-disorders";
-import { formatCurrency, capitalizeFirst } from "@/lib/formats";
+import { useDisordersContext } from "@/domains/disorders/use-disorders";
+import { formatOptionalCurrency, capitalizeFirst } from "@/lib/formats";
 import { useFetchServiceTypes } from "@/domains/service-types";
-import { CreateCare } from "@/schemas/care-schemas";
+import { CreateCare } from "@/domains/patients/schemas/care-schemas";
 
 import { CreateVaccineDialog } from "@/domains/patients/components/dialogs/CreateVaccineDialog";
 import { CreateCareDialog } from "@/domains/patients/components/dialogs/CreateCareDialog";
@@ -81,7 +81,7 @@ export default function MembersRegisterAdditionalsPage() {
     if (
       isEditing &&
       !isInitialized &&
-      (additionals.diseases || additionals.vaccines.length > 0)
+      (additionals.diseases || additionals.vaccines.length > 0 || Boolean(additionals.allergies))
     ) {
       form.reset(additionals as AdditionalsData);
       setIsInitialized(true);
@@ -91,10 +91,9 @@ export default function MembersRegisterAdditionalsPage() {
 
   useEffect(() => {
     const hasData =
-      additionals.diseases !== "" ||
+      Boolean(additionals.diseases) ||
       additionals.vaccines.length > 0 ||
-      additionals.disability.report instanceof File ||
-      additionals.care.referral instanceof File;
+      additionals.disability.report instanceof File;
 
     if (hasData) {
       form.reset(additionals as AdditionalsData);
@@ -104,7 +103,10 @@ export default function MembersRegisterAdditionalsPage() {
   const onSubmit = async (values: z.infer<typeof Additionals>) => {
     setIsLoading(true);
     try {
-      setAdditionalsData(values);
+      setAdditionalsData({
+        ...values,
+        vaccines: values.vaccines ?? [],
+      });
       setStep(MembersRegisterStep.PROFILE);
     } catch (error: unknown) {
       const err = error as { response?: { data?: Record<string, string[]> } };
@@ -197,11 +199,12 @@ export default function MembersRegisterAdditionalsPage() {
                 name="diseases"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Doenças que já teve *</FormLabel>
+                    <FormLabel>Doenças (atuais e anteriores)</FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="Catapora, Gripe H1N1, Pneumonia"
+                        placeholder="Ex.: Diabetes, Hipertensão, Catapora"
                         {...field}
+                        value={field.value ?? ""}
                         onChange={(e) => field.onChange(capitalizeFirst(e.target.value))}
                       />
                     </FormControl>
@@ -216,7 +219,7 @@ export default function MembersRegisterAdditionalsPage() {
               name="vaccines"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Vacinas Tomadas *</FormLabel>
+                  <FormLabel>Vacinas Tomadas</FormLabel>
                   <FormControl>
                     <CreatableMultiSelect
                       key={`vaccines-select-${refreshKey}`}
@@ -251,11 +254,12 @@ export default function MembersRegisterAdditionalsPage() {
                 name="medications"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Tipo de medicação que toma *</FormLabel>
+                    <FormLabel>Medicação</FormLabel>
                     <FormControl>
                       <Input
                         placeholder="Losartana, paracetamol"
                         {...field}
+                        value={field.value ?? ""}
                         onChange={(e) => field.onChange(capitalizeFirst(e.target.value))}
                       />
                     </FormControl>
@@ -270,7 +274,7 @@ export default function MembersRegisterAdditionalsPage() {
               name="allergies"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Tem alergias? Quais? *</FormLabel>
+                  <FormLabel>Tem alergias? Quais?</FormLabel>
                   <FormControl>
                     <Input
                       placeholder="Alergia a abacaxi"
@@ -322,32 +326,29 @@ export default function MembersRegisterAdditionalsPage() {
                 <FormField
                   control={form.control}
                   name="disability.report"
-                  render={({ field }) => (
+                  render={({ field, fieldState }) => (
                     <FormItem>
-                      <FormLabel>Laudo da Deficiência *</FormLabel>
+                      <FormLabel>Laudo *</FormLabel>
                       <FormControl>
-                        <FileInputButton
+                        <DocumentUpload
                           id={field.name}
-                          className="min-w-3xs"
-                          onChange={(e) => {
-                            if (e.target.files && e.target.files[0]) {
-                              field.onChange(e.target.files[0]);
+                          file={field.value instanceof File ? field.value : null}
+                          externalError={fieldState.error?.message ?? null}
+                          onFileChange={(file) => {
+                            field.onChange(file ?? undefined);
+                          }}
+                          onErrorChange={(err) => {
+                            if (err) {
+                              form.setError("disability.report", {
+                                type: "manual",
+                                message: err,
+                              });
+                            } else {
+                              form.clearErrors("disability.report");
                             }
                           }}
-                        >
-                          {field.value instanceof File ? (
-                            <span
-                              className="truncate text-left"
-                              title={field.value.name}
-                            >
-                              Arquivo: {field.value.name}
-                            </span>
-                          ) : (
-                            "Selecionar Laudo"
-                          )}
-                        </FileInputButton>
+                        />
                       </FormControl>
-                      <FormMessage />
                     </FormItem>
                   )}
                 />
@@ -357,7 +358,7 @@ export default function MembersRegisterAdditionalsPage() {
                   name="care.types"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Tipos de Atendimentos *</FormLabel>
+                      <FormLabel>Tipo de Atendimento *</FormLabel>
                       <FormControl>
                         <CreatableMultiSelect
                           key={`cares-select-${refreshKey}`}
@@ -390,50 +391,17 @@ export default function MembersRegisterAdditionalsPage() {
 
                 <FormField
                   control={form.control}
-                  name="care.referral"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Encaminhamento *</FormLabel>
-                      <FormControl>
-                        <FileInputButton
-                          id={field.name}
-                          className="min-w-3xs"
-                          onChange={(e) => {
-                            if (e.target.files && e.target.files[0]) {
-                              field.onChange(e.target.files[0]);
-                            }
-                          }}
-                        >
-                          {field.value instanceof File ? (
-                            <span
-                              className="truncate text-left"
-                              title={field.value.name}
-                            >
-                              Arquivo: {field.value.name}
-                            </span>
-                          ) : (
-                            "Selecionar Encaminhamento"
-                          )}
-                        </FileInputButton>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
                   name="householdIncome"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Renda Familiar *:</FormLabel>
+                      <FormLabel>Renda Familiar:</FormLabel>
                       <FormControl>
                         <Input
                           placeholder="R$ 2.100,00"
                           maxLength={15}
-                          value={field.value}
+                          value={field.value ?? ""}
                           onChange={(e) =>
-                            field.onChange(formatCurrency(e.target.value))
+                            field.onChange(formatOptionalCurrency(e.target.value))
                           }
                         />
                       </FormControl>
