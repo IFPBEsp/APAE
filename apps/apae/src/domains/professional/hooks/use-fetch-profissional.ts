@@ -22,8 +22,6 @@ export function useFetchProfessionals(active: boolean) {
         setLoading(true);
         setError(null);
 
-        console.log("[useFetchProfessionals] disparou fetch com ativo =", active);
-        
         const data = await getAllProfessionals<PaginatedResponse<Professional>>(active);
 
         setProfessionals(data.content);
