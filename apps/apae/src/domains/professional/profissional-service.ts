@@ -8,7 +8,6 @@ export async function getAllProfessionals<T>(active?: boolean) {
       ? `/apae-geral/api/professionals`
       : `/apae-geral/api/professionals?ativo=${active}`;
 
-  console.log("[getAllProfessionals] ativo:", active, "| url:", url);
   return bffFetchJson<T>(url);
 }
 
