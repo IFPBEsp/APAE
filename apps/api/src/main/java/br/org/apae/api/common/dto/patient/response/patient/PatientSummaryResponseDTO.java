@@ -25,6 +25,7 @@ public record PatientSummaryResponseDTO(
     LocalDate registrationDate,
     String allergies,
     boolean isStudent,
+    boolean isPatient,
     boolean isDeleted,
     AddressResponseDTO address,
     String photoUrl) {
@@ -48,6 +49,7 @@ public record PatientSummaryResponseDTO(
         patient.getRegistrationDate(),
         patient.getAllergies(),
         patient.isStudent(),
+        patient.isPatient(),
         patient.isDeleted(),
         addressResponseDTO,
         photoUrl);

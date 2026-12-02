@@ -1,5 +1,12 @@
 import * as z from "zod";
-import { Personal, Address, Additionals, Guardian, Profile } from "./member-schemas";
+import {
+  Personal,
+  Address,
+  Additionals,
+  Guardian,
+  ProfileBase,
+  withRoleRefinement,
+} from "./member-schemas";
 import { photoFileSchema } from "@/lib/photo.schema";
 
 export const EditAdditionals = Additionals.pick({
@@ -22,9 +29,11 @@ const editPhotoSchema = z
     }
   });
 
-export const EditProfile = Profile.extend({
-  photo: editPhotoSchema.optional(),
-});
+export const EditProfile = withRoleRefinement(
+  ProfileBase.extend({
+    photo: editPhotoSchema.optional(),
+  }),
+);
 
 export const EditPersonal = Personal;
 export const EditAddress = Address;

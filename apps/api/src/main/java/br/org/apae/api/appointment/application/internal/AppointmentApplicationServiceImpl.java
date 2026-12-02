@@ -120,6 +120,14 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
                     "O horário selecionado já passou.");
         }
 
+        patientRepo.findById(dto.patientId())
+                .filter(patient -> !patient.isPatient())
+                .ifPresent(patient -> {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "Esta pessoa está cadastrada apenas como aluno e não pode ser agendada. "
+                                    + "Edite o cadastro e marque \"Paciente\" para agendar.");
+                });
+
         AnnualRegistry annualRegistry = this.registryRepo
                 .findByPatientIdAndYear(dto.patientId(), Year.now(clock).getValue())
                 .orElseThrow(AnnualRegistrationNotFound::new);
@@ -557,5 +565,10 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
     public void deactivateAndRemoveFutureAppointments(UUID patientId) {
         appointmentRepo.deactivateAllByPatientId(patientId, LocalDate.now(clock));
         generatedRepo.deleteFutureByPatientId(patientId, LocalDateTime.now(clock));
+    }
+
+    @Override
+    public boolean hasActiveAppointments(UUID patientId) {
+        return appointmentRepo.existsActiveByPatientId(patientId);
     }
 }

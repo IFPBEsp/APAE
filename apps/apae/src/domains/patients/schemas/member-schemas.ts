@@ -265,12 +265,29 @@ export const Guardian = z.object({
   residesWithPatient: z.boolean().optional(),
 });
 
-export const Profile = z.object({
-  role: z.enum(["student", "patient"], {
-    message: "Tipo de eficiência é obrigatório.",
-  }),
+export const ROLE_REQUIRED_MESSAGE =
+  "Selecione pelo menos uma função: Paciente ou Aluno.";
+
+const hasAtLeastOneRole = (value: { isPatient: boolean; isStudent: boolean }) =>
+  value.isPatient || value.isStudent;
+
+export const ProfileBase = z.object({
+  isPatient: z.boolean(),
+  isStudent: z.boolean(),
   photo: optionalPhotoSchema,
 });
+
+export const withRoleRefinement = <
+  T extends z.ZodType<{ isPatient: boolean; isStudent: boolean }>,
+>(
+  schema: T,
+) =>
+  schema.refine(hasAtLeastOneRole, {
+    message: ROLE_REQUIRED_MESSAGE,
+    path: ["isPatient"],
+  });
+
+export const Profile = withRoleRefinement(ProfileBase);
 
 export type PersonalData = z.infer<typeof Personal>;
 export type AddressData = z.infer<typeof Address>;

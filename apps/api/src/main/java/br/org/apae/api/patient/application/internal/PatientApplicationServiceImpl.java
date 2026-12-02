@@ -19,6 +19,7 @@ import br.org.apae.api.patient.application.interfaces.ParentApplicationService;
 import br.org.apae.api.patient.application.interfaces.PatientApplicationService;
 import br.org.apae.api.patient.application.interfaces.VaccineApplicationService;
 import br.org.apae.api.patient.application.mappers.PatientMapper;
+import br.org.apae.api.patient.domain.exceptions.InvalidDataException;
 import br.org.apae.api.patient.domain.exceptions.PatientConflictException;
 import br.org.apae.api.patient.domain.model.Patient;
 import br.org.apae.api.patient.domain.repository.PatientRepository;
@@ -143,6 +144,12 @@ public class PatientApplicationServiceImpl implements PatientApplicationService 
         Set<VaccineResponseDTO> vaccineDtos = vaccineService.findVaccines(updatePatientDTO.vaccineNames());
 
         Patient updatedPatient = patientMapper.updateEntityFromDto(patient, updatePatientDTO, vaccineDtos);
+
+        boolean stoppedBeingPatient = patient.isPatient() && !updatedPatient.isPatient();
+        if (stoppedBeingPatient && appointmentService.hasActiveAppointments(id)) {
+            throw new InvalidDataException(
+                    "Esta pessoa tem agendamentos ativos. Cancele os agendamentos antes de desmarcar \"Paciente\".");
+        }
 
         patientRepository.save(updatedPatient);
 

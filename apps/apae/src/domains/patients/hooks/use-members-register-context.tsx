@@ -46,6 +46,7 @@ type DraftCache = {
     rg?: { issuing?: { date?: string | Date | null; } };
     birth?: { date?: string | Date | null };
   };
+  profile?: Partial<ProfileData> & { role?: string };
 };
 
 function stripFiles(state: MembersRegisterState): MembersRegisterState {
@@ -77,6 +78,15 @@ function reviveDates(obj: DraftCache) {
     obj.personal.birth.date = birthDate
       ? parseCivilDate(birthDate) ?? null
       : null;
+  }
+
+  if (obj.profile && typeof obj.profile.isPatient !== "boolean") {
+    const { role, ...profile } = obj.profile;
+    obj.profile = {
+      ...profile,
+      isPatient: true,
+      isStudent: role === "student",
+    };
   }
 
   return obj;

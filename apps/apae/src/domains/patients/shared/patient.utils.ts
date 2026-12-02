@@ -18,6 +18,17 @@ export function draftNeedsFileWarning(step: MembersRegisterStep): boolean {
   return step === MembersRegisterStep.PROFILE;
 }
 
+export type PatientRoleLabel = "Paciente" | "Aluno" | "Paciente e Aluno";
+
+export function getPatientRoleLabel(person: {
+  isPatient?: boolean | null;
+  isStudent?: boolean | null;
+}): PatientRoleLabel {
+  const isPatient = person.isPatient ?? true;
+  if (isPatient && person.isStudent) return "Paciente e Aluno";
+  return person.isStudent ? "Aluno" : "Paciente";
+}
+
 export function buildPatientListQuery(
   values: PatientListQueryValues = {},
 ): URLSearchParams {
@@ -103,7 +114,8 @@ export function buildPatientPayload(
       : null,
     allergies: additionals.allergies || null,
     continuousMedication: toNullableString(additionals.medications),
-    isStudent: profile.role === "student",
+    isStudent: profile.isStudent,
+    isPatient: profile.isPatient,
     address: {
       city: address.city || "Não informado",
       cep: address.cep || "00000-000",

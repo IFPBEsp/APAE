@@ -5,6 +5,7 @@ import {
   buildCreatePatientFormData,
   buildPatientPayload,
   draftNeedsFileWarning,
+  getPatientRoleLabel,
   getStepForBackendField,
   hasRequiredRegistrationFiles,
   mapParentProfessionToForm,
@@ -306,5 +307,36 @@ describe("buildPatientPayload e edição - profissão do parente opcional (#1157
     expect(mapParentProfessionToForm("   ")).toBe("");
     expect(mapParentProfessionToForm("Não informado")).toBe("");
     expect(mapParentProfessionToForm("Agricultora")).toBe("Agricultora");
+  });
+});
+
+describe("Função do cadastro: paciente, aluno ou os dois", () => {
+  it("envia isPatient e isStudent para quem é apenas aluno", () => {
+    const state: MembersRegisterState = {
+      ...initialState,
+      profile: { ...initialState.profile, isPatient: false, isStudent: true },
+    };
+
+    const payload = buildPatientPayload(state);
+
+    expect(payload.isPatient).toBe(false);
+    expect(payload.isStudent).toBe(true);
+  });
+
+  it("começa como paciente e não aluno", () => {
+    const payload = buildPatientPayload(initialState);
+
+    expect(payload.isPatient).toBe(true);
+    expect(payload.isStudent).toBe(false);
+  });
+
+  it.each([
+    [{ isPatient: true, isStudent: false }, "Paciente"],
+    [{ isPatient: false, isStudent: true }, "Aluno"],
+    [{ isPatient: true, isStudent: true }, "Paciente e Aluno"],
+    [{ isStudent: true }, "Paciente e Aluno"],
+    [{ isStudent: false }, "Paciente"],
+  ])("mostra o rótulo certo para %o", (person, label) => {
+    expect(getPatientRoleLabel(person)).toBe(label);
   });
 });
