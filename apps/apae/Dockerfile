@@ -17,7 +17,7 @@ ARG NEXT_PUBLIC_API_URL=/apae-geral/api
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN pnpm --filter apae build
+RUN pnpm --filter './apps/apae' --fail-if-no-match build
 
 
 FROM gcr.io/distroless/nodejs20-debian13:nonroot@sha256:c8da1b6cccb5c6cc4b8826c67353f31c5f7b2719c5517b1312d191b337d8bd99 AS runner
