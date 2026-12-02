@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import { toast } from "react-toastify";
 import { getProfessionalDocuments, removeProfessionalDocument } from "@/domains/professional/profissional-service";
 import { DocumentWithUrl } from "@/domains/documents/documents.types";
 
@@ -51,7 +52,7 @@ export function useProfessionalDocs(professionalId: string | undefined) {
       setRemoveModalOpen(false);
       setDocToRemove(null);
     } catch (e: unknown) {
-      alert((e as Error)?.message ?? "Erro ao remover documento");
+      toast.error(e instanceof Error ? e.message : "Erro ao remover documento");
     } finally {
       setRemovingIds((prev) => { const s = new Set(prev); s.delete(idStr); return s; });
     }
