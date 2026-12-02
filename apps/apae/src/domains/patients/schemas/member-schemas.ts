@@ -1,6 +1,6 @@
-import z, { ZodCoercedDate } from "zod";
+import z from "zod";
 import { parseCivilDate } from "@/lib/date";
-import { photoFileSchema } from "@/lib/photo.schema";
+import { optionalPhotoSchema } from "@/lib/photo.schema";
 import {
   cpfSchema,
   nomeCompletoSchema,
@@ -8,6 +8,10 @@ import {
   telefoneSchema,
 } from "@/lib/personal-data.schema";
 import { addressSchema } from "@/schemas/shared/address.schema";
+import {
+  documentFileSchema,
+  optionalDocumentFileSchema,
+} from "@/schemas/shared/document.schema";
 
 const OptionalRG = z
   .string()
@@ -33,6 +37,8 @@ const BIRTH_CERTIFICATE_MAX_DIGITS = 32;
 const BIRTH_CERTIFICATE_REQUIRED_MESSAGE =
   "Informe o número da certidão de nascimento";
 
+const BIRTH_DATE_REQUIRED_MESSAGE = "Data de nascimento é obrigatória";
+
 const countDigits = (value: string) => value.replace(/\D/g, "").length;
 
 export const birthCertificateSchema = z
@@ -48,11 +54,17 @@ const civilDateSchema = (
   futureMessage: string,
   minYearsBack: number,
   minMessage: string,
+  requiredMessage: string,
 ) =>
   z.preprocess(
     (value) => parseCivilDate(value as string | Date | null | undefined),
     z
-      .date({ error: "Data inválida" })
+      .date({
+        error: (issue) =>
+          issue.input === null || issue.input === undefined
+            ? requiredMessage
+            : "Data inválida",
+      })
       .refine((date) => date <= new Date(), { message: futureMessage })
       .refine(
         (date) => {
@@ -62,9 +74,9 @@ const civilDateSchema = (
         },
         { message: minMessage },
       ),
-  ) as unknown as ZodCoercedDate<Date>;
+  ) as unknown as z.ZodType<Date, string | Date | null | undefined>;
 
-  const optionalCivilDateSchema = z
+const optionalCivilDateSchema = z
   .union([z.string(), z.date(), z.null(), z.undefined()])
   .transform((value): Date | null => {
     if (value === "" || value === null || value === undefined) {
@@ -73,10 +85,9 @@ const civilDateSchema = (
 
     return parseCivilDate(value as string | Date) ?? null;
   })
-  .refine(
-    (date) => date === null || date <= new Date(),
-    { message: "Data de emissão não pode ser futura" },
-  )
+  .refine((date) => date === null || date <= new Date(), {
+    message: "Data de emissão não pode ser futura",
+  })
   .refine(
     (date) => {
       if (date === null) return true;
@@ -92,43 +103,70 @@ export const Personal = z
   .object({
     name: nomeCompletoSchema,
     cpf: cpfSchema,
-    phone: telefoneSchema,
+    cpfFile: optionalDocumentFileSchema,
+    phone: z
+      .string()
+      .optional()
+      .refine(
+        (value) => !value || telefoneSchema.safeParse(value).success,
+        "Número de telefone inválido",
+      ),
     rg: z.object({
       number: OptionalRG,
       issuing: z.object({
         body: z
           .string()
-          .max(10, "Órgão emissor muito longo")
-          .refine((value) => value === "" || value.length >= 2, {
-            message: "Órgão emissor inválido",
-          })
+          .max(13, "Órgão emissor muito longo")
           .refine(
-            (value) => value === "" || /^[A-Z]{2,4}\/[A-Z]{2}$/.test(value),
-            "Formato inválido. Use SSP/UF, PC/UF, etc.",
+            (value) => value === "" || /^[A-Z]{2,10}\/[A-Z]{2}$/.test(value),
+            "Formato inválido. Use SSP/UF, DETRAN/RJ, etc.",
           ),
         date: optionalCivilDateSchema,
       }),
+      file: optionalDocumentFileSchema,
     }),
     cns: CNS,
     nis: NIS,
-    birth: z.object({
-      certificate: birthCertificateSchema,
-      date: civilDateSchema(
-        "Data de nascimento não pode ser futura",
-        150,
-        "Data de nascimento inválida",
-      ).refine(
-        (date) => {
-          const today = new Date();
-          const age = today.getFullYear() - date.getFullYear();
-          return age >= 0;
-        },
-        {
-          message: "Idade deve ser positiva",
-        },
-      ) as ZodCoercedDate<Date>,
-      place: z.string().min(1, "Naturalidade é obrigatória."),
-    }),
+    birth: z
+      .object({
+        certificate: birthCertificateSchema,
+        file: optionalDocumentFileSchema,
+        registryOffice: z.string().optional(),
+        book: z.string().optional(),
+        fls: z.string().optional(),
+        date: civilDateSchema(
+          "Data de nascimento não pode ser futura",
+          150,
+          "Data de nascimento inválida",
+          BIRTH_DATE_REQUIRED_MESSAGE,
+        ).refine(
+          (date) => {
+            const today = new Date();
+            const age = today.getFullYear() - date.getFullYear();
+            return age >= 0;
+          },
+          {
+            message: "Idade deve ser positiva",
+          },
+        ),
+        place: z.string().min(1, "Naturalidade é obrigatória."),
+      })
+      .superRefine((birth, ctx) => {
+        const digits = countDigits(birth.certificate);
+        if (digits < 1 || digits >= BIRTH_CERTIFICATE_MAX_DIGITS) return;
+
+        const required = [
+          ["registryOffice", "Cartório é obrigatório"],
+          ["book", "Livro é obrigatório"],
+          ["fls", "Folha é obrigatória"],
+        ] as const;
+
+        for (const [field, message] of required) {
+          if (!birth[field]?.trim()) {
+            ctx.addIssue({ code: "custom", message, path: [field] });
+          }
+        }
+      }),
   })
   .superRefine((data, ctx) => {
     if (!data.rg.number.trim()) return;
@@ -149,6 +187,7 @@ export const Personal = z
       });
       return;
     }
+    if (!data.birth.date) return;
 
     if (data.rg.issuing.date <= data.birth.date) {
       ctx.addIssue({
@@ -159,45 +198,50 @@ export const Personal = z
     }
   });
 
-export const Address = addressSchema;
+export const Address = addressSchema.extend({
+  proofOfAddress: optionalDocumentFileSchema,
+});
 
 export const Additionals = z.object({
-  diseases: z.string().min(1, "O campo de doenças é obrigatório."),
-  medications: z.string().min(1, "O campo de medicações é obrigatório."),
-  vaccines: z
-    .array(z.string().min(1))
-    .min(1, "O campo de vacinas é obrigatório."),
-  allergies: z.string().min(1, "O campo de alergias é obrigatório."),
+  diseases: z.string().optional(),
+  medications: z.string().optional().nullable(),
+  vaccines: z.array(z.string().min(1)),
+  allergies: z.string().optional(),
   disability: z.object({
     types: z
       .array(z.string().min(1))
-      .min(1, "O tipo de atendimento é obrigatório."),
-    report: z.instanceof(File, { message: "O laudo é obrigatório." }),
+      .min(1, "Selecione pelo menos uma opção."),
+    report: documentFileSchema,
   }),
   care: z.object({
     types: z
       .array(z.string().min(1))
       .min(1, "O tipo de atendimento é obrigatório."),
-    referral: z.instanceof(File, {
-      message: "O encaminhamento é obrigatório.",
-    }),
   }),
   bpc: z.boolean(),
   householdIncome: z
     .string()
-    .min(1, "A renda familiar é obrigatória.")
+    .optional()
     .refine((val) => {
-      const num = parseFloat(val.replace(/[^\d]/g, ""));
+      const digits = val?.replace(/\D/g, "") ?? "";
+      if (digits === "") return true;
+      const num = parseFloat(digits);
       return !isNaN(num) && num >= 20000;
     }, "A renda familiar deve ser pelo menos R$ 200,00"),
 });
 
 export const Kinship = z.object({
   rg: OptionalRG,
-  cpf: cpfSchema,
+  cpf: cpfSchema.or(z.literal("")),
   alive: z.boolean(),
   name: nomeCompletoSchema,
-  occupation: z.string().min(2, "Profissão inválida"),
+  occupation: z
+    .string()
+    .optional()
+    .refine(
+      (value) => !value || value.trim() === "" || value.trim().length >= 2,
+      "Profissão inválida",
+    ),
   type: z.string().min(1, "Informar o parentesco é obrigatório."),
   isLegalGuardian: z.boolean().default(false).optional(),
 });
@@ -208,10 +252,16 @@ export const Kinships = z.object({
 
 export const Guardian = z.object({
   name: nomeCompletoSchema,
-  contact: telefoneSchema,
+  contact: z
+    .string()
+    .optional()
+    .refine(
+      (value) => !value?.trim() || telefoneSchema.safeParse(value).success,
+      "Número de telefone inválido",
+    ),
 
   kinship: z.string().min(1, "Informar o parentesco é obrigatório."),
-  address: Address,
+  address: addressSchema,
   residesWithPatient: z.boolean().optional(),
 });
 
@@ -219,7 +269,7 @@ export const Profile = z.object({
   role: z.enum(["student", "patient"], {
     message: "Tipo de eficiência é obrigatório.",
   }),
-  photo: photoFileSchema,
+  photo: optionalPhotoSchema,
 });
 
 export type PersonalData = z.infer<typeof Personal>;

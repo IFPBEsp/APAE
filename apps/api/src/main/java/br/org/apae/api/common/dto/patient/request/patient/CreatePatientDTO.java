@@ -24,15 +24,15 @@ public record CreatePatientDTO(
 
     @NotNull(message = "A data de nascimento não pode ser nula") @Past(message = "A data de nascimento deve ser uma data no passado") LocalDate birthDate,
 
-    @NotBlank(message = "O contato não pode estar em branco") String contact,
+    String contact,
 
     @NotBlank(message = "O número da certidão de nascimento não pode estar em branco") String birthCertificateNumber,
 
-    @NotBlank(message = "O cartório não pode estar em branco") String registryOffice,
+    String registryOffice,
 
-    @NotBlank(message = "O campo 'fls' não pode estar em branco") String fls,
+    String fls,
 
-    @NotBlank(message = "O campo 'livro' não pode estar em branco") String book,
+    String book,
 
     String rg,
 
@@ -48,7 +48,7 @@ public record CreatePatientDTO(
 
     @NotNull(message = "A data de cadastro não pode ser nula") LocalDate registrationDate,
 
-    @NotBlank(message = "As alergias não podem estar em branco") String allergies,
+    String allergies,
 
     @NotNull(message = "O campo 'é estudante' não pode ser nulo") boolean isStudent,
 
@@ -58,7 +58,7 @@ public record CreatePatientDTO(
 
     @NotEmpty(message = "É necessário fornecer os dados de pelo menos um parente ou responsável legal") @Valid List<CreateParentDTO> parents,
 
-    @NotEmpty(message = "A lista de vacinas não pode estar vazia") Set<CreateVaccineDTO> vaccineNames,
+    Set<CreateVaccineDTO> vaccineNames,
 
     @NotNull(message = "Cadastro anual é obrigatório") @Valid CreateAnnualRegistryDTO annualRegistry) {
 }

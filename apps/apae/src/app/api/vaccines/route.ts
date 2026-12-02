@@ -1,4 +1,5 @@
 import { createBaseApi } from "@/lib/axios";
+import { handleBffRouteError } from "@/lib/bff-route-error";
 import { NextRequest, NextResponse } from "next/server";
 import { AxiosError } from "axios";
 
@@ -10,16 +11,11 @@ export async function POST(request: Request) {
         
         return NextResponse.json(data, { status: 201 });
     } catch (error) {
-        if(error instanceof AxiosError) {
-            if (error.response?.status === 409) {
-             return new NextResponse(JSON.stringify({ message: "Vacina já existe" }), { status: 200 });
-            }
-            return new NextResponse(
-                JSON.stringify(error.response?.data || { message: error.message }), { status: error.response?.status || 500 }
-            );
+        if (error instanceof AxiosError && error.response?.status === 409) {
+            return NextResponse.json({ message: "Vacina já existe" }, { status: 200 });
         }
-        
-        return new NextResponse(JSON.stringify({ message: "Erro inesperado ao criar vacina" }), { status: 500 });
+
+        return handleBffRouteError(error, "Erro inesperado ao criar vacina");
     }
 }
 
@@ -40,17 +36,12 @@ export async function GET(request: NextRequest) {
         const { data } = await api.get("/vaccines", { params });
         return NextResponse.json(data);
     } catch (error) {
-        if (error instanceof AxiosError) {
-            return NextResponse.json(
-                {
-                    message: error.response?.data?.message || "Erro ao buscar vacinas",
-                },
-                { status: error.response?.status || 500 }
-            );
-        }
-        const message = error instanceof Error ? error.message : "Erro desconhecido";
-        console.error("Erro ao buscar vacinas:", message);
-        return NextResponse.json({ message: "Erro ao buscar a lista de vacinas." }, { status: 500 }
-        );
+        return handleBffRouteError(error, "Erro ao buscar a lista de vacinas.", {
+            apiMessageFallback: "Erro ao buscar vacinas",
+            onUnexpectedError: (error) => {
+                const message = error instanceof Error ? error.message : "Erro desconhecido";
+                console.error("Erro ao buscar vacinas:", message);
+            },
+        });
     }
 }

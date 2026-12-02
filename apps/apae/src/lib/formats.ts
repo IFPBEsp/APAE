@@ -30,7 +30,7 @@ export function formatRG(value: string) {
 }
 
 export function formatIssuingBody(value: string) {
-  return limit(value, 7)
+  return limit(value, 13)
     .toUpperCase()
     .replace(/[^A-Z\/]/g, "");
 }
@@ -58,6 +58,11 @@ export function formatCurrency(value: string) {
     .padStart(3, "0")
     .replace(/(\d)(?=(\d{3})+\d{2}$)/g, "$1.")
     .replace(/(\d{2})$/, ",$1")}`;
+}
+
+export function formatOptionalCurrency(value: string) {
+  const numbers = value.replace(/\D/g, "").replace(/^0+/, "");
+  return numbers === "" ? "" : formatCurrency(numbers);
 }
 
 export function formatCNS(value: string) {

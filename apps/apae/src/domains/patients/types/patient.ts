@@ -15,7 +15,7 @@ export type PatientGuardianAddress = PatientAddress;
 
 export interface PatientGuardian {
   name: string;
-  contact: string;
+  contact: string | null;
   kinship: string;
   address?: PatientGuardianAddress;
 }
@@ -23,8 +23,8 @@ export interface PatientGuardian {
 export interface PatientParentPayload {
   name: string;
   rg: string | null;
-  cpf: string;
-  profession: string;
+  cpf: string | null;
+  profession: string | null;
   isAlive: boolean;
   kinship: string;
 }
@@ -35,10 +35,10 @@ export interface PatientParent extends PatientParentPayload {
 
 export interface PatientAnnualRegistry {
   bpc: boolean;
-  diseases: string;
-  continuousMedication: string;
+  diseases: string | null;
+  continuousMedication: string | null;
   serviceArea: { area: string }[];
-  familyIncome: number;
+  familyIncome: number | null;
   year: number;
   disorders: { name: string }[];
 }
@@ -47,11 +47,11 @@ export interface PatientPayload {
   fullName: string;
   nationality: string;
   birthDate: string | null;
-  contact: string;
+  contact: string | null;
   birthCertificateNumber: string;
-  registryOffice: string;
-  fls: string;
-  book: string;
+  registryOffice: string | null;
+  fls: string | null;
+  book: string | null;
   rg: string | null;
   issueDate: string | null;
   issuingAgency: string | null;
@@ -59,13 +59,13 @@ export interface PatientPayload {
   cns: string;
   nis: string;
   registrationDate: Date | string | null;
-  allergies: string;
-  continuousMedication: string;
+  allergies: string | null;
+  continuousMedication: string | null;
   isStudent: boolean;
   address: PatientAddress;
   guardian: {
     name: string;
-    contact: string;
+    contact: string | null;
     kinship: string;
     address: PatientGuardianAddress;
   };

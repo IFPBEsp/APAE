@@ -17,12 +17,13 @@ import { parseCivilDate } from "@/lib/date";
 import { bffFetchJson } from "@/lib/bff-client";
 import { normalizeStateToUF } from "@/lib/states";
 import { formatBirthCertificate } from "@/lib/formats";
+import { mapParentProfessionToForm } from "@/domains/patients/shared/patient.utils";
 
 interface ParentData {
   name?: string;
-  cpf?: string;
-  rg?: string;
-  profession?: string;
+  cpf?: string | null;
+  rg?: string | null;
+  profession?: string | null;
   isAlive?: boolean;
   kinship?: string;
 }
@@ -41,29 +42,26 @@ interface EditPatientAddress {
 interface EditPatientData {
   fullName?: string;
   cpf?: string;
-  contact?: string;
+  contact?: string | null;
   rg?: string;
   issuingAgency?: string;
   issueDate?: string;
   cns?: string;
   nis?: string;
   birthCertificateNumber?: string;
+  registryOffice?: string;
+  book?: string;
+  fls?: string;
   birthDate?: string;
   birthplace?: string;
   nationality?: string;
   allergies?: string;
   isStudent?: boolean;
   address?: EditPatientAddress;
-  annualRegistry?: {
-    diseases?: string;
-    continuousMedication?: string;
-    bpc?: boolean;
-    familyIncome?: number;
-  };
   vaccineNames?: { name?: string }[];
   guardian?: {
     name?: string;
-    contact?: string;
+    contact?: string | null;
     kinship?: string;
     address?: EditPatientAddress;
   };
@@ -90,7 +88,10 @@ function EditPatientDataLoader({ children }: { children: React.ReactNode }) {
           personal: {
             name: data.fullName || "",
             cpf: data.cpf || "",
-            phone: data.contact || "",
+            phone:
+              data.contact && data.contact !== "Não informado"
+                ? data.contact
+                : "",
             rg: {
               number: data.rg || "",
               issuing: {
@@ -104,8 +105,11 @@ function EditPatientDataLoader({ children }: { children: React.ReactNode }) {
               certificate: formatBirthCertificate(
                 data.birthCertificateNumber || "",
               ),
-              date: parseCivilDate(data.birthDate) || new Date(),
+              date: parseCivilDate(data.birthDate) ?? null,
               place: data.birthplace || data.nationality || "",
+              registryOffice: data.registryOffice || "",
+              book: data.book || "",
+              fls: data.fls || "",
             },
           },
           address: {
@@ -120,22 +124,25 @@ function EditPatientDataLoader({ children }: { children: React.ReactNode }) {
             district: data.address?.district || "",
           },
           additionals: {
-            diseases: data.annualRegistry?.diseases || "",
-            medications: data.annualRegistry?.continuousMedication || "",
+            diseases: "",
+            medications: "",
             vaccines:
-              data.vaccineNames?.map((v: { name?: string }) => v.name || "") ||
+              data.vaccineNames
+                ?.map((v: { name?: string }) => v.name?.trim() || "")
+                .filter((name) => name !== "" && name !== "Não informado") ||
               [],
             allergies: data.allergies || "",
             disability: { types: [], report: undefined },
-            care: { types: [], referral: undefined },
-            bpc: data.annualRegistry?.bpc ?? false,
-            householdIncome: data.annualRegistry?.familyIncome
-              ? (data.annualRegistry.familyIncome * 100).toString()
-              : "0",
+            care: { types: [] },
+            bpc: false,
+            householdIncome: "",
           },
           guardian: {
             name: data.guardian?.name || "",
-            contact: data.guardian?.contact || "",
+            contact:
+              data.guardian?.contact && data.guardian.contact !== "Não informado"
+                ? data.guardian.contact
+                : "",
             kinship: data.guardian?.kinship || "",
             address: {
               cep: data.guardian?.address?.cep || "",
@@ -154,7 +161,7 @@ function EditPatientDataLoader({ children }: { children: React.ReactNode }) {
               name: p.name || "",
               cpf: p.cpf || "",
               rg: p.rg || "",
-              occupation: p.profession || "",
+              occupation: mapParentProfessionToForm(p.profession),
               alive: p.isAlive ?? true,
               type: p.kinship || "",
               isLegalGuardian:
