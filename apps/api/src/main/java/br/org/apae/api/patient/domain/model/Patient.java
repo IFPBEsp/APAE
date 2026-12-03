@@ -85,6 +85,9 @@ public class Patient {
     @Column(name = "is_aluno", nullable = false)
     private boolean isStudent;
 
+    @Column(name = "is_paciente", nullable = false)
+    private boolean isPatient = true;
+
     @Column(name = "is_apagado", nullable = false)
     private boolean isDeleted = false;
 
@@ -110,6 +113,7 @@ public class Patient {
         this.contact = personalInfo.getContact();
         this.allergies = personalInfo.getAllergies();
         this.isStudent = personalInfo.isStudent();
+        this.isPatient = personalInfo.isPatient();
 
         this.birthCertificateNumber = birthRecord.getBirthCertificateNumber();
         this.registryOffice = birthRecord.getRegistryOffice();
@@ -140,6 +144,7 @@ public class Patient {
         this.contact = personalInfo.getContact();
         this.allergies = personalInfo.getAllergies();
         this.isStudent = personalInfo.isStudent();
+        this.isPatient = personalInfo.isPatient();
 
         this.birthCertificateNumber = birthRecord.getBirthCertificateNumber();
         this.registryOffice = birthRecord.getRegistryOffice();
@@ -228,6 +233,10 @@ public class Patient {
 
     public boolean isStudent() {
         return isStudent;
+    }
+
+    public boolean isPatient() {
+        return isPatient;
     }
 
     public boolean isDeleted() {

@@ -46,7 +46,8 @@ public class PatientMapper {
                                 dto.birthDate(),
                                 dto.contact(),
                                 dto.allergies(),
-                                dto.isStudent());
+                                dto.isStudent(),
+                                dto.isPatient() == null || dto.isPatient());
 
                 BirthRecord birthRecord = new BirthRecord(
                                 dto.birthCertificateNumber(),
@@ -78,7 +79,8 @@ public class PatientMapper {
                                 dto.birthDate(),
                                 dto.contact(),
                                 dto.allergies(),
-                                dto.isStudent());
+                                dto.isStudent(),
+                                dto.isPatient() != null ? dto.isPatient() : patient.isPatient());
 
                 BirthRecord birthRecord = new BirthRecord(
                                 dto.birthCertificateNumber(),

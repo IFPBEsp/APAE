@@ -64,6 +64,7 @@ class PatientMapperTest {
                 "Paciente Teste", "Brasileira", LocalDate.of(2010, 1, 1), "999999999",
                 "123456", "Cartório X", "12", "34", "11.111.111-1", LocalDate.of(2010, 1, 5), "SSP",
                 "111.111.111-11", "12345", "67890", LocalDate.of(2020, 1, 1), "Nenhuma", true,
+                true,
                 addressDto, null, null, Set.of(), null
         );
 
@@ -100,6 +101,7 @@ class PatientMapperTest {
                 null, null, null, null,
                 null, null, null, null, null, null, null,
                 null, null, null, null, null, false,
+                true,
                 null, null, null, null, null
         );
 
@@ -125,6 +127,7 @@ class PatientMapperTest {
         UpdatePatientDTO dto = new UpdatePatientDTO(
                 "New Name", "BR", LocalDate.now(), "111", "111", "1", "1", "1",
                 "1", LocalDate.now(), "SSP", "1", "1", "1", "None", true,
+                true,
                 addressDto, guardianDto, List.of(), Set.of()
         );
 
@@ -147,6 +150,7 @@ class PatientMapperTest {
                 "Paciente Sem NIS", "Brasileira", LocalDate.of(2010, 1, 1), "999999999",
                 "123456", "Cartório X", "12", "34", "11.111.111-1", LocalDate.of(2010, 1, 5), "SSP",
                 "111.111.111-11", "12345", "", LocalDate.of(2020, 1, 1), "Nenhuma", true,
+                true,
                 addressDto, null, null, Set.of(), null
         );
 
@@ -175,6 +179,7 @@ class PatientMapperTest {
         UpdatePatientDTO dto = new UpdatePatientDTO(
                 "New Name", "BR", LocalDate.now(), "111", "111", "1", "1", "1",
                 "1", LocalDate.now(), "SSP", "1", "1", "", "None", true,
+                true,
                 addressDto, guardianDto, List.of(), Set.of()
         );
 
@@ -194,6 +199,7 @@ class PatientMapperTest {
                 "Paciente 32 Dígitos", "Brasileira", LocalDate.of(2010, 1, 1), "999999999",
                 "12345678901234567890123456789012", null, null, null, "11.111.111-1", LocalDate.of(2010, 1, 5), "SSP",
                 "111.111.111-11", "12345", "67890", LocalDate.of(2020, 1, 1), "Nenhuma", true,
+                true,
                 addressDto, null, null, Set.of(), null
         );
 
@@ -215,6 +221,7 @@ class PatientMapperTest {
                 "Paciente Certidão Curta", "Brasileira", LocalDate.of(2010, 1, 1), "999999999",
                 "123456", null, null, null, "11.111.111-1", LocalDate.of(2010, 1, 5), "SSP",
                 "111.111.111-11", "12345", "67890", LocalDate.of(2020, 1, 1), "Nenhuma", true,
+                true,
                 addressDto, null, null, Set.of(), null
         );
 
@@ -240,6 +247,7 @@ class PatientMapperTest {
         UpdatePatientDTO dto = new UpdatePatientDTO(
                 "New Name", "BR", LocalDate.now(), "111", "123456 78 90 1234 5 67890 123 4567890 12", null, null, null,
                 "1", LocalDate.now(), "SSP", "1", "1", "12345678901", "None", true,
+                true,
                 addressDto, guardianDto, List.of(), Set.of()
         );
 
