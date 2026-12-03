@@ -566,4 +566,9 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
         appointmentRepo.deactivateAllByPatientId(patientId, LocalDate.now(clock));
         generatedRepo.deleteFutureByPatientId(patientId, LocalDateTime.now(clock));
     }
+
+    @Override
+    public boolean hasActiveAppointments(UUID patientId) {
+        return appointmentRepo.existsActiveByPatientId(patientId);
+    }
 }
