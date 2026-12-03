@@ -9,6 +9,7 @@ on:
       - "**.tsx"
       - "**.js"
       - "**.jsx"
+      - "**.mjs"
       - ".github/workflows/semgrep-sast.yml"
 
 permissions:
