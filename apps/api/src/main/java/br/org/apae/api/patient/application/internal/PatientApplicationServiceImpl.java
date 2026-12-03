@@ -19,6 +19,7 @@ import br.org.apae.api.patient.application.interfaces.ParentApplicationService;
 import br.org.apae.api.patient.application.interfaces.PatientApplicationService;
 import br.org.apae.api.patient.application.interfaces.VaccineApplicationService;
 import br.org.apae.api.patient.application.mappers.PatientMapper;
+import br.org.apae.api.patient.domain.exceptions.InvalidDataException;
 import br.org.apae.api.patient.domain.exceptions.PatientConflictException;
 import br.org.apae.api.patient.domain.model.Patient;
 import br.org.apae.api.patient.domain.repository.PatientRepository;
@@ -32,6 +33,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -143,6 +145,11 @@ public class PatientApplicationServiceImpl implements PatientApplicationService 
 
         Patient updatedPatient = patientMapper.updateEntityFromDto(patient, updatePatientDTO, vaccineDtos);
 
+        boolean stoppedBeingPatient = patient.isPatient() && !updatedPatient.isPatient();
+        if (stoppedBeingPatient && appointmentService.hasActiveAppointments(id)) {
+            throw new InvalidDataException("Cancele os agendamentos antes de desmarcar Paciente");
+        }
+
         patientRepository.save(updatedPatient);
 
         GuardianResponseDTO guardianDto = guardianService.updateGuardian(updatePatientDTO.guardian(), id);
@@ -184,7 +191,7 @@ public class PatientApplicationServiceImpl implements PatientApplicationService 
             String name,
             Pageable pageable
     ) {
-        name = Optional.ofNullable(name).orElse("");
+        name = Optional.ofNullable(name).orElse("").trim().toLowerCase(Locale.ROOT);
 
         Page<PatientWithAbsenceProjection> page =
                 patientRepository.findPatientsWithAbsences(minAbsences, name, pageable);

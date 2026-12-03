@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, JSX } from "react";
+import { useEffect, type FormEvent, type JSX } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, type SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "react-toastify";
 
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
@@ -12,7 +13,10 @@ import { useUpdateProfessional } from "@/domains/professional/hooks/use-update-p
 import { useUpdateProfessionalDocuments } from "@/domains/professional/hooks/use-update-professional-documents";
 import { updateProfessionalSchema, UpdateProfessionalFormValues } from "@/domains/professional/profissional.schema";
 import { ProfessionalFormFields } from "@/domains/professional/components/ProfessionalFormFields";
-import { ProfessionalDocuments } from "@/domains/professional/components/ProfessionalDocuments";
+import {
+  DOCUMENT_SELECTION_ERROR,
+  ProfessionalDocuments,
+} from "@/domains/professional/components/ProfessionalDocuments";
 import { usePhotoUpload } from "@/lib/use-photo-upload";
 import { PhotoUpload } from "@/components/shared/PhotoUpload";
 import { useProfessionalDocs } from "@/domains/professional/hooks/use-professional-docs";
@@ -26,7 +30,7 @@ export default function ProfessionalUpdate(): JSX.Element {
   const router = useRouter();
   const { professional, loading: loadingProf, error: errorProf } = useGetByIdProfessional();
 
-    const form = useForm<UpdateProfessionalFormValues>({
+  const form = useForm<UpdateProfessionalFormValues>({
     resolver: zodResolver(updateProfessionalSchema),
     defaultValues: {
       fullName: "", email: "", cpf: "", professionalDocument: "", serviceArea: "",
@@ -35,7 +39,7 @@ export default function ProfessionalUpdate(): JSX.Element {
     },
   });
 
-  const { updateProfessional, loading, error, success } = useUpdateProfessional(form.setError);
+  const { updateProfessional, loading, error } = useUpdateProfessional(form.setError);
   const { upload, loadingDocs, errorDocs, successDocs } = useUpdateProfessionalDocuments();
   const {
     fileInputRef,
@@ -47,16 +51,9 @@ export default function ProfessionalUpdate(): JSX.Element {
     uploadPhoto,
   } = usePhotoUpload({ buildUrl: (id) => `/apae-geral/api/professionals/${id}/photo`, method: "PATCH" });
   const {
-    docs: docsList,
+    groupedDocs,
     docsLoading,
     docsError,
-    curriculumFile,
-    setCurriculumFile,
-    volunteerFile,
-    setVolunteerFile,
-    attachmentFiles,
-    setAttachmentFiles,
-    hasAnyUpload,
     removingIds,
     removeModalOpen,
     setRemoveModalOpen,
@@ -65,9 +62,6 @@ export default function ProfessionalUpdate(): JSX.Element {
     openRemoveModal,
     confirmRemove,
     refreshDocuments,
-    buildFormData,
-    clearFiles,
-    isValidFile,
   } = useProfessionalDocs(professional?.id);
 
   useEffect(() => {
@@ -80,33 +74,56 @@ export default function ProfessionalUpdate(): JSX.Element {
     refreshDocuments(professional.id);
   }, [professional?.id, refreshDocuments]);
 
-  const groupedDocs = useMemo(() => {
-    const curriculum = docsList.find((d) => d.type === "CURRICULUM");
-    const volunteer = docsList.find((d) => d.type === "VOLUNTEER_AGREEMENT");
-    const attachments = docsList.filter((d) => d.type === "ATTACHMENTANY");
-    const photoDoc = docsList.find((d) => d.type === "PHOTO");
-    return { curriculum, volunteer, attachments, photo: photoDoc };
-  }, [docsList]);
-
   const onSubmit: SubmitHandler<UpdateProfessionalFormValues> = async (values) => {
     if (!professional?.id) return;
 
     const ok = await updateProfessional(professional.id, buildProfessionalPayload(values));
     if (!ok) return;
 
-    if (hasAnyUpload) {
-      await upload(professional.id, buildFormData());
-      clearFiles();
+    const { volunteerAgreement, curriculum, attachmentAny = [] } = values;
+    if (volunteerAgreement || curriculum || attachmentAny.length > 0) {
+      const documents = new FormData();
+      if (volunteerAgreement) documents.append("volunteerAgreement", volunteerAgreement);
+      if (curriculum) documents.append("curriculum", curriculum);
+      for (const file of attachmentAny) documents.append("attachmentAny", file);
+
+      const okDocs = await upload(professional.id, documents);
+
+      if (!okDocs) {
+        return;
+      }
+
+      form.resetField("volunteerAgreement", { defaultValue: null });
+      form.resetField("curriculum", { defaultValue: null });
+      form.resetField("attachmentAny", { defaultValue: [] });
+
       await refreshDocuments(professional.id);
     }
 
     if (selectedPhoto) {
       const okPhoto = await uploadPhoto(professional.id);
-      if (!okPhoto) return;
+
+      if (!okPhoto) {
+        return;
+      }
     }
+
+    toast.success("Profissional atualizado com sucesso!");
 
     router.push("/professionals");
   };
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    const hasRejectedSelection = (["volunteerAgreement", "curriculum"] as const).some(
+      (name) => form.getFieldState(name).error?.type === DOCUMENT_SELECTION_ERROR,
+    );
+    if (hasRejectedSelection) {
+      event.preventDefault();
+      return;
+    }
+
+    return form.handleSubmit(onSubmit)(event);
+  }
 
   if (loadingProf) return <p>Carregando dados...</p>;
   if (errorProf) return <p className="text-red-500">Erro: {errorProf}</p>;
@@ -114,7 +131,7 @@ export default function ProfessionalUpdate(): JSX.Element {
   return (
     <div className="p-0">
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 w-full max-w-2xl">
+        <form onSubmit={handleSubmit} className="space-y-6 w-full max-w-2xl">
           {/* Campos comuns (fullName ... complement) + disponibilidade */}
           <ProfessionalFormFields />
 
@@ -139,16 +156,8 @@ export default function ProfessionalUpdate(): JSX.Element {
             isConfirmBusy={isConfirmBusy}
             openRemoveModal={openRemoveModal}
             confirmRemove={confirmRemove}
-            curriculumFile={curriculumFile}
-            volunteerFile={volunteerFile}
-            attachmentFiles={attachmentFiles}
-            setCurriculumFile={setCurriculumFile}
-            setVolunteerFile={setVolunteerFile}
-            setAttachmentFiles={setAttachmentFiles}
-            isValidFile={isValidFile}
             errorDocs={errorDocs}
             successDocs={successDocs}
-            hasAnyUpload={hasAnyUpload}
             loadingDocs={loadingDocs}
           />
 
@@ -156,7 +165,6 @@ export default function ProfessionalUpdate(): JSX.Element {
             <p className="text-blue-500">{loading ? "Salvando perfil..." : "Enviando documentos..."}</p>
           )}
           {error && <p className="text-red-500">{error}</p>}
-          {success && <p className="text-green-600">Profissional atualizado com sucesso!</p>}
 
           <div className="flex justify-end gap-4">
             <Button type="button" variant="outline" onClick={() => router.push("/professionals")}>Cancelar</Button>

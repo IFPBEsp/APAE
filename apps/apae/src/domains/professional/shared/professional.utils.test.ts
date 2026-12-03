@@ -5,7 +5,6 @@ import {
   filterProfessionals,
   buildProfessionalPayload,
   mapProfessionalToForm,
-  isValidFile,
   getStatusActionConfig,
 } from "./professional.utils";
 
@@ -284,38 +283,6 @@ describe("mapProfessionalToForm", () => {
 
     expect(form.availability).toHaveLength(daysOfWeek.length * shifts.length);
     expect(form.availability.every((a) => !a.checked)).toBe(true);
-  });
-});
-
-describe("isValidFile", () => {
-  const MB = 1024 * 1024;
-  const makeFile = (type: string, size: number) =>
-    new File([new Uint8Array(size)], "arquivo", { type });
-
-  it.each([
-    "application/pdf",
-    "image/png",
-    "image/jpeg",
-    "image/jpg",
-    "image/webp",
-  ])("aceita o tipo %s", (type) => {
-    expect(isValidFile(makeFile(type, 1024))).toBe(true);
-  });
-
-  it("rejeita tipo não permitido", () => {
-    expect(isValidFile(makeFile("text/plain", 1024))).toBe(false);
-  });
-
-  it("rejeita arquivo vazio (size 0)", () => {
-    expect(isValidFile(makeFile("application/pdf", 0))).toBe(false);
-  });
-
-  it("aceita arquivo com exatamente 10MB", () => {
-    expect(isValidFile(makeFile("application/pdf", 10 * MB))).toBe(true);
-  });
-
-  it("rejeita arquivo maior que 10MB", () => {
-    expect(isValidFile(makeFile("application/pdf", 10 * MB + 1))).toBe(false);
   });
 });
 

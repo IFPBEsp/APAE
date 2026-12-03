@@ -51,4 +51,6 @@ public interface AppointmentApplicationService {
   List<GeneratedAppointmentResponseDTO> listGeneratedByProfessional(UUID professionalId);
 
   void deactivateAndRemoveFutureAppointments(UUID patientId);
+
+  boolean hasActiveAppointments(UUID patientId);
 }

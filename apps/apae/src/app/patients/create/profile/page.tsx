@@ -17,8 +17,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { handleBackendValidationErrors } from "@/lib/utils/form-errors";
+import {getConflictError, getStepForBackendField, hasRequiredRegistrationFiles, isSuccessStatus} from "@/domains/patients/shared/patient.utils";
 import { bffFetchJson } from "@/lib/bff-client";
-
 import z from "zod";
 import { FormButton, MembersRegisterForm } from "@/domains/patients/components/form";
 import { usePhotoUpload } from "@/lib/use-photo-upload";
@@ -29,7 +29,7 @@ import { toast } from "react-toastify";
 
 export default function MembersRegisterProfilePage() {
   const {
-    state: { profile },
+    state: { profile, additionals },
     setters: { setProfileData, setStep },
     register,
   } = useMembersRegisterContext();
@@ -77,14 +77,14 @@ export default function MembersRegisterProfilePage() {
   };
 
   useEffect(() => {
-    if (isEditing && profile.role && !isInitialized) {
+    if (isEditing && typeof profile.isPatient === "boolean" && !isInitialized) {
       form.reset(profile);
       setIsInitialized(true);
     }
   }, [profile, form, isEditing, isInitialized]);
 
   useEffect(() => {
-    if (profile.role || profile.photo instanceof File) {
+    if (typeof profile.isPatient === "boolean" || profile.photo instanceof File) {
       form.reset(profile);
     }
   }, [profile, form]);
@@ -127,115 +127,100 @@ export default function MembersRegisterProfilePage() {
   }, []);
 
   useEffect(() => {
-    if (submitted && profile) {
-      setSubmitted(false);
-      (async () => {
-        setIsLoading(true);
-        try {
-          const res = await register(id);
+    if (!submitted || !profile) return;
+    setSubmitted(false);
 
-          if (res.status === 201 || res.status === 200 || res.status === 204) {
-            if (isEditing && selectedPhoto) {
-              const ok = await uploadPhoto(id);
-              if (!ok) {
-                setSubmitted(false);
-                setIsLoading(false);
-                return;
-              }
-            }
+    type RegisterResponse = Awaited<ReturnType<typeof register>>;
 
-            toast.success(
-              isEditing
-                ? "Paciente atualizado com sucesso!"
-                : "Membro cadastrado com sucesso!",
-            );
-            router.push(
-              isEditing ? `/patients/${id}` : "/patients",
-            );
-            return;
-          }
-
-          if (res.status === 409) {
-            const msg = getErrorMessage(res.data);
-            const msgLower = msg.toLowerCase();
-
-            let targetField = "cpf";
-            let displayMsg = "CPF ou documento já cadastrado no sistema.";
-
-            if (msgLower.includes("rg") || msgLower.includes("identidade")) {
-              targetField = "rg.number";
-              displayMsg = "Este RG já está cadastrado no sistema.";
-            } else if (msgLower.includes("cns")) {
-              targetField = "cns";
-              displayMsg = "Este CNS já está cadastrado no sistema.";
-            } else if (msgLower.includes("cpf")) {
-              targetField = "cpf";
-              displayMsg = "Este CPF já está cadastrado no sistema.";
-            }
-
-            toast.error(displayMsg);
-            setStep(MembersRegisterStep.PERSONAL);
-            form.setError(targetField as Parameters<typeof form.setError>[0], {
-              type: "manual",
-              message: displayMsg,
-            });
-            setSubmitted(false);
-            return;
-          }
-
-          if (res.status === 400) {
-            const resData = res.data as { fields?: Array<{ field?: string; message?: string }> } | undefined;
-            const firstError = resData?.fields?.[0];
-            const backendField = firstError?.field || "";
-            const fieldLower = backendField.toLowerCase();
-            const errorMessage =
-              firstError?.message || getErrorMessage(res.data);
-
-            if (backendField) {
-              if (
-                ["fullName", "cpf", "rg", "contact", "birth", "nationality", "cns", "nis", "phone", "name"]
-                  .some((f) => fieldLower.includes(f.toLowerCase()))
-              ) {
-                setStep(MembersRegisterStep.PERSONAL);
-              } else if (fieldLower.includes("parents") || fieldLower.includes("kinships")) {
-                setStep(MembersRegisterStep.KINSHIPS);
-              } else if (fieldLower.includes("address") && !fieldLower.includes("guardian")) {
-                setStep(MembersRegisterStep.ADDRESS);
-              } else if (
-                ["annualRegistry", "vaccine", "allergies", "diseases", "familyIncome", "householdIncome"]
-                  .some((f) => fieldLower.includes(f.toLowerCase()))
-              ) {
-                setStep(MembersRegisterStep.ADDITIONALS);
-              } else if (fieldLower.includes("guardian")) {
-                setStep(MembersRegisterStep.GUARDIAN);
-              }
-            }
-
-            toast.error(errorMessage);
-            handleBackendValidationErrors(res.data, form.setError);
-            setSubmitted(false);
-            return;
-          }
-
-          toast.error(getErrorMessage(res.data));
+    const handleSuccess = async () => {
+      if (isEditing && selectedPhoto) {
+        const ok = await uploadPhoto(id);
+        if (!ok) {
           setSubmitted(false);
-        } catch (error) {
-          toast.error("Falha na conexão com o servidor.");
-          setSubmitted(false);
-        } finally {
-          setIsLoading(false);
+          return;
         }
-      })();
-    }
+      }
+
+      toast.success(
+        isEditing
+          ? "Paciente atualizado com sucesso!"
+          : "Membro cadastrado com sucesso!",
+      );
+      router.push(
+        isEditing ? `/patients/${id}` : "/patients",
+      );
+    };
+
+    const handleConflict = (res: RegisterResponse) => {
+      const { field, message } = getConflictError(getErrorMessage(res.data));
+
+      toast.error(message);
+      setStep(MembersRegisterStep.PERSONAL);
+      form.setError(field as Parameters<typeof form.setError>[0], {
+        type: "manual",
+        message,
+      });
+      setSubmitted(false);
+    };
+
+    const handleValidationError = (res: RegisterResponse) => {
+      const resData = res.data as { fields?: Array<{ field?: string; message?: string }> } | undefined;
+      const firstError = resData?.fields?.[0];
+      const backendField = firstError?.field || "";
+      const errorMessage =
+        firstError?.message || getErrorMessage(res.data);
+
+      const step = backendField ? getStepForBackendField(backendField) : undefined;
+      if (step) setStep(step);
+
+      toast.error(errorMessage);
+      handleBackendValidationErrors(res.data, form.setError);
+      setSubmitted(false);
+    };
+
+    const handleResponse = async (res: RegisterResponse) => {
+      if (isSuccessStatus(res.status)) {
+        await handleSuccess();
+        return;
+      }
+      if (res.status === 409) {
+        handleConflict(res);
+        return;
+      }
+      if (res.status === 400) {
+        handleValidationError(res);
+        return;
+      }
+
+      toast.error(getErrorMessage(res.data));
+      setSubmitted(false);
+    };
+
+    (async () => {
+      setIsLoading(true);
+      try {
+        await handleResponse(await register(id));
+      } catch (error) {
+        toast.error("Falha na conexão com o servidor.");
+        setSubmitted(false);
+      } finally {
+        setIsLoading(false);
+      }
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [submitted, profile, register, router, form, setStep, id, isEditing]);
 
   const onSubmit = async (values: z.infer<typeof currentSchema>) => {
+    if (!isEditing && !hasRequiredRegistrationFiles(additionals)) {
+      setStep(MembersRegisterStep.ADDITIONALS);
+      toast.error("Anexe novamente o laudo");
+      return;
+    }
     const payload = { ...values };
     if (isEditing && payload.photo instanceof File) {
       payload.photo = undefined;
     }
-    setProfileData(payload);
+    setProfileData({ ...payload, photo: payload.photo ?? undefined });
     setSubmitted(true);
   };
 
@@ -266,7 +251,7 @@ export default function MembersRegisterProfilePage() {
       >
         <div className="grid grid-cols-1 gap-6">
           <PhotoUpload
-            label={`Selecione uma foto ${isEditing ? "(Opcional na edição)" : "*"}`}
+            label="Selecione uma foto (opcional)"
             fileInputRef={fileInputRef}
             selectedPhoto={selectedPhoto}
             photoPreviewUrl={photoPreviewUrl}
@@ -276,39 +261,45 @@ export default function MembersRegisterProfilePage() {
             selectPhoto={selectPhoto}
           />
 
-          <FormField
-            control={form.control}
-            name="role"
-            render={({ field }) => (
-              <FormItem className="space-y-3">
-                <FormLabel>
-                  Selecione qual função será ocupada na aplicação? *
-                </FormLabel>
-                <FormItem className="flex flex-row items-center gap-2">
-                  <FormControl>
-                    <Checkbox
-                      checked={field.value === "patient" || field.value === "student"}
-                      disabled={isLoading}
-                      onCheckedChange={() => field.onChange("patient")}
-                    />
-                  </FormControl>
-                  <FormLabel className="cursor-pointer">Paciente</FormLabel>
-                </FormItem>
-                <FormItem className="flex flex-row items-center gap-2">
-                  <FormControl>
-                    <Checkbox
-                      checked={field.value === "student"}
-                      disabled={isLoading}
-                      onCheckedChange={(checked) =>
-                        field.onChange(checked ? "student" : "patient")
-                      }
-                    />
-                  </FormControl>
-                  <FormLabel className="cursor-pointer">Aluno</FormLabel>
-                </FormItem>
-              </FormItem>
+          <div className="space-y-3">
+            <p className="text-sm font-medium">
+              Selecione qual função será ocupada na aplicação? *
+            </p>
+            {(["isPatient", "isStudent"] as const).map((name) => (
+              <FormField
+                key={name}
+                control={form.control}
+                name={name}
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center gap-2">
+                    <FormControl>
+                      <Checkbox
+                        checked={field.value === true}
+                        disabled={isLoading}
+                        onCheckedChange={(checked) => {
+                          field.onChange(checked === true);
+                          if (form.formState.isSubmitted) {
+                            void form.trigger("isPatient");
+                          }
+                        }}
+                      />
+                    </FormControl>
+                    <FormLabel className="cursor-pointer">
+                      {name === "isPatient" ? "Paciente" : "Aluno"}
+                    </FormLabel>
+                  </FormItem>
+                )}
+              />
+            ))}
+            {form.formState.errors.isPatient?.message && (
+              <p data-slot="form-message" className="text-destructive text-sm">
+                {form.formState.errors.isPatient.message}
+              </p>
             )}
-          />
+            <p className="text-xs text-gray-500">
+              Quem é apenas aluno não pode ser agendado com os profissionais.
+            </p>
+          </div>
         </div>
       </MembersRegisterForm>
     </Form>
