@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
@@ -385,6 +386,34 @@ class AppointmentApplicationServiceImplTest {
 
             assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
             assertEquals("O horário selecionado já passou.", ex.getReason());
+            verify(appointmentRepo, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("Deve recusar criação quando a pessoa for apenas aluno")
+        void shouldThrowBadRequestWhenPersonIsStudentOnly() {
+            CreateAppointmentDTO dto = new CreateAppointmentDTO(
+                    PROFESSIONAL_ID,
+                    PATIENT_ID,
+                    7,
+                    FIXED_TODAY,
+                    LocalTime.of(10, 0)
+            );
+            Address address = new Address("Esperança", "58135-000", "PB", "Centro", "Rua A", "10", "Casa");
+            Patient studentOnly = new Patient(
+                    PATIENT_ID,
+                    new PersonalInfo("Aluno", "Esperança", LocalDate.of(2015, 5, 10), null, null, true, false),
+                    new BirthRecord("123456", "Cartório", "10", "A", LocalDate.of(2020, 1, 1)),
+                    new Identification(null, "529.982.247-25", "123456789012345", null, null, null),
+                    address,
+                    Set.of()
+            );
+            when(patientRepo.findById(PATIENT_ID)).thenReturn(Optional.of(studentOnly));
+
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> service.create(dto));
+
+            assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+            verify(registryRepo, never()).findByPatientIdAndYear(any(), anyInt());
             verify(appointmentRepo, never()).save(any());
         }
 
