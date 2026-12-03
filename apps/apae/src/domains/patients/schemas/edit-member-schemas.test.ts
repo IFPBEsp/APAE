@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { Personal, Profile } from "./member-schemas";
+import { Personal, Profile, ROLE_REQUIRED_MESSAGE } from "./member-schemas";
 import { EditProfile } from "./edit-member-schemas";
 import { photoFileSchema } from "@/lib/photo.schema";
 import { MAX_FILE_SIZE_BYTES } from "@/lib/constants";
@@ -139,5 +139,25 @@ describe("Validação e payload do campo NIS opcional (#1121)", () => {
     const payload = buildPatientPayload(initialState);
     expect(payload.nis).toBe("");
     expect(payload.nis).not.toBe("0");
+  });
+});
+
+describe("Profile/EditProfile - função (paciente e/ou aluno)", () => {
+  it.each([
+    [true, false],
+    [false, true],
+    [true, true],
+  ])("aceita isPatient=%s e isStudent=%s", (isPatient, isStudent) => {
+    expect(Profile.safeParse({ isPatient, isStudent }).success).toBe(true);
+    expect(EditProfile.safeParse({ isPatient, isStudent }).success).toBe(true);
+  });
+
+  it("recusa quando nenhuma função está marcada", () => {
+    for (const schema of [Profile, EditProfile]) {
+      const result = schema.safeParse({ isPatient: false, isStudent: false });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues[0].message).toBe(ROLE_REQUIRED_MESSAGE);
+      expect(result.error?.issues[0].path).toEqual(["isPatient"]);
+    }
   });
 });
