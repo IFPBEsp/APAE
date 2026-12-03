@@ -141,5 +141,5 @@ export const initialState: MembersRegisterState = {
   },
   kinships: [],
   step: MembersRegisterStep.PERSONAL,
-  profile: { role: "patient", photo: undefined },
+  profile: { isPatient: true, isStudent: false, photo: undefined },
 };

@@ -103,7 +103,8 @@ export function buildPatientPayload(
       : null,
     allergies: additionals.allergies || null,
     continuousMedication: toNullableString(additionals.medications),
-    isStudent: profile.role === "student",
+    isStudent: profile.isStudent,
+    isPatient: profile.isPatient,
     address: {
       city: address.city || "Não informado",
       cep: address.cep || "00000-000",

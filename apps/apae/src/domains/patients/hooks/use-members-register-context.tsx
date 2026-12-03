@@ -14,7 +14,7 @@ import { parseCivilDate } from "@/lib/date";
 import { getSessionId, readSessionId } from "@/domains/auth/session-id";
 import {
   saveDraft,
-  loadDraft,
+  loadPatientDraft,
   purgeForeignDrafts,
   registerDraftKey,
   editDraftKey,
@@ -153,7 +153,7 @@ export function MembersRegisterProvider({
 
     purgeForeignDrafts(ownerId);
 
-    const draft = loadDraft<DraftCache>(STORAGE_KEY, ownerId);
+    const draft = loadPatientDraft<DraftCache>(STORAGE_KEY, ownerId);
     
     if (draft) {
       if (draft.step && draftNeedsFileWarning(draft.step)) {
