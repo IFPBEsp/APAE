@@ -29,6 +29,16 @@ public class DocumentMetadataMapper {
                                 "size", Long.toString(size));
         }
 
+        public static Map<String, String> from(DocumentDTO dto) {
+                return from(
+                                dto.id(),
+                                dto.category(),
+                                dto.type(),
+                                dto.owner(),
+                                dto.year(),
+                                0L);
+        }
+
         private static String minioMetadataKey(String key) {
                 return String.format("X-Amz-Meta-%s",
                                 Pattern.compile("^.")
