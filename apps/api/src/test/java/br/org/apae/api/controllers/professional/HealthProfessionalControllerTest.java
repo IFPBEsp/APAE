@@ -572,21 +572,39 @@ class HealthProfessionalControllerTest {
      .andExpect(status().isNoContent());
   }
 
-  @Test
-  @DisplayName("Deve fazer upload da foto de perfil com sucesso (204)")
-  void shouldUploadProfessionalPhotoSuccessfully() throws Exception {
+  @ParameterizedTest
+  @CsvSource({"profile.png, image/png", "profile.jpg, image/jpeg", "profile.jpeg, image/jpeg", "profile.webp, image/webp"})
+  @DisplayName("Deve fazer upload da foto de perfil com formatos de imagem permitidos (204)")
+  void shouldUploadProfessionalPhotoSuccessfully(String filename, String contentType) throws Exception {
    UUID id = HealthProfessionalMockDto.PROFESSIONAL_ID_1;
-   MockMultipartFile photoFile = new MockMultipartFile("file", "profile.jpg", MediaType.IMAGE_JPEG_VALUE, "fake-image-bytes".getBytes());
-   
+   MockMultipartFile photoFile = new MockMultipartFile("file", filename, contentType, "fake-image-bytes".getBytes());
+
    Mockito.doNothing().when(service).uploadProfessionalPhoto(Mockito.eq(id), any());
 
-   mockMvc.perform(multipart("/professionals/{id}/photo", id).file(photoFile)
-       .with(request -> {
-        request.setMethod("PATCH");
-        return request;
-       })
+   mockMvc.perform(multipart(HttpMethod.PATCH, "/professionals/{id}/photo", id)
+       .file(photoFile)
        .header("Authorization", AuthTestHelper.bearerToken()))
      .andExpect(status().isNoContent());
+
+   Mockito.verify(service).uploadProfessionalPhoto(Mockito.eq(id), Mockito.same(photoFile));
+  }
+
+  @ParameterizedTest
+  @CsvSource({"profile.pdf, application/pdf", "profile.docx, " + DOCX_MEDIA_TYPE})
+  @DisplayName("Deve recusar PDF e DOCX na troca da foto de perfil (400)")
+  void shouldRejectNonImageOnUploadProfessionalPhoto(String filename, String contentType) throws Exception {
+   UUID id = HealthProfessionalMockDto.PROFESSIONAL_ID_1;
+   MockMultipartFile invalidPhoto = new MockMultipartFile("file", filename, contentType, new byte[]{1});
+
+   mockMvc.perform(multipart(HttpMethod.PATCH, "/professionals/{id}/photo", id)
+       .file(invalidPhoto)
+       .header("Authorization", AuthTestHelper.bearerToken()))
+     .andExpect(status().isBadRequest())
+     .andExpect(jsonPath("$.fields[0].field").value("file"))
+     .andExpect(jsonPath("$.fields[0].message").value(
+       "Formato de arquivo '%s' não permitido. Formatos permitidos: PNG, JPG, JPEG, WEBP".formatted(contentType)));
+
+   Mockito.verifyNoInteractions(service);
   }
  }
 }
