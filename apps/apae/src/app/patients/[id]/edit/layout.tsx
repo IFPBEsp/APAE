@@ -57,6 +57,7 @@ interface EditPatientData {
   nationality?: string;
   allergies?: string;
   isStudent?: boolean;
+  isPatient?: boolean;
   address?: EditPatientAddress;
   vaccineNames?: { name?: string }[];
   guardian?: {
@@ -169,7 +170,8 @@ function EditPatientDataLoader({ children }: { children: React.ReactNode }) {
                 p.kinship === data.guardian?.kinship,
             })) || [],
           profile: {
-            role: data.isStudent ? "student" : "patient",
+            isPatient: data.isPatient ?? true,
+            isStudent: data.isStudent ?? false,
             photo: undefined,
           },
           step: pathname.split("/").pop() as MembersRegisterStep,

@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { bffFetchJson } from "@/lib/bff-client";
 import { calculateAge } from "@/lib/date";
 import { normalizeStateToUF } from "@/lib/states";
+import { getPatientRoleLabel } from "@/domains/patients/shared/patient.utils";
 
 const statusLabels: Record<PatientStatus, string> = {
   active: "Ativo",
@@ -246,7 +247,7 @@ export default function PersonDetailsPage() {
             <InfoRow label="Naturalidade" value={person.birthplace} />
             <InfoRow label="Contato" value={person.contact || "Não informado"} />
             <InfoRow label="Alergias" value={person.allergies} />
-            <InfoRow label="Estudante?" value={person.isStudent} />
+            <InfoRow label="Vínculo" value={getPatientRoleLabel(person)} />
             <InfoRow label="Data de Cadastro" value={person.registrationDate} />
           </CardContent>
         </Card>
