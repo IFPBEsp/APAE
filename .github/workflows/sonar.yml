@@ -19,7 +19,7 @@ jobs:
     uses: IFPBEsp/APAE-INFRA/.github/workflows/reusable-sonarqube-maven.yml@172-feat-configurar-o-sonarcloud-para-analise-estatica-de-codigo-nos-repositorios
     with:
       project-key: "apae-geral-backend"
-      organization: "IFPBEsp"
+      organization: "ifpbesp"
       working-directory: "apps/api"
       java-version: "21"
       sonar-host-url: ${{ vars.SONAR_HOST_URL || 'https://sonarcloud.io' }}
@@ -32,7 +32,7 @@ jobs:
     uses: IFPBEsp/APAE-INFRA/.github/workflows/reusable-sonarqube-node.yml@172-feat-configurar-o-sonarcloud-para-analise-estatica-de-codigo-nos-repositorios
     with:
       project-key: "apae-geral-frontend"
-      organization: "IFPBEsp"
+      organization: "ifpbesp"
       working-directory: "apps/apae"
       node-version: "22"
       sonar-host-url: ${{ vars.SONAR_HOST_URL || 'https://sonarcloud.io' }}
