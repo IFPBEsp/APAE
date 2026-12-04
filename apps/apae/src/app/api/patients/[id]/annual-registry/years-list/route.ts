@@ -1,3 +1,4 @@
+import { SESSION_COOKIE_NAME } from "@/lib/session-cookie";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 
@@ -10,7 +11,7 @@ export async function GET(
   try {
     const { id } = await params;
     const cookieStore = await cookies();
-    let token = cookieStore.get("session")?.value || 
+    let token = cookieStore.get(SESSION_COOKIE_NAME)?.value ||
                 cookieStore.get("token")?.value || 
                 cookieStore.get("access_token")?.value;
 
