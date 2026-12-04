@@ -23,6 +23,15 @@ function lastFetchInit(): RequestInit {
   return fetchMock.mock.calls[0][1];
 }
 
+async function captureError(promise: Promise<unknown>): Promise<BffError> {
+  try {
+    await promise;
+  } catch (error) {
+    return error as BffError;
+  }
+  throw new Error("Era esperado que a requisição lançasse uma exceção");
+}
+
 beforeEach(() => {
   fetchMock.mockReset();
   fetchMock.mockImplementation(() => Promise.resolve(jsonResponse({})));
@@ -168,9 +177,7 @@ describe("bffFetchJson", () => {
     const body = { message: "Paciente não encontrado", code: "NOT_FOUND" };
     fetchMock.mockResolvedValueOnce(jsonResponse(body, 404));
 
-    const error: BffError = await bffFetchJson("/api/pacientes/99").catch(
-      (e) => e,
-    );
+    const error = await captureError(bffFetchJson("/api/pacientes/99"));
 
     expect(error).toBeInstanceOf(Error);
     expect(error.message).toBe("Paciente não encontrado");
@@ -182,9 +189,7 @@ describe("bffFetchJson", () => {
     const body = { detail: "campo inválido" };
     fetchMock.mockResolvedValueOnce(jsonResponse(body, 400));
 
-    const error: BffError = await bffFetchJson("/api/pacientes").catch(
-      (e) => e,
-    );
+    const error = await captureError(bffFetchJson("/api/pacientes"));
 
     expect(error.message).toBe("HTTP error 400");
     expect(error.status).toBe(400);
@@ -196,9 +201,7 @@ describe("bffFetchJson", () => {
       new Response("<html>Erro interno</html>", { status: 500 }),
     );
 
-    const error: BffError = await bffFetchJson("/api/pacientes").catch(
-      (e) => e,
-    );
+    const error = await captureError(bffFetchJson("/api/pacientes"));
 
     expect(error.message).toBe("HTTP error 500");
     expect(error.status).toBe(500);
@@ -210,9 +213,7 @@ describe("bffFetchJson", () => {
       jsonResponse({ message: "Token inválido" }, 401),
     );
 
-    const error: BffError = await bffFetchJson("/api/pacientes").catch(
-      (e) => e,
-    );
+    const error = await captureError(bffFetchJson("/api/pacientes"));
 
     expect(endSessionMock).toHaveBeenCalledTimes(1);
     expect(error.status).toBe(401);
