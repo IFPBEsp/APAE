@@ -45,25 +45,20 @@ import { formatDatePTBR } from '@/lib/utils';
 import { ptBR } from 'date-fns/locale';
 import Link from "next/link";
 import { getAppointments } from "@/domains/appointments/appointments.api";
-import { getServiceAreas } from "@/domains/professional/professional.api";
+import { useFetchServiceTypes } from '@/domains/service-types/hooks/use-fetch-service-types';
 import type { Appointment } from "@/domains/appointments/types/appointments.types";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@radix-ui/react-tooltip";
 import { useAbsenceAlerts } from '@/domains/absences/hooks/use-absence-alerts';
 import { useAppointmentFilters } from '@/domains/appointments/hooks/use-appointment-filters';
 import { toast } from 'react-toastify';
 
-type Area = {
-  id: number;
-  name: string;
-};
-
 export default function AllApointments() {
-  const [areas, setAreas] = useState<Area[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const initialized = useRef(false);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
   const { alertPatientIds } = useAbsenceAlerts();
+  const { serviceTypes, error: serviceTypesError } = useFetchServiceTypes();
   const {
     selectedDate,
     setSelectedDate,
@@ -77,6 +72,12 @@ export default function AllApointments() {
     clearFilter,
   } = useAppointmentFilters(appointments);
 
+  useEffect(() => {
+    if (serviceTypesError) {
+      toast.error(serviceTypesError);
+    }
+  }, [serviceTypesError]);
+
 useEffect(() => {
   if (appointments.length > 0) return;
   
@@ -89,13 +90,6 @@ useEffect(() => {
       const response = await getAppointments(undefined, undefined, 0, 100);
 
       setAppointments(response.content as Appointment[])
-
-      const areasData = await getServiceAreas();
-      const existingAreas: Area[] = areasData.map(
-        (area, index) => ({ id: index, name: area })
-      );
-      setAreas(existingAreas);
-
     } catch (error) {
       console.error(error);
       toast.error(error instanceof Error ? error.message : 'Não foi possível carregar os agendamentos.');
@@ -194,9 +188,9 @@ useEffect(() => {
             <SelectContent>
               <SelectGroup>
                 <SelectLabel>Áreas da saúde</SelectLabel>
-                {areas.map(area => (
-                  <SelectItem key={area.id} value={area.name}>
-                    {area.name}
+                {serviceTypes.map(({ id, area }) => (
+                  <SelectItem key={id} value={area}>
+                    {area}
                   </SelectItem>
                 ))}
               </SelectGroup>
