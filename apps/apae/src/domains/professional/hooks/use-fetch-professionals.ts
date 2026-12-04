@@ -34,7 +34,7 @@ export function useFetchProfessionals(active: boolean) {
       }
     }
 
-    fetchProfessionals();
+    void fetchProfessionals();
   }, [active]);
 
   return { professionals, loading, error, setProfessionals };
