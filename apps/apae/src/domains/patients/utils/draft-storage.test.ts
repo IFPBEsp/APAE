@@ -3,6 +3,7 @@ import {
   clearAllPatientDrafts,
   editDraftKey,
   loadDraft,
+  loadPatientDraft,
   purgeForeignDrafts,
   registerDraftKey,
   saveDraft,
@@ -83,6 +84,31 @@ describe("loadDraft", () => {
 
     expect(loadDraft(REGISTER, USER_A)).toBeNull();
     expect(localStorage.getItem(REGISTER)).toBeNull();
+  });
+});
+
+describe("loadPatientDraft", () => {
+  it.each([
+    ["patient", false],
+    ["student", true],
+  ])("converte o vínculo legado %s", (role, isStudent) => {
+    saveDraft(REGISTER, USER_A, { profile: { role }, step: "profile" });
+
+    expect(loadPatientDraft(REGISTER, USER_A)).toEqual({
+      profile: { isPatient: true, isStudent, photo: undefined },
+      step: "profile",
+    });
+  });
+
+  it("preserva um rascunho de aluno sem vínculo de paciente", () => {
+    const key = editDraftKey(7);
+    saveDraft(key, USER_A, { profile: { isPatient: false, isStudent: true } });
+
+    expect(loadPatientDraft(key, USER_A)?.profile).toEqual({
+      isPatient: false,
+      isStudent: true,
+      photo: undefined,
+    });
   });
 });
 

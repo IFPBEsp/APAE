@@ -144,11 +144,11 @@ public class PatientControllerTest {
  }
 
  private CreatePatientDTO createValidPatientRequest() {
-  return new CreatePatientDTO("João da Silva", "Brasileira", LocalDate.of(2010, 1, 1), "8399999999", "123456", "Cartório X", "10", "A", "123456", LocalDate.of(2015, 1, 1), "SSP/PB", "529.982.247-25", "123456789", "12345", LocalDate.now(), "Nenhuma", true, createAddress(), new CreateGuardianDTO("Mãe", "8399999999", "MÃE", createAddress()), List.of(new CreateParentDTO("Pai", "123456", "529.982.247-25", "Autônomo", true, "PAI")), Set.of(new CreateVaccineDTO("BCG")), createAnnualRegistry());
+  return new CreatePatientDTO("João da Silva", "Brasileira", LocalDate.of(2010, 1, 1), "8399999999", "123456", "Cartório X", "10", "A", "123456", LocalDate.of(2015, 1, 1), "SSP/PB", "529.982.247-25", "123456789", "12345", LocalDate.now(), "Nenhuma", true, true, createAddress(), new CreateGuardianDTO("Mãe", "8399999999", "MÃE", createAddress()), List.of(new CreateParentDTO("Pai", "123456", "529.982.247-25", "Autônomo", true, "PAI")), Set.of(new CreateVaccineDTO("BCG")), createAnnualRegistry());
  }
 
  private CreatePatientDTO createInvalidPatientRequest() {
-  return new CreatePatientDTO("", "Brasileira", LocalDate.now().plusDays(1), "8399999999", "", "Cartório X", "10", "A", "", LocalDate.of(2015, 1, 1), "SSP/PB", "", "123456789", "12345", LocalDate.now(), "", true, createAddress(), new CreateGuardianDTO("Mãe", "8399999999", "MÃE", createAddress()), List.of(), Set.of(), createAnnualRegistry());
+  return new CreatePatientDTO("", "Brasileira", LocalDate.now().plusDays(1), "8399999999", "", "Cartório X", "10", "A", "", LocalDate.of(2015, 1, 1), "SSP/PB", "", "123456789", "12345", LocalDate.now(), "", true, true, createAddress(), new CreateGuardianDTO("Mãe", "8399999999", "MÃE", createAddress()), List.of(), Set.of(), createAnnualRegistry());
  }
 
  @Nested
@@ -182,7 +182,7 @@ public class PatientControllerTest {
      "João da Silva", "Brasileira", LocalDate.of(2010, 1, 1), "8399999999",
      "123456", "Cartório X", "10", "A", "123456", LocalDate.of(2015, 1, 1),
      "SSP/PB", "529.982.247-25", "123456789", "", LocalDate.now(), "Nenhuma",
-     true, createAddress(),
+     true, true, createAddress(),
      new CreateGuardianDTO("Mãe", "8399999999", "MÃE", createAddress()),
      List.of(new CreateParentDTO("Pai", "123456", "529.982.247-25", "Autônomo", true, "PAI")),
      Set.of(new CreateVaccineDTO("BCG")), createAnnualRegistry()
@@ -209,7 +209,7 @@ public class PatientControllerTest {
      "João da Silva", "Brasileira", LocalDate.of(2010, 1, 1), "8399999999",
      "123456", "Cartório X", "10", "A", "123456", LocalDate.of(2015, 1, 1),
      "SSP/PB", "529.982.247-25", "123456789", "12345", LocalDate.now(), "Nenhuma",
-     true, createAddress(),
+     true, true, createAddress(),
      new CreateGuardianDTO("Mãe", "8399999999", "MÃE", createAddress()),
      List.of(new CreateParentDTO("Pai", "123456", "529.982.247-25", "Autônomo", true, "PAI")),
      Set.of(), createAnnualRegistry()
@@ -236,7 +236,7 @@ public class PatientControllerTest {
      "João da Silva", "Brasileira", LocalDate.of(2010, 1, 1), "8399999999",
      "123456", "Cartório X", "10", "A", "123456", LocalDate.of(2015, 1, 1),
      "SSP/PB", "529.982.247-25", "123456789", "12345", LocalDate.now(), "Nenhuma",
-     true, createAddress(),
+     true, true, createAddress(),
      new CreateGuardianDTO("Mãe", "8399999999", "MÃE", createAddress()),
      List.of(new CreateParentDTO("Pai", "123456", "529.982.247-25", null, true, "PAI")),
      Set.of(new CreateVaccineDTO("BCG")), createAnnualRegistry()
@@ -528,7 +528,7 @@ public class PatientControllerTest {
      base.fullName(), base.nationality(), base.birthDate(), base.contact(),
      base.birthCertificateNumber(), base.registryOffice(), base.fls(), base.book(),
      base.rg(), base.issueDate(), base.issuingAgency(), base.cpf(), base.cns(),
-     base.nis(), base.allergies(), base.isStudent(), base.address(),
+     base.nis(), base.allergies(), base.isStudent(), base.isPatient(), base.address(),
      base.guardian(), base.parents(), Set.of()
    );
    PatientResponseDTO responseDTO = PatientCreator.createResponse();
@@ -549,6 +549,7 @@ public class PatientControllerTest {
      "João da Silva Editado", "Brasileira", LocalDate.of(2010, 1, 1), "8399999999",
      "123456", "Cartório Novo", "10", "A", "123456", LocalDate.of(2015, 1, 1),
      "SSP/PB", "529.982.247-25", "123456789", "12345", "Nenhuma", true,
+     true,
      createAddress(),
      new UpdateGuardianDTO("Mãe", "8399999999", "MÃE", createAddress()),
      List.of(new UpdateParentDTO("Pai", "123456", "529.982.247-25", null, true, "PAI")),

@@ -40,6 +40,7 @@ const makePage = (
   pageSize = 10,
 ): Page<Vaccine> => ({
   content,
+  length: content.length,
   totalPages,
   totalElements,
   size: pageSize,

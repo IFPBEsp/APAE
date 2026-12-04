@@ -41,6 +41,7 @@ export interface AddressData {
   number: string;
   complement?: string;
   district: string;
+  proofOfAddress?: File;
 }
 
 export interface AdditionalsData {
@@ -65,7 +66,8 @@ export interface GuardianData {
 
 export interface ProfileData {
   photo: File | string | undefined;
-  role: "student" | "patient";
+  isPatient: boolean;
+  isStudent: boolean;
 }
 
 export enum MembersRegisterStep {

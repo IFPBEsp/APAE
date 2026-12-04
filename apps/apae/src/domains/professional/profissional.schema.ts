@@ -7,7 +7,11 @@ import {
 } from "@/lib/personal-data.schema";
 import { optionalPhotoSchema, photoFileSchema } from "@/lib/photo.schema";
 import { addressSchema } from "@/schemas/shared/address.schema";
-import { documentFileSchema } from "@/schemas/shared/document.schema";
+import {
+  documentFileSchema,
+  optionalDocumentFileSchema,
+  validateDocumentFile,
+} from "@/schemas/shared/document.schema";
 
 const baseSchema = z.object({
   fullName: nomeCompletoSchema,
@@ -48,10 +52,26 @@ export const registerSchema = baseSchema.extend({
   photo: photoFileSchema,
   volunteerAgreement: documentFileSchema,
   curriculum: documentFileSchema,
-  attachmentAny: documentFileSchema.optional(),
+  attachmentAny: optionalDocumentFileSchema,
 });
 
-export const updateProfessionalSchema = baseSchema;
+export const updateProfessionalSchema = baseSchema.extend({
+  volunteerAgreement: optionalDocumentFileSchema,
+  curriculum: optionalDocumentFileSchema,
+  attachmentAny: z
+    .array(z.instanceof(File))
+    .superRefine((files, ctx) => {
+      const errors: string[] = [];
+      for (const file of files) {
+        const error = validateDocumentFile(file);
+        if (error) errors.push(`${file.name}: ${error}`);
+      }
+      if (errors.length > 0) {
+        ctx.addIssue({ code: "custom", message: errors.join("\n") });
+      }
+    })
+    .optional(),
+});
 
 export type ProfessionalFormValues = z.infer<typeof baseSchema>;
 export type RegisterProfessionalFormValues = z.infer<typeof registerSchema>;

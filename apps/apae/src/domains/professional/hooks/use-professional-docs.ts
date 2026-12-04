@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import { toast } from "react-toastify";
 import { getProfessionalDocuments, removeProfessionalDocument } from "@/domains/professional/profissional-service";
 import { DocumentWithUrl } from "@/domains/documents/documents.types";
 
@@ -7,15 +8,9 @@ export function useProfessionalDocs(professionalId: string | undefined) {
   const [docsLoading, setDocsLoading] = useState(false);
   const [docsError, setDocsError] = useState<string | null>(null);
 
-  const [curriculumFile, setCurriculumFile] = useState<File | null>(null);
-  const [volunteerFile, setVolunteerFile] = useState<File | null>(null);
-  const [attachmentFiles, setAttachmentFiles] = useState<File[]>([]);
-
   const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
   const [removeModalOpen, setRemoveModalOpen] = useState(false);
   const [docToRemove, setDocToRemove] = useState<DocumentWithUrl | null>(null);
-
-  const hasAnyUpload = !!(curriculumFile || volunteerFile || attachmentFiles.length > 0);
 
   const refreshDocuments = useCallback(async (id: string) => {
     setDocsLoading(true);
@@ -34,6 +29,7 @@ export function useProfessionalDocs(professionalId: string | undefined) {
     curriculum: docs.find((d) => d.type === "CURRICULUM"),
     volunteer: docs.find((d) => d.type === "VOLUNTEER_AGREEMENT"),
     attachments: docs.filter((d) => d.type === "ATTACHMENTANY"),
+    photo: docs.find((d) => d.type === "PHOTO"),
   }), [docs]);
 
   function openRemoveModal(doc: DocumentWithUrl) {
@@ -51,35 +47,17 @@ export function useProfessionalDocs(professionalId: string | undefined) {
       setRemoveModalOpen(false);
       setDocToRemove(null);
     } catch (e: unknown) {
-      alert((e as Error)?.message ?? "Erro ao remover documento");
+      toast.error(e instanceof Error ? e.message : "Erro ao remover documento");
     } finally {
       setRemovingIds((prev) => { const s = new Set(prev); s.delete(idStr); return s; });
     }
   }
 
-  function buildFormData() {
-    const fd = new FormData();
-    if (volunteerFile) fd.append("volunteerAgreement", volunteerFile);
-    if (curriculumFile) fd.append("curriculum", curriculumFile);
-    for (const f of attachmentFiles) fd.append("attachmentAny", f);
-    return fd;
-  }
-
-  function clearFiles() {
-    setCurriculumFile(null);
-    setVolunteerFile(null);
-    setAttachmentFiles([]);
-  }
-
   const isConfirmBusy = !!docToRemove && removingIds.has(String(docToRemove.id));
 
   return {
-    docs, docsLoading, docsError,
+    docsLoading, docsError,
     groupedDocs,
-    curriculumFile, setCurriculumFile,
-    volunteerFile, setVolunteerFile,
-    attachmentFiles, setAttachmentFiles,
-    hasAnyUpload,
     removingIds,
     removeModalOpen, setRemoveModalOpen,
     docToRemove,
@@ -87,7 +65,5 @@ export function useProfessionalDocs(professionalId: string | undefined) {
     openRemoveModal,
     confirmRemove,
     refreshDocuments,
-    buildFormData,
-    clearFiles,
   };
 }
