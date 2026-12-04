@@ -24,7 +24,7 @@ export class ResponsavelPage {
     this.street = page.getByLabel("Rua *", { exact: true });
     this.number = page.getByLabel("Número *", { exact: true });
     this.cep = page.getByLabel("CEP *", { exact: true });
-    this.state = page.getByRole("combobox", { name: "Estado *", exact: true });
+    this.state = page.getByTestId("guardian-state-select");
     this.city = page.getByLabel("Cidade *", { exact: true });
     this.neighborhood = page.getByLabel("Bairro *", { exact: true });
     this.nextButton = page.getByRole("button", { name: "Próximo" });
