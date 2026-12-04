@@ -21,14 +21,18 @@ export class SaudeSocialPage {
     this.diseases = page.getByLabel("Doenças (atuais e anteriores)", {
       exact: true,
     });
-    this.vaccines = page.getByLabel("Vacinas Tomadas", { exact: true });
+    this.vaccines = page.getByRole("combobox", {
+      name: /Selecione as vacinas/,
+    });
     this.medications = page.getByLabel("Medicação", { exact: true });
     this.allergies = page.getByLabel("Tem alergias? Quais?", { exact: true });
-    this.disabilityTypes = page.getByLabel("Tipos de Deficiências *", {
-      exact: true,
+    this.disabilityTypes = page.getByRole("combobox", {
+      name: /Selecione as deficiências/,
     });
     this.reportInput = page.getByTestId("patient-additional-report-input");
-    this.careTypes = page.getByLabel("Tipo de Atendimento *", { exact: true });
+    this.careTypes = page.getByRole("combobox", {
+      name: /Selecione os atendimentos necessários/,
+    });
     this.householdIncome = page.getByLabel("Renda Familiar:", { exact: true });
     this.bpcNo = page.getByRole("checkbox", { name: "Não", exact: true });
     this.nextButton = page.getByRole("button", { name: "Próximo" });
