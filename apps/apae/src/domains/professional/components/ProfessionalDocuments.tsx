@@ -20,7 +20,7 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { DocumentWithUrl } from "@/domains/documents/documents.types";
-import type { UpdateProfessionalFormValues } from "@/domains/professional/profissional.schema";
+import type { UpdateProfessionalFormValues } from "@/domains/professional/professional.schema";
 import {
   ALLOWED_DOCUMENT_ACCEPT,
   DOCUMENT_FORMAT_HINT,

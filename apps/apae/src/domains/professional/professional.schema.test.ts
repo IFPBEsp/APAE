@@ -3,7 +3,7 @@ import { MAX_FILE_SIZE_BYTES } from "@/lib/constants";
 import {
   registerSchema,
   updateProfessionalSchema,
-} from "./profissional.schema";
+} from "./professional.schema";
 
 const makePdfFile = (name = "doc.pdf") =>
   new File([new Uint8Array(1024)], name, { type: "application/pdf" });
@@ -35,7 +35,7 @@ const validRegisterData = {
   curriculum: makePdfFile("curriculo.pdf"),
 };
 
-describe("profissional.schema - professionalDocument", () => {
+describe("professional.schema - professionalDocument", () => {
   describe("campo vazio ou ausente (opcional)", () => {
     it.each([
       ["string vazia", ""],

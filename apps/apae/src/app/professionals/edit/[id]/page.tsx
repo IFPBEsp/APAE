@@ -8,10 +8,10 @@ import { toast } from "react-toastify";
 
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
-import { useGetByIdProfessional } from "@/domains/professional/hooks/use-get-by-id-profissional";
-import { useUpdateProfessional } from "@/domains/professional/hooks/use-update-profissional";
+import { useGetByIdProfessional } from "@/domains/professional/hooks/use-get-by-id-professional";
+import { useUpdateProfessional } from "@/domains/professional/hooks/use-update-professional";
 import { useUpdateProfessionalDocuments } from "@/domains/professional/hooks/use-update-professional-documents";
-import { updateProfessionalSchema, UpdateProfessionalFormValues } from "@/domains/professional/profissional.schema";
+import { updateProfessionalSchema, UpdateProfessionalFormValues } from "@/domains/professional/professional.schema";
 import { ProfessionalFormFields } from "@/domains/professional/components/ProfessionalFormFields";
 import {
   DOCUMENT_SELECTION_ERROR,
