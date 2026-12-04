@@ -19,7 +19,7 @@ import {
 } from "@/domains/professional/components/ProfessionalDocuments";
 import { usePhotoUpload } from "@/lib/use-photo-upload";
 import { PhotoUpload } from "@/components/shared/PhotoUpload";
-import { useProfessionalDocs } from "@/domains/professional/hooks/use-professional-docs";
+import { useProfessionalDocuments } from "@/domains/professional/hooks/use-professional-documents";
 import {
   mapProfessionalToForm,
   buildProfessionalPayload,
@@ -52,8 +52,8 @@ export default function ProfessionalUpdate(): JSX.Element {
   } = usePhotoUpload({ buildUrl: (id) => `/apae-geral/api/professionals/${id}/photo`, method: "PATCH" });
   const {
     groupedDocs,
-    docsLoading,
-    docsError,
+    loading: docsLoading,
+    error: docsError,
     removingIds,
     removeModalOpen,
     setRemoveModalOpen,
@@ -62,17 +62,12 @@ export default function ProfessionalUpdate(): JSX.Element {
     openRemoveModal,
     confirmRemove,
     refreshDocuments,
-  } = useProfessionalDocs(professional?.id);
+  } = useProfessionalDocuments(professional?.id, "Erro ao carregar documentos");
 
   useEffect(() => {
     if (!professional) return;
     form.reset(mapProfessionalToForm(professional));
   }, [professional, form]);
-
-  useEffect(() => {
-    if (!professional?.id) return;
-    refreshDocuments(professional.id);
-  }, [professional?.id, refreshDocuments]);
 
   const onSubmit: SubmitHandler<UpdateProfessionalFormValues> = async (values) => {
     if (!professional?.id) return;
@@ -97,7 +92,7 @@ export default function ProfessionalUpdate(): JSX.Element {
       form.resetField("curriculum", { defaultValue: null });
       form.resetField("attachmentAny", { defaultValue: [] });
 
-      await refreshDocuments(professional.id);
+      await refreshDocuments();
     }
 
     if (selectedPhoto) {
