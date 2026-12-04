@@ -304,14 +304,13 @@ A complexidade usa a sequência de Fibonacci. Quanto maior o número, maior o es
 
 #### Labels Automáticas
 
-Aplicadas pelo CodeRabbit na revisão dos PRs:
-
+Aplicadas pelo PR-Agent (workflow `.github/workflows/pr-agent.yml`) na revisão dos PRs:
 - **Review effort 1/5**, **2/5** e **3/5**: Esforço estimado para revisar o PR.
 - **Possible security concern**: Possível problema de segurança encontrado na revisão.
 
 #### Labels em Desuso
 
-As labels de tipo de projeto, herdadas do modelo original do repositório, não se aplicam ao APAE-Geral e não devem ser usadas.
+As labels **mobile** e **web**, herdadas do modelo original do repositório, não se aplicam ao APAE-Geral e não devem ser usadas.
 
 ### Raia do Kanban
 
