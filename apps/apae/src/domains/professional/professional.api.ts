@@ -23,19 +23,6 @@ export async function getHealthProfessional(
   return getProfessionalById<Professional>(id);
 }
 
-export async function getServiceAreas(): Promise<string[]> {
-  const professionals = await getHealthProfessionals();
-  const areas = professionals.map((p) => p.serviceArea?.area);
-  return [...new Set(areas)].filter(Boolean) as string[];
-}
-
-/*export async function deleteProfessional(id: string) {
-  const response = await fetch(API_URL + `/professionals/${id}`, {
-    method: "DELETE",
-  });
-  return response;
-}*/
-
 export async function inactivateProfessional(id: string) {
   return bffFetch(`${PROFESSIONALS_PATH}/${id}/inactivate`, {
     method: "PUT",

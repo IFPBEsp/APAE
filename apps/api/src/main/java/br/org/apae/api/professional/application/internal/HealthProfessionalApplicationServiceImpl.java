@@ -175,12 +175,6 @@ public class HealthProfessionalApplicationServiceImpl implements HealthProfessio
     }
 
     @Override
-    @Transactional
-    public void reactivateProfessional(UUID id) {
-        repository.findById(id).orElseThrow(HealthProfessionalNotFoundException::new).setAtivo(true);
-    }
-
-    @Override
     @Transactional(readOnly = true)
     public Page<HealthProfessionalResponseDTO> findAllProfessionals(Boolean ativo, Pageable pageable) {
         Page<HealthProfessional> page = ativo == null
@@ -220,6 +214,7 @@ public class HealthProfessionalApplicationServiceImpl implements HealthProfessio
             DocumentDTO document = documentService.putDocument(
                 PutDocumentArgsDTO.builder()
                     .stream(file.getInputStream())
+                    .size(file.getSize())
                     .category(DocumentCategory.PROFESSIONAL)
                     .type(DocumentType.PHOTO)
                     .contentType(file.getContentType())
