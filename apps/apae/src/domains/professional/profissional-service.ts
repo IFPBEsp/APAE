@@ -11,13 +11,6 @@ export async function getAllProfessionals<T>(active?: boolean) {
   return bffFetchJson<T>(url);
 }
 
-/*export async function deleteProfessional(id: string) {
-  const response = await fetch(API_URL + `/professionals/${id}`, {
-    method: "DELETE",
-  });
-  return response;
-}*/
-
 export async function inactivateProfessional(id: string) {
   return bffFetch(`/apae-geral/api/professionals/${id}/inactivate`, {
     method: "PUT",
