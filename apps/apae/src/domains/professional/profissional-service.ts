@@ -2,21 +2,48 @@
 
 import { bffFetch, bffFetchJson } from "@/lib/bff-client";
 
-export async function getAllProfessionals<T>(active?: boolean) {
-  const url =
-    active === undefined
-      ? `/apae-geral/api/professionals`
-      : `/apae-geral/api/professionals?ativo=${active}`;
+const PAGE_SIZE = 100;
+const MAX_PAGES = 50;
 
-  return bffFetchJson<T>(url);
+type PageResponse<T> = {
+  content: T[];
+  totalElements?: number;
+  totalPages?: number;
+  last?: boolean;
+  empty?: boolean;
+};
+
+export async function getAllProfessionals<T>(active?: boolean): Promise<T> {
+  const content: unknown[] = [];
+
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const params = new URLSearchParams({
+      page: String(page),
+      size: String(PAGE_SIZE),
+    });
+    if (active !== undefined) params.set("ativo", String(active));
+
+    const data = await bffFetchJson<PageResponse<unknown>>(
+      `/apae-geral/api/professionals?${params.toString()}`,
+    );
+
+    content.push(...(data.content ?? []));
+
+    if (data.last || data.empty || !data.content?.length) break;
+  }
+
+  return {
+    content,
+    totalElements: content.length,
+    totalPages: 1,
+    size: content.length,
+    number: 0,
+    first: true,
+    last: true,
+    empty: content.length === 0,
+  } as T;
 }
 
-/*export async function deleteProfessional(id: string) {
-  const response = await fetch(API_URL + `/professionals/${id}`, {
-    method: "DELETE",
-  });
-  return response;
-}*/
 
 export async function inactivateProfessional(id: string) {
   return bffFetch(`/apae-geral/api/professionals/${id}/inactivate`, {
@@ -55,7 +82,6 @@ export async function getProfessionalDocuments<T>(id: string) {
     return [] as T;
   }
 }
-
 
 export async function updateProfessionalDocuments(id: string, formData: FormData) {
   return bffFetch(`/apae-geral/api/professionals/${id}/documents`, {

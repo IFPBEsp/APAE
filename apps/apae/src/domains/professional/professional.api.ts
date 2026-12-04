@@ -2,9 +2,37 @@ import { bffFetchJson } from "@/lib/bff-client";
 import { Page } from "@/lib/pagination";
 import { Professional } from "@/domains/professional/profissional.types";
 
-export async function getHealthProfessionals(): Promise<Professional[]> {
-  const data = await bffFetchJson<Page<Professional>>(`/apae-geral/api/professionals?page=0&size=100`);
-  return data.content || [];
+const PAGE_SIZE = 100;
+const MAX_PAGES = 50;
+
+type GetHealthProfessionalsOptions = {
+  active?: boolean;
+};
+
+export async function getHealthProfessionals(
+  options: GetHealthProfessionalsOptions = {},
+): Promise<Professional[]> {
+  const all: Professional[] = [];
+
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const params = new URLSearchParams({
+      page: String(page),
+      size: String(PAGE_SIZE),
+    });
+    if (options.active !== undefined) {
+      params.set("ativo", String(options.active));
+    }
+
+    const data = await bffFetchJson<Page<Professional>>(
+      `/apae-geral/api/professionals?${params.toString()}`,
+    );
+
+    all.push(...(data.content ?? []));
+
+    if (data.last || data.empty) break;
+  }
+
+  return all;
 }
 
 export async function getHealthProfessional(
