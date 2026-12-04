@@ -27,6 +27,7 @@ import br.org.apae.api.appointment.domain.exceptions.AnnualRegistrationNotFound;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentAlreadyCancelledException;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentConflictException;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentNotFoundException;
+import br.org.apae.api.appointment.domain.exceptions.AppointmentStateConflictException;
 import br.org.apae.api.appointment.domain.exceptions.ProfessionalUnavailableException;
 import br.org.apae.api.appointment.domain.model.Absence;
 import br.org.apae.api.appointment.domain.model.Appointment;
@@ -68,6 +69,9 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
     public static final String APPOINTMENT_NOT_FOUND = "Appointment not found";
     private static final String PATIENT_NOT_FOUND = "Paciente não encontrado para o agendamento ";
     private static final String RESPONSIBLE_NOT_FOUND = "Responsável não encontrado para o paciente ";
+    private static final List<Integer> VALID_FREQUENCIES = List.of(7, 14, 30);
+    private static final String INVALID_FREQUENCY_MESSAGE =
+            "A nova frequência deve ser 7 (semanal), 14 (quinzenal) ou 30 (mensal).";
     private final AppointmentRepository appointmentRepo;
     private final GeneratedAppointmentRepository generatedRepo;
     private final AnnualRegistryRepository registryRepo;
@@ -108,6 +112,7 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
 
     @Override
     public void create(CreateAppointmentDTO dto) {
+        validateFrequency(dto.frequencyDays());
         LocalDate today = LocalDate.now(clock);
         LocalTime now = LocalTime.now(clock);
 
@@ -377,11 +382,7 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
 
     public AppointmentResponseDTO update(UUID appointmentId, UpdateAppointmentDTO dto) {
         if (dto.frequencyDays() != null) {
-            List<Integer> validFrequencies = List.of(7, 14, 30);
-            if (!validFrequencies.contains(dto.frequencyDays())) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "A nova frequência deve ser 7 (semanal), 14 (quinzenal) ou 30 (mensal).");
-            }
+            validateFrequency(dto.frequencyDays());
         }
 
         Appointment current = appointmentRepo.findById(appointmentId)
@@ -457,6 +458,19 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
     public GeneratedAppointmentResponseDTO reschedule(UUID generatedId, LocalDateTime newDateTime) {
         GeneratedAppointment appt = generatedRepo.findById(generatedId)
                 .orElseThrow(() -> new IllegalArgumentException(APPOINTMENT_NOT_FOUND));
+        if (Boolean.TRUE.equals(appt.getCancelled())) {
+            throw new AppointmentStateConflictException("Atendimentos cancelados não podem ser remarcados.");
+        }
+        if (newDateTime.isBefore(LocalDateTime.now(clock))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "A nova data do agendamento não pode ser no passado.");
+        }
+        validateProfessionalAvailability(appt.getAppointment().getProfessional(),
+                newDateTime.toLocalDate(), newDateTime.toLocalTime());
+        if (generatedRepo.existsConflictForProfessionalAtDateTime(
+                appt.getAppointment().getProfessional().getId(), newDateTime, generatedId)) {
+            throw new AppointmentConflictException();
+        }
         appt.setOverriddenDateTime(newDateTime);
         return mapper.toGeneratedResponse(generatedRepo.save(appt));
     }
@@ -464,6 +478,9 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
     public GeneratedAppointmentResponseDTO markAsPerformed(UUID generatedId) {
         GeneratedAppointment appt = generatedRepo.findById(generatedId)
                 .orElseThrow(() -> new IllegalArgumentException(APPOINTMENT_NOT_FOUND));
+        if (Boolean.TRUE.equals(appt.getCancelled())) {
+            throw new AppointmentStateConflictException("Atendimentos cancelados não podem ser marcados como realizados.");
+        }
         appt.setPerformed(true);
         return mapper.toGeneratedResponse(generatedRepo.save(appt));
     }
@@ -472,6 +489,9 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
         GeneratedAppointment appt = generatedRepo.findById(generatedId)
                 .orElseThrow(() -> new IllegalArgumentException(APPOINTMENT_NOT_FOUND));
         if (Boolean.TRUE.equals(appt.getCancelled())) throw new AppointmentAlreadyCancelledException();
+        if (Boolean.TRUE.equals(appt.getPerformed())) {
+            throw new AppointmentStateConflictException("Atendimentos realizados não podem ser cancelados.");
+        }
         appt.setCancelled(true);
         appt.setCancellationReason(reason);
         return mapper.toGeneratedResponse(generatedRepo.save(appt));
@@ -537,6 +557,12 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
 
         if (!isAvailable) {
             throw new ProfessionalUnavailableException();
+        }
+    }
+
+    private void validateFrequency(Integer frequencyDays) {
+        if (frequencyDays != null && !VALID_FREQUENCIES.contains(frequencyDays)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, INVALID_FREQUENCY_MESSAGE);
         }
     }
 

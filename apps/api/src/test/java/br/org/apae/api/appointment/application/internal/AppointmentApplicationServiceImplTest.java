@@ -53,6 +53,7 @@ import br.org.apae.api.address.domain.model.Address;
 import br.org.apae.api.appointment.domain.exceptions.AnnualRegistrationNotFound;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentAlreadyCancelledException;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentConflictException;
+import br.org.apae.api.appointment.domain.exceptions.AppointmentStateConflictException;
 import br.org.apae.api.appointment.domain.exceptions.ProfessionalUnavailableException;
 import br.org.apae.api.appointment.domain.model.Absence;
 import br.org.apae.api.appointment.domain.model.Appointment;
@@ -368,6 +369,19 @@ class AppointmentApplicationServiceImplTest {
 
             assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
             assertEquals("A data do agendamento não pode ser no passado.", ex.getReason());
+            verify(appointmentRepo, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("Deve recusar frequência fora de 7, 14 e 30 dias na criação")
+        void shouldRejectUnsupportedFrequencyOnCreate() {
+            CreateAppointmentDTO dto = new CreateAppointmentDTO(
+                    PROFESSIONAL_ID, PATIENT_ID, 3, FIXED_TODAY.plusDays(1), LocalTime.of(10, 0));
+
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> service.create(dto));
+
+            assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+            assertEquals("A nova frequência deve ser 7 (semanal), 14 (quinzenal) ou 30 (mensal).", ex.getReason());
             verify(appointmentRepo, never()).save(any());
         }
 
@@ -732,6 +746,55 @@ class AppointmentApplicationServiceImplTest {
                     () -> service.reschedule(GENERATED_ID, LocalDateTime.of(2026, 3, 5, 16, 0))
             );
             assertEquals(AppointmentApplicationServiceImpl.APPOINTMENT_NOT_FOUND, ex.getMessage());
+        }
+
+        @Test
+        @DisplayName("Deve recusar remarcar para o passado")
+        void shouldRejectReschedulingIntoPast() {
+            GeneratedAppointment generated = new GeneratedAppointment(
+                    createAppointmentRule(FIXED_TODAY, 7, LocalTime.of(10, 0)), FIXED_NOW.plusHours(1));
+            generated.setId(GENERATED_ID);
+            when(generatedRepo.findById(GENERATED_ID)).thenReturn(Optional.of(generated));
+
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                    () -> service.reschedule(GENERATED_ID, FIXED_NOW.minusMinutes(1)));
+
+            assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+            verify(generatedRepo, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("Deve recusar remarcar para horário conflitante")
+        void shouldRejectRescheduleConflict() {
+            GeneratedAppointment generated = new GeneratedAppointment(
+                    createAppointmentRule(FIXED_TODAY, 7, LocalTime.of(10, 0)), FIXED_NOW.plusHours(1));
+            generated.setId(GENERATED_ID);
+            LocalDateTime newDateTime = LocalDateTime.of(2026, 3, 5, 16, 0);
+            when(generatedRepo.findById(GENERATED_ID)).thenReturn(Optional.of(generated));
+            when(generatedRepo.existsConflictForProfessionalAtDateTime(PROFESSIONAL_ID, newDateTime, GENERATED_ID))
+                    .thenReturn(true);
+
+            assertThrows(AppointmentConflictException.class, () -> service.reschedule(GENERATED_ID, newDateTime));
+            verify(generatedRepo, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("Deve bloquear ações incompatíveis com o estado do atendimento")
+        void shouldBlockActionsForCancelledOrPerformedAppointments() {
+            Appointment rule = createAppointmentRule(FIXED_TODAY, 7, LocalTime.of(10, 0));
+            GeneratedAppointment cancelled = new GeneratedAppointment(rule, FIXED_NOW.plusHours(1));
+            cancelled.setId(GENERATED_ID);
+            cancelled.setCancelled(true);
+            when(generatedRepo.findById(GENERATED_ID)).thenReturn(Optional.of(cancelled));
+
+            assertThrows(AppointmentStateConflictException.class,
+                    () -> service.reschedule(GENERATED_ID, FIXED_NOW.plusDays(1)));
+            assertThrows(AppointmentStateConflictException.class, () -> service.markAsPerformed(GENERATED_ID));
+            verify(generatedRepo, never()).save(any());
+
+            cancelled.setCancelled(false);
+            cancelled.setPerformed(true);
+            assertThrows(AppointmentStateConflictException.class, () -> service.cancel(GENERATED_ID, "motivo"));
         }
     }
 

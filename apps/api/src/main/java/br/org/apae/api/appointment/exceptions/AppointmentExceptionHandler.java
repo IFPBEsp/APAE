@@ -3,6 +3,7 @@ package br.org.apae.api.appointment.exceptions;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentAlreadyCancelledException;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentConflictException;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentNotFoundException;
+import br.org.apae.api.appointment.domain.exceptions.AppointmentStateConflictException;
 import br.org.apae.api.appointment.domain.exceptions.ProfessionalUnavailableException;
 import br.org.apae.api.common.exceptions.types.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
@@ -43,18 +44,30 @@ public class AppointmentExceptionHandler {
     return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
   }
 
+  @ExceptionHandler(AppointmentStateConflictException.class)
+  public ResponseEntity<ErrorResponse> handleAppointmentStateConflict(
+          AppointmentStateConflictException ex,
+          HttpServletRequest request) {
+    ErrorResponse error = new ErrorResponse(
+            HttpStatus.CONFLICT.value(),
+            HttpStatus.CONFLICT.getReasonPhrase(),
+            ex.getMessage(),
+            request.getRequestURI());
+    return new ResponseEntity<>(error, HttpStatus.CONFLICT);
+  }
+
   @ExceptionHandler(ProfessionalUnavailableException.class)
   public ResponseEntity<ErrorResponse> handleProfessionalUnavailable(
           ProfessionalUnavailableException ex,
           HttpServletRequest request) {
 
     ErrorResponse error = new ErrorResponse(
-            HttpStatus.BAD_REQUEST.value(),
-            HttpStatus.BAD_REQUEST.getReasonPhrase(),
+            HttpStatus.CONFLICT.value(),
+            HttpStatus.CONFLICT.getReasonPhrase(),
             ex.getMessage(),
             request.getRequestURI());
 
-    return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
+    return new ResponseEntity<>(error, HttpStatus.CONFLICT);
   }
 
   @ExceptionHandler(HttpMessageNotReadableException.class)
@@ -77,12 +90,12 @@ public class AppointmentExceptionHandler {
           HttpServletRequest request) {
 
     ErrorResponse errorResponse = new ErrorResponse(
-            HttpStatus.BAD_REQUEST.value(),
-            HttpStatus.BAD_REQUEST.getReasonPhrase(),
+            HttpStatus.CONFLICT.value(),
+            HttpStatus.CONFLICT.getReasonPhrase(),
             ex.getMessage(),
             request.getRequestURI()
     );
 
-    return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
+    return new ResponseEntity<>(errorResponse, HttpStatus.CONFLICT);
   }
 }
