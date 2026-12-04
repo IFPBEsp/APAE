@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -41,6 +42,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 import br.org.apae.api.address.domain.model.Address;
+import br.org.apae.api.appointment.domain.exceptions.ProfessionalUnavailableException;
 import br.org.apae.api.appointment.domain.model.Absence;
 import br.org.apae.api.appointment.domain.model.Appointment;
 import br.org.apae.api.appointment.domain.model.GeneratedAppointment;
@@ -115,7 +117,11 @@ class AppointmentApplicationServiceUpdateTest {
 
     @BeforeEach
     void setUp() {
-        service = new AppointmentApplicationServiceImpl(
+        service = serviceWithClock(Clock.fixed(FIXED_INSTANT, ZONE));
+    }
+
+    private AppointmentApplicationServiceImpl serviceWithClock(Clock clock) {
+        return new AppointmentApplicationServiceImpl(
                 appointmentRepo,
                 generatedRepo,
                 registryRepo,
@@ -125,7 +131,7 @@ class AppointmentApplicationServiceUpdateTest {
                 guardianRepo,
                 parentRepo,
                 new AppointmentMapper(),
-                Clock.fixed(FIXED_INSTANT, ZONE)
+                clock
         );
     }
 
@@ -144,6 +150,18 @@ class AppointmentApplicationServiceUpdateTest {
         return professional;
     }
 
+    private HealthProfessional createProfessionalWithSingleAvailability(Day day, Shift shift) {
+        User user = new User("prof@apae.org.br", "senha", "123.456.789-09", "Profissional Teste", UserRole.ATENDIMENTO);
+        HealthProfessional professional = new HealthProfessional(
+                PROFESSIONAL_ID,
+                user,
+                new ServiceArea(1, "Fisioterapia"),
+                "CREFITO-123"
+        );
+        professional.addAvailability(new Availability(day, shift, professional));
+        return professional;
+    }
+
     private AnnualRegistry createAnnualRegistry() {
         return new AnnualRegistry(
                 REGISTRY_ID,
@@ -159,8 +177,12 @@ class AppointmentApplicationServiceUpdateTest {
     }
 
     private Appointment createRule(LocalDate initialDate, int frequencyDays, LocalTime hour) {
+        return createRule(createProfessional(), initialDate, frequencyDays, hour);
+    }
+
+    private Appointment createRule(HealthProfessional professional, LocalDate initialDate, int frequencyDays, LocalTime hour) {
         Appointment appointment = new Appointment(
-                createProfessional(),
+                professional,
                 createAnnualRegistry(),
                 frequencyDays,
                 hour,
@@ -474,6 +496,194 @@ class AppointmentApplicationServiceUpdateTest {
 
             assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
             assertEquals("A nova data do agendamento não pode ser no passado.", ex.getReason());
+            verify(generatedRepo, never()).deleteFutureByAppointmentId(any(), any());
+        }
+    }
+
+    @Nested
+    @DisplayName("Edição em dia da semana diferente do agendamento original")
+    class DifferentWeekdayEditTests {
+
+        @Test
+        @DisplayName("Agendamento semanal às segundas editado numa quarta deve manter segundas começando na próxima segunda")
+        void shouldKeepMondaysWhenWeeklyMondayRuleIsEditedOnWednesday() {
+            // Quarta-feira, 04/03/2026 às 10:00 (America/Sao_Paulo = UTC-3 -> 13:00:00Z)
+            AppointmentApplicationServiceImpl wednesdayService = serviceWithClock(
+                    Clock.fixed(Instant.parse("2026-03-04T13:00:00Z"), ZONE));
+
+            LocalDate oldInitialDate = LocalDate.of(2026, 1, 5); // Segunda
+            LocalDate expectedNextMonday = LocalDate.of(2026, 3, 9); // Próxima segunda após quarta 04/03
+            LocalTime oldHour = LocalTime.of(9, 0);
+            LocalTime newHour = LocalTime.of(11, 0);
+
+            // Profissional atende apenas segunda de manhã (não atende quarta)
+            HealthProfessional mondayMorningOnly = createProfessionalWithSingleAvailability(Day.SEGUNDA, Shift.MANHA);
+            Appointment current = createRule(mondayMorningOnly, oldInitialDate, 7, oldHour);
+
+            stubRuleVersioningPersistence(current);
+            stubPatientGraph();
+
+            UpdateAppointmentDTO dto = new UpdateAppointmentDTO(
+                    PROFESSIONAL_ID,
+                    REGISTRY_ID,
+                    7,
+                    oldInitialDate,
+                    newHour,
+                    null
+            );
+
+            AppointmentResponseDTO response = wednesdayService.update(APPOINTMENT_ID, dto);
+
+            assertEquals(expectedNextMonday, response.initialDate());
+            assertEquals(expectedNextMonday.minusDays(1), current.getEndDate());
+            verify(generatedRepo).deleteFutureByAppointmentId(APPOINTMENT_ID, expectedNextMonday.atStartOfDay());
+
+            ArgumentCaptor<GeneratedAppointment> captor = ArgumentCaptor.forClass(GeneratedAppointment.class);
+            verify(generatedRepo, org.mockito.Mockito.atLeastOnce()).save(captor.capture());
+            List<GeneratedAppointment> generated = captor.getAllValues();
+
+            assertEquals(LocalDateTime.of(2026, 3, 9, 11, 0), generated.get(0).getScheduledDateTime());
+            assertEquals(LocalDateTime.of(2026, 3, 16, 11, 0), generated.get(1).getScheduledDateTime());
+            assertTrue(generated.stream().allMatch(ga ->
+                    ga.getScheduledDateTime().getDayOfWeek() == DayOfWeek.MONDAY
+                            && ga.getScheduledDateTime().toLocalTime().equals(newHour)
+            ));
+        }
+
+        @Test
+        @DisplayName("Agendamento semanal às segundas editado no sábado não deve cair no fim de semana e deve começar na próxima segunda")
+        void shouldNotShiftToWeekendWhenWeeklyMondayRuleIsEditedOnSaturday() {
+            // Sábado, 07/03/2026 às 10:00 (America/Sao_Paulo = UTC-3 -> 13:00:00Z)
+            AppointmentApplicationServiceImpl saturdayService = serviceWithClock(
+                    Clock.fixed(Instant.parse("2026-03-07T13:00:00Z"), ZONE));
+
+            LocalDate oldInitialDate = LocalDate.of(2026, 1, 5); // Segunda
+            LocalDate expectedNextMonday = LocalDate.of(2026, 3, 9); // Próxima segunda após sábado 07/03
+            LocalTime newHour = LocalTime.of(10, 30);
+
+            HealthProfessional mondayMorningOnly = createProfessionalWithSingleAvailability(Day.SEGUNDA, Shift.MANHA);
+            Appointment current = createRule(mondayMorningOnly, oldInitialDate, 7, LocalTime.of(9, 0));
+
+            stubRuleVersioningPersistence(current);
+            stubPatientGraph();
+
+            UpdateAppointmentDTO dto = new UpdateAppointmentDTO(
+                    PROFESSIONAL_ID,
+                    REGISTRY_ID,
+                    7,
+                    oldInitialDate,
+                    newHour,
+                    null
+            );
+
+            AppointmentResponseDTO response = saturdayService.update(APPOINTMENT_ID, dto);
+
+            assertEquals(expectedNextMonday, response.initialDate());
+            verify(generatedRepo).deleteFutureByAppointmentId(APPOINTMENT_ID, expectedNextMonday.atStartOfDay());
+
+            ArgumentCaptor<GeneratedAppointment> captor = ArgumentCaptor.forClass(GeneratedAppointment.class);
+            verify(generatedRepo, org.mockito.Mockito.atLeastOnce()).save(captor.capture());
+            assertTrue(captor.getAllValues().stream().allMatch(ga ->
+                    ga.getScheduledDateTime().getDayOfWeek() == DayOfWeek.MONDAY
+            ));
+        }
+
+        @Test
+        @DisplayName("Agendamento quinzenal (14 dias) editado numa quarta deve manter o intervalo original e começar na próxima ocorrência da série")
+        void shouldPreserveBiweeklyCadenceWhenEditedOnDifferentWeekday() {
+            // Quarta-feira, 04/03/2026 às 10:00
+            AppointmentApplicationServiceImpl wednesdayService = serviceWithClock(
+                    Clock.fixed(Instant.parse("2026-03-04T13:00:00Z"), ZONE));
+
+            // Série quinzenal original: 05/01, 19/01, 02/02, 16/02, 02/03, 16/03, 30/03...
+            LocalDate oldInitialDate = LocalDate.of(2026, 1, 5); // Segunda
+            LocalDate expectedNextOccurrence = LocalDate.of(2026, 3, 16); // Segunda da quinzena
+            LocalTime newHour = LocalTime.of(14, 0);
+
+            Appointment current = createRule(oldInitialDate, 14, LocalTime.of(9, 0));
+            stubRuleVersioningPersistence(current);
+            stubPatientGraph();
+
+            UpdateAppointmentDTO dto = new UpdateAppointmentDTO(
+                    PROFESSIONAL_ID,
+                    REGISTRY_ID,
+                    14,
+                    oldInitialDate,
+                    newHour,
+                    null
+            );
+
+            AppointmentResponseDTO response = wednesdayService.update(APPOINTMENT_ID, dto);
+
+            assertEquals(expectedNextOccurrence, response.initialDate());
+            assertEquals(expectedNextOccurrence.minusDays(1), current.getEndDate());
+            verify(generatedRepo).deleteFutureByAppointmentId(APPOINTMENT_ID, expectedNextOccurrence.atStartOfDay());
+
+            ArgumentCaptor<GeneratedAppointment> captor = ArgumentCaptor.forClass(GeneratedAppointment.class);
+            verify(generatedRepo, org.mockito.Mockito.atLeastOnce()).save(captor.capture());
+            List<GeneratedAppointment> generated = captor.getAllValues();
+
+            assertEquals(LocalDateTime.of(2026, 3, 16, 14, 0), generated.get(0).getScheduledDateTime());
+            assertEquals(LocalDateTime.of(2026, 3, 30, 14, 0), generated.get(1).getScheduledDateTime());
+            assertEquals(LocalDateTime.of(2026, 4, 13, 14, 0), generated.get(2).getScheduledDateTime());
+        }
+
+        @Test
+        @DisplayName("Agendamento mensal (30 dias) editado em outro dia deve começar na próxima ocorrência mensal da série")
+        void shouldPreserveMonthlyCadenceWhenEditedOnDifferentDay() {
+            // Quarta-feira, 04/03/2026 às 10:00
+            AppointmentApplicationServiceImpl wednesdayService = serviceWithClock(
+                    Clock.fixed(Instant.parse("2026-03-04T13:00:00Z"), ZONE));
+
+            // Série mensal original: 09/01 (sexta), 09/02 (segunda), 09/03 (segunda), 09/04 (quinta)...
+            LocalDate oldInitialDate = LocalDate.of(2026, 1, 9);
+            LocalDate expectedNextOccurrence = LocalDate.of(2026, 3, 9);
+            LocalTime newHour = LocalTime.of(10, 0);
+
+            Appointment current = createRule(oldInitialDate, 30, LocalTime.of(9, 0));
+            stubRuleVersioningPersistence(current);
+            stubPatientGraph();
+
+            UpdateAppointmentDTO dto = new UpdateAppointmentDTO(
+                    PROFESSIONAL_ID,
+                    REGISTRY_ID,
+                    30,
+                    oldInitialDate,
+                    newHour,
+                    null
+            );
+
+            AppointmentResponseDTO response = wednesdayService.update(APPOINTMENT_ID, dto);
+
+            assertEquals(expectedNextOccurrence, response.initialDate());
+            assertEquals(expectedNextOccurrence.minusDays(1), current.getEndDate());
+            verify(generatedRepo).deleteFutureByAppointmentId(APPOINTMENT_ID, expectedNextOccurrence.atStartOfDay());
+        }
+
+        @Test
+        @DisplayName("Deve validar a disponibilidade do profissional para a data efetiva da nova regra e não para a data inicial original")
+        void shouldValidateProfessionalAvailabilityAgainstEffectiveStartDateRatherThanOriginalInitialDate() {
+            // Quarta-feira, 04/03/2026 às 10:00
+            AppointmentApplicationServiceImpl wednesdayService = serviceWithClock(
+                    Clock.fixed(Instant.parse("2026-03-04T13:00:00Z"), ZONE));
+
+            // Regra mensal iniciada numa sexta (09/01/2026), mas a próxima ocorrência (09/03/2026) cai numa segunda
+            LocalDate oldInitialDate = LocalDate.of(2026, 1, 9); // Sexta
+            HealthProfessional fridayOnlyProfessional = createProfessionalWithSingleAvailability(Day.SEXTA, Shift.MANHA);
+            Appointment current = createRule(fridayOnlyProfessional, oldInitialDate, 30, LocalTime.of(9, 0));
+
+            when(appointmentRepo.findById(APPOINTMENT_ID)).thenReturn(Optional.of(current));
+
+            UpdateAppointmentDTO dto = new UpdateAppointmentDTO(
+                    PROFESSIONAL_ID,
+                    REGISTRY_ID,
+                    30,
+                    oldInitialDate,
+                    LocalTime.of(10, 0),
+                    null
+            );
+
+            assertThrows(ProfessionalUnavailableException.class, () -> wednesdayService.update(APPOINTMENT_ID, dto));
             verify(generatedRepo, never()).deleteFutureByAppointmentId(any(), any());
         }
     }
