@@ -1,6 +1,6 @@
 "use client";
 
-import { getAllProfessionals } from "@/domains/professional/profissional-service";
+import { getAllProfessionals } from "@/domains/professional/professional.api";
 import { Professional } from "@/domains/professional/professional.types";
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";

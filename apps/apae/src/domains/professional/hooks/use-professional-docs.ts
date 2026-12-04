@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "react-toastify";
-import { getProfessionalDocuments, removeProfessionalDocument } from "@/domains/professional/profissional-service";
+import { getProfessionalDocuments, removeProfessionalDocument } from "@/domains/professional/professional.api";
 import { DocumentWithUrl } from "@/domains/documents/documents.types";
 
 export function useProfessionalDocs(professionalId: string | undefined) {

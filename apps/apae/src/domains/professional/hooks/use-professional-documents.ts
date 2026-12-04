@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getProfessionalDocuments } from "@/domains/professional/profissional-service";
+import { getProfessionalDocuments } from "@/domains/professional/professional.api";
 import { DocumentWithUrl } from "@/domains/documents/documents.types";
 
 export function useProfessionalDocuments(id?: string) {
