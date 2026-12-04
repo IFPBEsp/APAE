@@ -23,9 +23,28 @@ export type KinshipStepData = {
   isLegalGuardian: boolean;
 };
 
+export type AddressStepData = {
+  cep: string;
+  state: string;
+  city: string;
+  neighborhood: string;
+  street: string;
+  number: string;
+  complement?: string;
+};
+
+export type ResponsibleStepData = {
+  name: string;
+  contact: string;
+  kinship: string;
+  address: AddressStepData;
+};
+
 export type PatientData = {
   personal: PersonalStepData;
   kinship: KinshipStepData;
+  responsible: ResponsibleStepData;
+  address: AddressStepData;
 };
 
 /**
@@ -53,6 +72,27 @@ export function buildPatientData(): PatientData {
       occupation: "Agricultora",
       type: "Mãe",
       isLegalGuardian: true,
+    },
+    responsible: {
+      name: "Ana Maria Silva",
+      contact: "(83) 98888-0000",
+      kinship: "Mãe",
+      address: {
+        cep: "58135-000",
+        state: "PB",
+        city: "Esperança",
+        neighborhood: "Centro",
+        street: "Rua do Responsável",
+        number: "10",
+      },
+    },
+    address: {
+      cep: "58135-000",
+      state: "PB",
+      city: "Esperança",
+      neighborhood: "Centro",
+      street: "Rua Principal",
+      number: "100",
     },
   };
 }
