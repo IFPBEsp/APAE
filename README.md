@@ -15,20 +15,28 @@ Projeto em desenvolvimento, fruto de uma parceria entre o IFPB (Campus Esperanç
   - [Introdução](#introdução)
   - [Apresentação do Projeto](#apresentação-do-projeto)
     - [Como Executar](#como-executar)
-      - [Outros Comandos:](#outros-comandos)
+      - [Outros Comandos Úteis](#outros-comandos-úteis)
       - [Credenciais do usuário para testes:](#credenciais-do-usuário-para-testes)
+  - [Documentação](#documentação)
   - [Fluxo de Trabalho](#fluxo-de-trabalho)
     - [Convenção de Commits](#convenção-de-commits)
       - [Dicionário de Tipos](#dicionário-de-tipos)
       - [Dicionário de Escopo](#dicionário-de-escopo)
+    - [Criação de Issues](#criação-de-issues)
     - [Criação de Branches](#criação-de-branches)
     - [Labels](#labels)
-      - [Tipos de Projeto](#tipos-de-projeto)
       - [Equipes](#equipes)
-      - [GitFlow](#gitflow)
-      - [Outras Labels Úteis](#outras-labels-úteis)
+      - [Módulos](#módulos)
+      - [Tipo de Tarefa](#tipo-de-tarefa)
+      - [Prioridade](#prioridade)
+      - [Complexidade](#complexidade)
+      - [Planejamento](#planejamento)
+      - [Outras Labels](#outras-labels)
+      - [Labels Automáticas](#labels-automáticas)
+      - [Labels em Desuso](#labels-em-desuso)
     - [Raia do Kanban](#raia-do-kanban)
   - [Configuração do Projeto](#configuração-do-projeto)
+    - [Configuração de Ambiente](#configuração-de-ambiente)
     - [Variáveis de Ambiente (Opcional)](#variáveis-de-ambiente-opcional)
     - [Como configurar](#como-configurar)
     - [Envio de e-mails](#envio-de-e-mails)
@@ -39,7 +47,7 @@ Projeto em desenvolvimento, fruto de uma parceria entre o IFPB (Campus Esperanç
 
 ## Introdução
 
-Este projeto tem como objetivo o desenvolvimento de dois sistemas para a APAE, o primeiro focado no gerenciamento de pacientes e o outros na exibição de informações. O projeto está sendo desenvolvido em colaboração com o IFPB (Campus Esperança).
+Este repositório contém o APAE-Geral, sistema de gerenciamento de pacientes, profissionais e agendamentos da APAE. Ele faz parte de um conjunto de sistemas da instituição, que inclui também a gestão escolar. O projeto é desenvolvido em parceria com o IFPB (Campus Esperança).
 
 ---
 
@@ -76,8 +84,7 @@ Sem eles, o `docker compose` não sobe. Nunca coloque valores de segredo no `.en
 
 #### Passo 2: Preparar os serviços locais
 
-Suba PostgreSQL e MinIO, aplique as migrations Flyway V1–V11 e insira os dados
-fictícios de desenvolvimento:
+Suba PostgreSQL e MinIO, aplique as migrations Flyway e insira os dados fictícios de desenvolvimento:
 
 ```bash
 pnpm db:prepare
@@ -121,6 +128,20 @@ Aguarde até que os serviços estejam prontos. O frontend estará acessível em
 
 Todos os registros criados por esse seed são fictícios e destinados exclusivamente
 ao desenvolvimento. O comando pode ser repetido sem duplicá-los.
+
+---
+
+## Documentação
+
+- [Guia do backend](docs/docs-backend/DEVS_BACKEND_README.md)
+- [Guia do frontend](docs/docs-frontend/DEVS_FRONTEND_README.md)
+- [Arquitetura do frontend](docs/docs-frontend/REFACT_ARCHITECTURE.md)
+- [Docker local](docs/docs-docker/DOCKER_LOCAL.md)
+- [Diagrama ER do banco](docs/docs-database/ER-squema.svg)
+- [Matriz de acesso](docs/matriz-de-acesso.md)
+- [Qualidade com SonarQube](docs/docs-quality/SONARQUBE.md)
+- [Testes do upload de profissional](docs/docs-tests/TESTS_UPLOAD_PROFISSIONAL.md)
+- [Relatório da Tríade 2026.2](docs/relatorio-triade-2026.2/relatorio-triade-2026.2.md)
 
 ---
 
@@ -178,73 +199,119 @@ Exemplo:
 - **router**: Alterações nas rotas da aplicação.
 - **form**: Alterações em formulários.
 
-**Mobile:**
+**Infraestrutura:**
 
-- **android**: Alterações específicas para Android.
-- **ios**: Alterações específicas para iOS.
-- **navigation**: Ajustes na navegação do app.
-- **notifications**: Implementação ou correção de notificações push.
-- **permissions**: Mudanças no gerenciamento de permissões.
-
-**DevOps:**
-
-- **ci**: Alterações em CI/CD.
+- **ci**: Alterações em CI/CD (GitHub Actions).
 - **docker**: Ajustes em Docker e Docker Compose.
-- **k8s**: Configuração de Kubernetes.
-- **terraform**: Infraestrutura como código com Terraform.
 
 **Testes:**
 
 - **integration**: Testes de integração.
 - **e2e**: Testes de ponta a ponta (End-to-End).
 
+### Criação de Issues
+
+O título da issue começa com um prefixo que indica o tipo da tarefa:
+
+- **[FEATURE]**: Nova funcionalidade.
+- **[FIX]**: Correção de um bug.
+- **[REFACTOR]**: Mudança no código sem alterar o comportamento.
+- **[TEST]**: Criação ou ajuste de testes.
+- **[DOCS]**: Mudanças na documentação.
+- **[CHORE]**: Manutenção, configuração e ajustes gerais.
+
+Exemplo:
+
+    [FIX] Busca por nome diferencia maiúsculas de minúsculas
+
 ---
 
 ### Criação de Branches
 
-Ao criar uma branch, siga a estrutura abaixo:
+Crie a branch pelo botão **Create a branch** na própria issue. O GitHub monta o nome no padrão abaixo:
 
-    <número da issue>-<descrição>
+    <número da issue>-<tipo>-<descrição>
 
 Exemplo:
 
-    9999-corrige-bug-tela12x
+    1083-fix-busca-por-nome-diferencia-maiusculas-de-minusculas
 
----
+Não use prefixos com barra, como `fix/` ou `feature/`.
 
 ### Labels
 
-As **labels** são usadas para categorizar e organizar as **issues** de acordo com seu tipo e prioridade. Elas são divididas em diferentes grupos:
-
-#### Tipos de Projeto
-
-- **mobile** – Issues relacionadas ao sistema mobile.
-- **web** – Issues relacionadas ao sistema web (blog).
+As **labels** organizam as **issues** por equipe, módulo, tipo, prioridade, complexidade e planejamento.
 
 #### Equipes
 
-- **back-end** – Issues relacionadas ao desenvolvimento back-end.
-- **front-end** – Issues relacionadas ao desenvolvimento front-end.
-- **database** – Issues relacionadas ao banco de dados (modelagem, otimizações, migrations, etc.).
-- **qa** – Issues relacionadas a testes de qualidade (quality assurance).
+- **backend**: Tarefas do backend.
+- **frontend**: Tarefas do frontend.
+- **database**: Tarefas de banco de dados (modelagem, migrations, otimizações).
+- **QA**: Tarefas de análise de qualidade.
+- **DevOps**: Tarefas de infraestrutura, CI/CD e Docker.
+- **Refatoração**: Tarefas do squad de refatoração.
+- **Tríade**: Tarefas da squad Tríade, responsável pelos módulos de pacientes, profissionais e agendamentos.
 
-#### GitFlow
+#### Módulos
 
-- **feature** – Para novas funcionalidades.
-- **bug** – Para correções de erros.
-- **hotfix** – Correções urgentes diretamente na produção.
-- **release** – Preparação para lançar uma nova versão.
-- **chore** – Tarefas gerais de manutenção, ajustes de infraestrutura, etc.
+- **pacientes**: Módulo de pacientes.
+- **profissionais**: Módulo de profissionais.
+- **agendamentos**: Módulo de agendamentos.
 
-#### Outras Labels Úteis
+#### Tipo de Tarefa
 
-- **enhancement** – Melhoria de funcionalidades existentes.
-- **documentation** – Relacionado à documentação.
-- **blocked** – Issue bloqueada por algum motivo.
-- **high** – Para issues de alta prioridade.
-- **low** – Para issues de baixa prioridade.
+- **feature**: Nova funcionalidade.
+- **bug**: Correção de erro.
+- **hotfix**: Correção urgente em produção.
+- **enhancement**: Melhoria de funcionalidade existente.
+- **Test**: Criação ou ajuste de testes.
+- **documentation**: Documentação do projeto.
+- **chore**: Manutenção e ajustes gerais que não são bug nem feature.
+- **build**: Build e dependências.
+- **release**: Preparação de uma nova versão.
+- **poc**: Prova de conceito para avaliar ferramentas.
 
----
+#### Prioridade
+
+- **Alta**: Deve ser feita antes das demais.
+- **Baixa**: Pode esperar as tarefas de maior prioridade.
+
+#### Complexidade
+
+A complexidade usa a sequência de Fibonacci. Quanto maior o número, maior o esforço e a incerteza da tarefa:
+
+- **1**: Mudança pequena e direta.
+- **2**: Tarefa simples, com pouca incerteza.
+- **3**: Tarefa média.
+- **5**: Tarefa grande ou com partes ainda incertas.
+- **8**: Tarefa muito grande. Vale avaliar se dá para dividir.
+- **13**: Grande demais para uma issue. Deve ser dividida.
+
+#### Planejamento
+
+- **Sprint - 1**, **Sprint - 2**, **Sprint - 3** e **Sprint - 4 (buffer)**: Sprint em que a issue foi planejada. A sprint 4 é reservada para atrasos.
+- **Entrega 1** e **Entrega 2**: Marcos de entrega da fase inicial do projeto (2025).
+- **mvp**: Tarefas da primeira versão do sistema em produção.
+- **issue-pai**: Issue que agrupa outras issues menores.
+
+#### Outras Labels
+
+- **migration-destrutiva-aprovada**: Autoriza uma migration que apaga ou altera dados existentes.
+- **horizontal**: Mudança que atravessa vários módulos, como releases e refatorações globais.
+- **rebote**: Label pouco usada e sem significado definido. Evite usar em novas issues.
+- **produto-cadastramento**: Tarefas de integração com o produto de cadastramento.
+- **Treinamento**: Tarefas de treinamento para novos integrantes.
+
+#### Labels Automáticas
+
+Aplicadas pelo CodeRabbit na revisão dos PRs:
+
+- **Review effort 1/5**, **2/5** e **3/5**: Esforço estimado para revisar o PR.
+- **Possible security concern**: Possível problema de segurança encontrado na revisão.
+
+#### Labels em Desuso
+
+As labels de tipo de projeto, herdadas do modelo original do repositório, não se aplicam ao APAE-Geral e não devem ser usadas.
 
 ### Raia do Kanban
 
