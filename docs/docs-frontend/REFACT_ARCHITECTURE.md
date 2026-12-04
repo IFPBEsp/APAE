@@ -184,42 +184,40 @@ middleware.ts (verificar na atualização do nextjs o uso de proxy ao invés de 
 
 ## 5. Pontos de Ajuste Identificados
 
-> ⚠️ Os itens abaixo foram identificados na proposta atual e devem ser resolvidos antes ou durante a refatoração.
+> Status atualizado conforme o estado atual de `apps/apae/src`. Itens já concluídos foram marcados como resolvidos, referências a pastas/arquivos removidos foram retiradas e apenas o que ainda existe no código permanece pendente.
 
 ### 5.1 Inconsistências de Nomenclatura (Português → Inglês)
 
-| Arquivo atual                            | Arquivo correto                                              | Domínio                       |
-| ---------------------------------------- | ------------------------------------------------------------ | ----------------------------- |
-| `disponibilidade-form.tsx`               | `availability-form.tsx`                                      | `professionals/availability/` |
-| `use-estados-cidades.ts`                 | `use-states-cities.ts`                                       | `professionals/`              |
-| `disponibilidade.utils.ts` (em `utils/`) | `availability.utils.ts` → mover para `professionals/shared/` | `professionals/shared/`       |
+| Item atual | Status | Situação / Ação pendente |
+| --- | --- | --- |
+| Componente de disponibilidade (`domains/professional/components/AvailabilityGrid.tsx`) | ✅ Resolvido | Migrado e nomeado em inglês |
+| Utilitário de disponibilidade (`domains/professional/shared/availability.utils.ts`) | ✅ Resolvido | Movido para `domains/professional/shared/` e renomeado para inglês |
+| Arquivos e hooks do domínio `domains/professional/` (`professional.api.ts`, `professional.schema.ts`, `professional.types.ts`, `use-*-professional.ts`) | ✅ Resolvido | Nomenclatura padronizada para inglês (issue #1209) |
+| `app/patients/[id]/documents/escolares/page.tsx` | ⏳ Pendente | Segmento de rota ainda em português |
 
 ### 5.2 Desalinhamento de Nomes entre `app/` e `domains/`
 
-| Rota em `app/`                | Domínio em `domains/` | Ação necessária                            |
-| ----------------------------- | --------------------- | ------------------------------------------ |
-| `service-types/`              | `service-area/`       | Alinhar para `service-types/` em ambos     |
-| `visualization-patients/`     | Sem domínio mapeado   | Absorver em `patients/` como sub-rota      |
-| `visualization-professional/` | Sem domínio mapeado   | Absorver em `professionals/` como sub-rota |
+| Rota em `app/` | Domínio em `domains/` | Status | Situação / Ação pendente |
+| --- | --- | --- | --- |
+| `service-types/` | `service-types/` | ✅ Resolvido | Rota e domínio alinhados em `service-types/` |
+| `patients/` | `patients/` | ✅ Resolvido | Rotas antigas de visualização substituídas por `app/patients/` (com redirect em `next.config.ts`) |
+| `professionals/` | `professional/` | ⚠️ Parcial | Rota antiga substituída por `app/professionals/`, mas ainda há divergência plural/singular com `domains/professional/` |
+| `absence/` | `absences/` | ⏳ Pendente | Alinhar singular/plural entre `app/absence/` e `domains/absences/` |
 
 ### 5.3 Pastas Vazias nos Domínios
 
-Não criar a pasta antes de existir o arquivo que justifica sua existência.
+- ✅ **Resolvido**: não existem mais subpastas vazias em `apps/apae/src/domains/`.
+- **Regra contínua**: não criar subpastas antes de existir o arquivo que justifica sua existência.
 
-- `domains/absence/` — `hooks/` e `services/` vazios
-- `domains/vaccines/` — `components/` vazio
-- `domains/disorders/` — `hooks/` e `services/` vazios
-- `domains/service-area/` — todas as subpastas vazias
-- `professionals/utils/` — vazio
-- `appointments/utils/` — vazio
+### 5.4 Duplicidade em `types/`, `lib/` e `domains/`
 
-### 5.4 Duplicidade em `types/` e `lib/`
-
-| Problema                        | Localização atual                         | Resolução                                                                  |
-| ------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------- |
-| Dashboard types duplicado       | `types/dashboard/` e `domains/dashboard/` | Manter apenas em `domains/dashboard/`                                      |
-| Utils globais fragmentados      | `utils/` e `lib/utils/`                   | Consolidar tudo em `lib/utils/`                                            |
-| `health-areas.ts` e `states.ts` | `lib/`                                    | Avaliar se são dados ou lógica — mover para domínio correto se específicos |
+| Problema | Status | Situação atual / Resolução |
+| --- | --- | --- |
+| Tipos de dashboard duplicados | ✅ Resolvido | Concentrados exclusivamente em `domains/dashboard/dashboard.types.ts` |
+| Utilitários globais fragmentados | ✅ Resolvido | Consolidados em `src/lib/` e `src/lib/utils/form-errors.ts` |
+| Serviços e hooks duplicados em `domains/professional/` | ✅ Resolvido | Consolidados em `professional.api.ts` e `use-professional-documents.ts` (issue #1209) |
+| `src/lib/states.ts` | ✅ Avaliado | Mantido em `src/lib/` por ser compartilhado por múltiplos domínios (`patients`, `professional` e `schemas/shared/address.schema.ts`) |
+| `src/lib/health-areas.ts` | ⏳ Pendente | Existe em `src/lib/`, sem importações no projeto — avaliar remoção |
 
 ## 6. Regras de Código Interno
 
