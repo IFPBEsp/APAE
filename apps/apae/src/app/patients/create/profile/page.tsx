@@ -77,14 +77,14 @@ export default function MembersRegisterProfilePage() {
   };
 
   useEffect(() => {
-    if (isEditing && profile.role && !isInitialized) {
+    if (isEditing && typeof profile.isPatient === "boolean" && !isInitialized) {
       form.reset(profile);
       setIsInitialized(true);
     }
   }, [profile, form, isEditing, isInitialized]);
 
   useEffect(() => {
-    if (profile.role || profile.photo instanceof File) {
+    if (typeof profile.isPatient === "boolean" || profile.photo instanceof File) {
       form.reset(profile);
     }
   }, [profile, form]);
@@ -252,6 +252,7 @@ export default function MembersRegisterProfilePage() {
         <div className="grid grid-cols-1 gap-6">
           <PhotoUpload
             label="Selecione uma foto (opcional)"
+            inputTestId="patient-profile-photo-input"
             fileInputRef={fileInputRef}
             selectedPhoto={selectedPhoto}
             photoPreviewUrl={photoPreviewUrl}
@@ -261,39 +262,45 @@ export default function MembersRegisterProfilePage() {
             selectPhoto={selectPhoto}
           />
 
-          <FormField
-            control={form.control}
-            name="role"
-            render={({ field }) => (
-              <FormItem className="space-y-3">
-                <FormLabel>
-                  Selecione qual função será ocupada na aplicação? *
-                </FormLabel>
-                <FormItem className="flex flex-row items-center gap-2">
-                  <FormControl>
-                    <Checkbox
-                      checked={field.value === "patient" || field.value === "student"}
-                      disabled={isLoading}
-                      onCheckedChange={() => field.onChange("patient")}
-                    />
-                  </FormControl>
-                  <FormLabel className="cursor-pointer">Paciente</FormLabel>
-                </FormItem>
-                <FormItem className="flex flex-row items-center gap-2">
-                  <FormControl>
-                    <Checkbox
-                      checked={field.value === "student"}
-                      disabled={isLoading}
-                      onCheckedChange={(checked) =>
-                        field.onChange(checked ? "student" : "patient")
-                      }
-                    />
-                  </FormControl>
-                  <FormLabel className="cursor-pointer">Aluno</FormLabel>
-                </FormItem>
-              </FormItem>
+          <div className="space-y-3">
+            <p className="text-sm font-medium">
+              Selecione qual função será ocupada na aplicação? *
+            </p>
+            {(["isPatient", "isStudent"] as const).map((name) => (
+              <FormField
+                key={name}
+                control={form.control}
+                name={name}
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center gap-2">
+                    <FormControl>
+                      <Checkbox
+                        checked={field.value === true}
+                        disabled={isLoading}
+                        onCheckedChange={(checked) => {
+                          field.onChange(checked === true);
+                          if (form.formState.isSubmitted) {
+                            void form.trigger("isPatient");
+                          }
+                        }}
+                      />
+                    </FormControl>
+                    <FormLabel className="cursor-pointer">
+                      {name === "isPatient" ? "Paciente" : "Aluno"}
+                    </FormLabel>
+                  </FormItem>
+                )}
+              />
+            ))}
+            {form.formState.errors.isPatient?.message && (
+              <p data-slot="form-message" className="text-destructive text-sm">
+                {form.formState.errors.isPatient.message}
+              </p>
             )}
-          />
+            <p className="text-xs text-gray-500">
+              Quem é apenas aluno não pode ser agendado com os profissionais.
+            </p>
+          </div>
         </div>
       </MembersRegisterForm>
     </Form>

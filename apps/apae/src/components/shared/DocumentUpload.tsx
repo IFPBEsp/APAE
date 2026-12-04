@@ -28,6 +28,7 @@ export interface DocumentUploadProps {
   showSelectedFile?: boolean;
   showRemoveButton?: boolean;
   clearInputOnSelect?: boolean;
+  inputTestId?: string;
 }
 
 export function DocumentUpload({
@@ -44,6 +45,7 @@ export function DocumentUpload({
   showSelectedFile = true,
   showRemoveButton = true,
   clearInputOnSelect = false,
+  inputTestId,
 }: DocumentUploadProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [internalError, setInternalError] = useState<string | null>(null);
@@ -149,6 +151,7 @@ export function DocumentUpload({
       )}
       <Input
         id={id}
+        data-testid={inputTestId}
         ref={inputRef}
         type="file"
         multiple={multiple}

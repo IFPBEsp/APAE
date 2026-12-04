@@ -43,9 +43,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ProfessionalListAvatar } from "@/domains/professional/components/ProfessionalListAvatar";
 
-import { useFetchProfessionals } from "@/domains/professional/hooks/use-fetch-profissional";
-import { useInactivateProfessional } from "@/domains/professional/hooks/use-inactivate-profissional";
-import { useActivateProfessional } from "@/domains/professional/hooks/use-activate-profissional";
+import { useFetchProfessionals } from "@/domains/professional/hooks/use-fetch-professionals";
+import { useInactivateProfessional } from "@/domains/professional/hooks/use-inactivate-professional";
+import { useActivateProfessional } from "@/domains/professional/hooks/use-activate-professional";
 import { toast } from "react-toastify";
 import {
   filterProfessionals,

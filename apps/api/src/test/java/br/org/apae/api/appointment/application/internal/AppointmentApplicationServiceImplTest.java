@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
@@ -52,6 +53,8 @@ import br.org.apae.api.address.domain.model.Address;
 import br.org.apae.api.appointment.domain.exceptions.AnnualRegistrationNotFound;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentAlreadyCancelledException;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentConflictException;
+import br.org.apae.api.appointment.domain.exceptions.AppointmentInactiveException;
+import br.org.apae.api.appointment.domain.exceptions.AppointmentNotFoundException;
 import br.org.apae.api.appointment.domain.exceptions.ProfessionalUnavailableException;
 import br.org.apae.api.appointment.domain.model.Absence;
 import br.org.apae.api.appointment.domain.model.Appointment;
@@ -389,6 +392,34 @@ class AppointmentApplicationServiceImplTest {
         }
 
         @Test
+        @DisplayName("Deve recusar criação quando a pessoa for apenas aluno")
+        void shouldThrowBadRequestWhenPersonIsStudentOnly() {
+            CreateAppointmentDTO dto = new CreateAppointmentDTO(
+                    PROFESSIONAL_ID,
+                    PATIENT_ID,
+                    7,
+                    FIXED_TODAY,
+                    LocalTime.of(10, 0)
+            );
+            Address address = new Address("Esperança", "58135-000", "PB", "Centro", "Rua A", "10", "Casa");
+            Patient studentOnly = new Patient(
+                    PATIENT_ID,
+                    new PersonalInfo("Aluno", "Esperança", LocalDate.of(2015, 5, 10), null, null, true, false),
+                    new BirthRecord("123456", "Cartório", "10", "A", LocalDate.of(2020, 1, 1)),
+                    new Identification(null, "529.982.247-25", "123456789012345", null, null, null),
+                    address,
+                    Set.of()
+            );
+            when(patientRepo.findById(PATIENT_ID)).thenReturn(Optional.of(studentOnly));
+
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> service.create(dto));
+
+            assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+            verify(registryRepo, never()).findByPatientIdAndYear(any(), anyInt());
+            verify(appointmentRepo, never()).save(any());
+        }
+
+        @Test
         @DisplayName("Deve lançar AnnualRegistrationNotFound quando paciente não possuir registro anual no ano corrente")
         void shouldThrowWhenAnnualRegistrationForCurrentYearIsNotFound() {
             CreateAppointmentDTO dto = new CreateAppointmentDTO(
@@ -636,12 +667,20 @@ class AppointmentApplicationServiceImplTest {
                     PROFESSIONAL_ID, REGISTRY_ID, 7, FIXED_TODAY, LocalTime.of(10, 0), null
             );
             when(appointmentRepo.findById(APPOINTMENT_ID)).thenReturn(Optional.empty());
-            assertThrows(IllegalArgumentException.class, () -> service.update(APPOINTMENT_ID, validDto));
+            AppointmentNotFoundException notFoundEx = assertThrows(
+                    AppointmentNotFoundException.class,
+                    () -> service.update(APPOINTMENT_ID, validDto)
+            );
+            assertEquals("Agendamento não encontrado.", notFoundEx.getMessage());
 
             Appointment inactiveRule = createAppointmentRule(FIXED_TODAY, 7, LocalTime.of(10, 0));
             inactiveRule.setActive(false);
             when(appointmentRepo.findById(APPOINTMENT_ID)).thenReturn(Optional.of(inactiveRule));
-            assertThrows(IllegalStateException.class, () -> service.update(APPOINTMENT_ID, validDto));
+            AppointmentInactiveException inactiveEx = assertThrows(
+                    AppointmentInactiveException.class,
+                    () -> service.update(APPOINTMENT_ID, validDto)
+            );
+            assertEquals("Apenas agendamentos ativos podem ser editados.", inactiveEx.getMessage());
         }
 
         @Test
@@ -694,15 +733,15 @@ class AppointmentApplicationServiceImplTest {
         }
 
         @Test
-        @DisplayName("Deve lançar IllegalArgumentException ao tentar remarcar atendimento inexistente")
+        @DisplayName("Deve lançar AppointmentNotFoundException ao tentar remarcar atendimento inexistente")
         void shouldThrowWhenReschedulingNonExistentGeneratedAppointment() {
             when(generatedRepo.findById(GENERATED_ID)).thenReturn(Optional.empty());
 
-            IllegalArgumentException ex = assertThrows(
-                    IllegalArgumentException.class,
+            AppointmentNotFoundException ex = assertThrows(
+                    AppointmentNotFoundException.class,
                     () -> service.reschedule(GENERATED_ID, LocalDateTime.of(2026, 3, 5, 16, 0))
             );
-            assertEquals(AppointmentApplicationServiceImpl.APPOINTMENT_NOT_FOUND, ex.getMessage());
+            assertEquals("Agendamento não encontrado.", ex.getMessage());
         }
     }
 
@@ -728,15 +767,15 @@ class AppointmentApplicationServiceImplTest {
         }
 
         @Test
-        @DisplayName("Deve lançar IllegalArgumentException ao tentar marcar atendimento inexistente como realizado")
+        @DisplayName("Deve lançar AppointmentNotFoundException ao tentar marcar atendimento inexistente como realizado")
         void shouldThrowWhenMarkingNonExistentAppointmentAsPerformed() {
             when(generatedRepo.findById(GENERATED_ID)).thenReturn(Optional.empty());
 
-            IllegalArgumentException ex = assertThrows(
-                    IllegalArgumentException.class,
+            AppointmentNotFoundException ex = assertThrows(
+                    AppointmentNotFoundException.class,
                     () -> service.markAsPerformed(GENERATED_ID)
             );
-            assertEquals(AppointmentApplicationServiceImpl.APPOINTMENT_NOT_FOUND, ex.getMessage());
+            assertEquals("Agendamento não encontrado.", ex.getMessage());
         }
     }
 
@@ -778,11 +817,32 @@ class AppointmentApplicationServiceImplTest {
         }
 
         @Test
-        @DisplayName("Deve lançar IllegalArgumentException ao tentar cancelar atendimento inexistente")
+        @DisplayName("Deve lançar AppointmentNotFoundException ao tentar cancelar atendimento inexistente")
         void shouldThrowWhenCancellingNonExistentAppointment() {
             when(generatedRepo.findById(GENERATED_ID)).thenReturn(Optional.empty());
 
-            assertThrows(IllegalArgumentException.class, () -> service.cancel(GENERATED_ID, "Motivo"));
+            AppointmentNotFoundException ex = assertThrows(
+                    AppointmentNotFoundException.class,
+                    () -> service.cancel(GENERATED_ID, "Motivo")
+            );
+            assertEquals("Agendamento não encontrado.", ex.getMessage());
+        }
+    }
+
+    @Nested
+    @DisplayName("findGeneratedAppointmentById")
+    class FindGeneratedAppointmentByIdTests {
+
+        @Test
+        @DisplayName("Deve lançar AppointmentNotFoundException ao buscar atendimento gerado inexistente")
+        void shouldThrowWhenGeneratedAppointmentDoesNotExist() {
+            when(generatedRepo.findById(GENERATED_ID)).thenReturn(Optional.empty());
+
+            AppointmentNotFoundException ex = assertThrows(
+                    AppointmentNotFoundException.class,
+                    () -> service.findGeneratedAppointmentById(GENERATED_ID)
+            );
+            assertEquals("Agendamento não encontrado.", ex.getMessage());
         }
     }
 

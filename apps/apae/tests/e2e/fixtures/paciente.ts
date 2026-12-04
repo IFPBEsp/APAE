@@ -1,3 +1,5 @@
+import { join } from "node:path";
+
 import { generateCpf } from "./cpf";
 
 export type PersonalStepData = {
@@ -23,9 +25,46 @@ export type KinshipStepData = {
   isLegalGuardian: boolean;
 };
 
+export type AddressStepData = {
+  cep: string;
+  state: string;
+  city: string;
+  neighborhood: string;
+  street: string;
+  number: string;
+  complement?: string;
+};
+
+export type ResponsibleStepData = {
+  name: string;
+  contact: string;
+  kinship: string;
+  address: AddressStepData;
+};
+
 export type PatientData = {
   personal: PersonalStepData;
   kinship: KinshipStepData;
+  responsible: ResponsibleStepData;
+  address: AddressStepData;
+  saudeSocial: SaudeSocialStepData;
+  profile: ProfileStepData;
+};
+
+export type SaudeSocialStepData = {
+  diseases: string;
+  medications: string;
+  allergies: string;
+  /** Caminho absoluto do laudo (deficiência). */
+  reportPath: string;
+  bpc: "Sim" | "Não";
+  householdIncome: string;
+};
+
+export type ProfileStepData = {
+  /** Caminho absoluto da foto. */
+  photoPath: string;
+  role: "Paciente" | "Aluno";
 };
 
 /**
@@ -53,6 +92,39 @@ export function buildPatientData(): PatientData {
       occupation: "Agricultora",
       type: "Mãe",
       isLegalGuardian: true,
+    },
+    responsible: {
+      name: "Ana Maria Silva",
+      contact: "(83) 98888-0000",
+      kinship: "Mãe",
+      address: {
+        cep: "58135-000",
+        state: "PB",
+        city: "Esperança",
+        neighborhood: "Centro",
+        street: "Rua do Responsável",
+        number: "10",
+      },
+    },
+    address: {
+      cep: "58135-000",
+      state: "PB",
+      city: "Esperança",
+      neighborhood: "Centro",
+      street: "Rua Principal",
+      number: "100",
+    },
+    saudeSocial: {
+      diseases: "Nenhuma",
+      medications: "Nenhuma",
+      allergies: "Nenhuma",
+      reportPath: join(__dirname, "documento.pdf"),
+      bpc: "Não",
+      householdIncome: "1.500,00",
+    },
+    profile: {
+      photoPath: join(__dirname, "foto.jpg"),
+      role: "Paciente",
     },
   };
 }

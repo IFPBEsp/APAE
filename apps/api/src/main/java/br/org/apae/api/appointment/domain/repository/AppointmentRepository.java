@@ -33,6 +33,9 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
           LocalTime hour
   );
 
+  @Query("SELECT COUNT(a) > 0 FROM Appointment a WHERE a.annualRegistration.patientId = :patientId AND a.isActive = true")
+  boolean existsActiveByPatientId(@Param("patientId") UUID patientId);
+
   @Modifying
   @Query("UPDATE Appointment a SET a.isActive = false, a.endDate = :endDate WHERE a.annualRegistration.patientId = :patientId AND a.isActive = true")
   void deactivateAllByPatientId(@Param("patientId") UUID patientId, @Param("endDate") LocalDate endDate);

@@ -18,13 +18,15 @@ public class DocumentMetadataMapper {
                         DocumentCategory category,
                         DocumentType type,
                         String owner,
-                        Year year) {
+                        Year year,
+                        long size) {
                 return Map.of(
                                 "owner", owner,
                                 "id", id.toString(),
                                 "category", category.toString(),
                                 "type", type.toString(),
-                                "year", year.toString());
+                                "year", year.toString(),
+                                "size", Long.toString(size));
         }
 
         public static Map<String, String> from(DocumentDTO dto) {
@@ -33,7 +35,8 @@ public class DocumentMetadataMapper {
                                 dto.category(),
                                 dto.type(),
                                 dto.owner(),
-                                dto.year());
+                                dto.year(),
+                                0L);
         }
 
         private static String minioMetadataKey(String key) {
