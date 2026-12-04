@@ -235,6 +235,7 @@ export default function MembersRegisterAddressPage() {
                 <FormItem>
                   <FormControl>
                     <Input
+                      data-testid="patient-address-number"
                       placeholder="Número"
                       {...field}
                       disabled={isNoNumber}
