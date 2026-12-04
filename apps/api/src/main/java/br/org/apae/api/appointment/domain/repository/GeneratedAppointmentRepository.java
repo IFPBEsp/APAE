@@ -21,8 +21,16 @@ public interface GeneratedAppointmentRepository extends JpaRepository<GeneratedA
     Optional<GeneratedAppointment> findByAppointmentIdAndScheduledDateTime(UUID appointmentId, LocalDateTime dateTime);
 
     @Modifying
-    @Query("DELETE FROM GeneratedAppointment ga WHERE ga.appointment.id = :appointmentId AND ga.scheduledDateTime >= :cutoff")
-    void deleteFutureByAppointmentId(UUID appointmentId, LocalDateTime cutoff);
+    @Query("DELETE FROM GeneratedAppointment ga " +
+        "WHERE ga.appointment.id = :appointmentId " +
+        "AND COALESCE(ga.overriddenDateTime, ga.scheduledDateTime) >= :cutoff " +
+        "AND (ga.performed IS NULL OR ga.performed = false) " +
+        "AND (ga.cancelled IS NULL OR ga.cancelled = false) " +
+        "AND NOT EXISTS (SELECT 1 FROM Absence a WHERE a.generatedAppointment = ga)")
+    void deleteFutureByAppointmentId(
+        @Param("appointmentId") UUID appointmentId,
+        @Param("cutoff") LocalDateTime cutoff
+    );
 
     Page<GeneratedAppointment> findByPatientIdAndScheduledDateTimeBetween(
             UUID patientId, LocalDateTime start, LocalDateTime end, Pageable pageable);
