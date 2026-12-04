@@ -1,5 +1,6 @@
 package br.org.apae.api.appointment.application.internal;
 
+import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -78,6 +79,7 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
     private final AppointmentMapper mapper;
     private final VaccineMapper vaccineMapper;
     private final ParentMapper parentMapper;
+    private final Clock clock;
 
     public AppointmentApplicationServiceImpl(
             AppointmentRepository appointmentRepo,
@@ -88,7 +90,8 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
             PatientRepository patientRepo,
             GuardianRepository guardianRepo,
             ParentRepository parentRepo,
-            AppointmentMapper mapper) {
+            AppointmentMapper mapper,
+            Clock clock) {
         this.appointmentRepo = appointmentRepo;
         this.generatedRepo = generatedRepo;
         this.registryRepo = registryRepo;
@@ -100,12 +103,13 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
         this.mapper = mapper;
         this.vaccineMapper = new VaccineMapper();
         this.parentMapper = new ParentMapper();
+        this.clock = clock;
     }
 
     @Override
     public void create(CreateAppointmentDTO dto) {
-        LocalDate today = LocalDate.now();
-        LocalTime now = LocalTime.now();
+        LocalDate today = LocalDate.now(clock);
+        LocalTime now = LocalTime.now(clock);
 
         if (dto.initialDate().isBefore(today)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -116,8 +120,16 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
                     "O horário selecionado já passou.");
         }
 
+        patientRepo.findById(dto.patientId())
+                .filter(patient -> !patient.isPatient())
+                .ifPresent(patient -> {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "Esta pessoa está cadastrada apenas como aluno e não pode ser agendada. "
+                                    + "Edite o cadastro e marque \"Paciente\" para agendar.");
+                });
+
         AnnualRegistry annualRegistry = this.registryRepo
-                .findByPatientIdAndYear(dto.patientId(), Year.now().getValue())
+                .findByPatientIdAndYear(dto.patientId(), Year.now(clock).getValue())
                 .orElseThrow(AnnualRegistrationNotFound::new);
 
         HealthProfessional professional = this.professionalRepo
@@ -311,7 +323,7 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
 
     @Override
     public Page<TodayAppointmentsResponseDTO> listAppointmentForToday(LocalDate date, Pageable pageable) {
-        LocalDate target = (date != null) ? date : LocalDate.now();
+        LocalDate target = (date != null) ? date : LocalDate.now(clock);
         LocalDateTime start = target.atStartOfDay();
         LocalDateTime end = target.atTime(23, 59, 59);
 
@@ -347,14 +359,17 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
             LocalDate queryStart, LocalDate queryEnd) {
 
         List<LocalDateTime> result = new ArrayList<>();
-        LocalDate date = ruleStart.isBefore(queryStart) ? queryStart : ruleStart;
+        LocalDate baseDate = ruleStart.isBefore(queryStart) ? queryStart : ruleStart;
+        LocalDate date = baseDate;
+        int step = 0;
 
         while (!date.isAfter(queryEnd)) {
             result.add(date.atTime(time));
+            step++;
             if (frequencyDays == 30) {
-                date = date.plusMonths(1);
+                date = baseDate.plusMonths(step);
             } else {
-                date = date.plusDays(frequencyDays);
+                date = baseDate.plusDays((long) frequencyDays * step);
             }
         }
         return result;
@@ -380,8 +395,8 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
         Integer frequencyDays = dto.frequencyDays() != null ? dto.frequencyDays() : current.getFrequencyDays();
         LocalTime appointmentHour = dto.hour() != null ? dto.hour() : current.getHour();
 
-        LocalDate today = LocalDate.now();
-        LocalTime now = LocalTime.now();
+        LocalDate today = LocalDate.now(clock);
+        LocalTime now = LocalTime.now(clock);
 
         boolean dateChanged = dto.initialDate() != null && !dto.initialDate().isEqual(current.getInitialDate());
         boolean timeChanged = dto.hour() != null && !dto.hour().equals(current.getHour());
@@ -548,7 +563,12 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
     @Override
     @Transactional
     public void deactivateAndRemoveFutureAppointments(UUID patientId) {
-        appointmentRepo.deactivateAllByPatientId(patientId, LocalDate.now());
-        generatedRepo.deleteFutureByPatientId(patientId, LocalDateTime.now());
+        appointmentRepo.deactivateAllByPatientId(patientId, LocalDate.now(clock));
+        generatedRepo.deleteFutureByPatientId(patientId, LocalDateTime.now(clock));
+    }
+
+    @Override
+    public boolean hasActiveAppointments(UUID patientId) {
+        return appointmentRepo.existsActiveByPatientId(patientId);
     }
 }

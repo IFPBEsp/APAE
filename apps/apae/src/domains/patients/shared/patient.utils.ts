@@ -18,6 +18,17 @@ export function draftNeedsFileWarning(step: MembersRegisterStep): boolean {
   return step === MembersRegisterStep.PROFILE;
 }
 
+export type PatientRoleLabel = "Paciente" | "Aluno" | "Paciente e Aluno";
+
+export function getPatientRoleLabel(person: {
+  isPatient?: boolean | null;
+  isStudent?: boolean | null;
+}): PatientRoleLabel {
+  const isPatient = person.isPatient ?? true;
+  if (isPatient && person.isStudent) return "Paciente e Aluno";
+  return person.isStudent ? "Aluno" : "Paciente";
+}
+
 export function buildPatientListQuery(
   values: PatientListQueryValues = {},
 ): URLSearchParams {
@@ -82,7 +93,9 @@ export function buildPatientPayload(
   return {
     fullName: personal.name || "Não informado",
     nationality: personal.birth.place || "Brasileiro",
-    birthDate: serializeCivilDate(personal.birth.date),
+    birthDate: personal.birth.date
+      ? serializeCivilDate(personal.birth.date)
+      : "",
     contact: personal.phone || null,
     birthCertificateNumber: personal.birth.certificate,
     registryOffice: personal.birth.registryOffice?.trim() || null,
@@ -101,7 +114,8 @@ export function buildPatientPayload(
       : null,
     allergies: additionals.allergies || null,
     continuousMedication: toNullableString(additionals.medications),
-    isStudent: profile.role === "student",
+    isStudent: profile.isStudent,
+    isPatient: profile.isPatient,
     address: {
       city: address.city || "Não informado",
       cep: address.cep || "00000-000",
@@ -128,7 +142,7 @@ export function buildPatientPayload(
     parents: kinships.map((k) => ({
       name: k.name || "Não informado",
       rg: k.rg || null,
-      cpf: k.cpf,
+      cpf: k.cpf || null,
       profession: toNullableString(k.occupation),
       isAlive: k.alive,
       kinship: k.type || "Pai/Mãe",
@@ -246,6 +260,10 @@ export function buildCreatePatientFormData(
 
   if (personal.birth.file instanceof File) {
     formData.append("birth_certificate", personal.birth.file);
+  }
+
+  if (personal.rg.file instanceof File) {
+    formData.append("rg", personal.rg.file);
   }
 
   if (additionals.disability.report instanceof File) {

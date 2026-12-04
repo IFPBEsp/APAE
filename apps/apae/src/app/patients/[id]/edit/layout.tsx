@@ -21,7 +21,7 @@ import { mapParentProfessionToForm } from "@/domains/patients/shared/patient.uti
 
 interface ParentData {
   name?: string;
-  cpf?: string;
+  cpf?: string | null;
   rg?: string | null;
   profession?: string | null;
   isAlive?: boolean;
@@ -57,6 +57,7 @@ interface EditPatientData {
   nationality?: string;
   allergies?: string;
   isStudent?: boolean;
+  isPatient?: boolean;
   address?: EditPatientAddress;
   vaccineNames?: { name?: string }[];
   guardian?: {
@@ -105,7 +106,7 @@ function EditPatientDataLoader({ children }: { children: React.ReactNode }) {
               certificate: formatBirthCertificate(
                 data.birthCertificateNumber || "",
               ),
-              date: parseCivilDate(data.birthDate) || new Date(),
+              date: parseCivilDate(data.birthDate) ?? null,
               place: data.birthplace || data.nationality || "",
               registryOffice: data.registryOffice || "",
               book: data.book || "",
@@ -169,7 +170,8 @@ function EditPatientDataLoader({ children }: { children: React.ReactNode }) {
                 p.kinship === data.guardian?.kinship,
             })) || [],
           profile: {
-            role: data.isStudent ? "student" : "patient",
+            isPatient: data.isPatient ?? true,
+            isStudent: data.isStudent ?? false,
             photo: undefined,
           },
           step: pathname.split("/").pop() as MembersRegisterStep,

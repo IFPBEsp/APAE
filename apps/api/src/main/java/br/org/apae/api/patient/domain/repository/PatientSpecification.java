@@ -31,6 +31,14 @@ public class PatientSpecification {
                             predicates.add(criteriaBuilder.like(criteriaBuilder.lower(root.get("fullName")), "%" + value.toLowerCase() + "%"));
                             break;
 
+                        case "isPatient":
+                            predicates.add(criteriaBuilder.equal(root.get("isPatient"), Boolean.parseBoolean(value.trim())));
+                            break;
+
+                        case "isStudent":
+                            predicates.add(criteriaBuilder.equal(root.get("isStudent"), Boolean.parseBoolean(value.trim())));
+                            break;
+
                         case "city":
                             predicates.add(criteriaBuilder.like(criteriaBuilder.lower(root.get("address").get("city")), "%" + value.toLowerCase() + "%"));
                             break;

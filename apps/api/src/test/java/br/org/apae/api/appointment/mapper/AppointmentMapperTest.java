@@ -129,6 +129,7 @@ class AppointmentMapperTest {
                 LocalDate.of(2026, 1, 5),
                 "Nenhuma",
                 true,
+                true,
                 false,
                 null,
                 null,

@@ -7,7 +7,14 @@ import br.org.apae.api.patient.application.interfaces.AnnualRegistryApplicationS
 import br.org.apae.api.patient.application.interfaces.GuardianApplicationService;
 import br.org.apae.api.patient.application.interfaces.ParentApplicationService;
 import br.org.apae.api.patient.application.interfaces.VaccineApplicationService;
+import br.org.apae.api.common.dto.patient.request.patient.UpdatePatientDTO;
+import br.org.apae.api.controllers.patient.mocks.patient.PatientCreator;
 import br.org.apae.api.patient.application.mappers.PatientMapper;
+import br.org.apae.api.patient.domain.exceptions.InvalidDataException;
+import br.org.apae.api.patient.domain.model.Patient;
+import br.org.apae.api.patient.domain.model.patient.BirthRecord;
+import br.org.apae.api.patient.domain.model.patient.Identification;
+import br.org.apae.api.patient.domain.model.patient.PersonalInfo;
 import br.org.apae.api.patient.domain.repository.PatientRepository;
 import br.org.apae.api.patient.domain.repository.projection.PatientWithAbsenceProjection;
 import org.junit.jupiter.api.Tag;
@@ -22,7 +29,15 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
+import java.time.LocalDate;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -94,5 +109,63 @@ class PatientApplicationServiceImplTest {
 
         verify(patientRepository).findPatientsWithAbsences(3, "", pageable);
         assertTrue(resultado.isEmpty());
+    }
+
+    private static Patient patientWithRoles(UUID id, boolean isStudent, boolean isPatient) {
+        return new Patient(
+                id,
+                new PersonalInfo("Fulano", "Esperança", LocalDate.of(2010, 1, 1), null, null, isStudent, isPatient),
+                new BirthRecord("000", "0", "0", "0", LocalDate.of(2020, 1, 1)),
+                new Identification(null, "0", "0", null, null, null),
+                null, Set.of());
+    }
+
+    @Test
+    void naoDeveDesmarcarPacienteQuandoHouverAgendamentosAtivos() {
+        UUID id = UUID.randomUUID();
+        Patient current = patientWithRoles(id, true, true);
+        Patient studentOnly = patientWithRoles(id, true, false);
+        UpdatePatientDTO dto = PatientCreator.createUpdatePayload();
+
+        when(patientDomainService.getByIdOrThrow(id)).thenReturn(current);
+        when(patientMapper.updateEntityFromDto(any(), any(), any())).thenReturn(studentOnly);
+        when(appointmentService.hasActiveAppointments(id)).thenReturn(true);
+
+        InvalidDataException exception = assertThrows(InvalidDataException.class,
+                () -> patientApplicationService.updatePatient(id, dto));
+        assertEquals("Cancele os agendamentos antes de desmarcar Paciente", exception.getMessage());
+        verify(patientRepository, never()).save(any());
+    }
+
+    @Test
+    void deveDesmarcarPacienteQuandoNaoHouverAgendamentosAtivos() {
+        UUID id = UUID.randomUUID();
+        Patient current = patientWithRoles(id, true, true);
+        Patient studentOnly = patientWithRoles(id, true, false);
+        UpdatePatientDTO dto = PatientCreator.createUpdatePayload();
+
+        when(patientDomainService.getByIdOrThrow(id)).thenReturn(current);
+        when(patientMapper.updateEntityFromDto(any(), any(), any())).thenReturn(studentOnly);
+        when(appointmentService.hasActiveAppointments(id)).thenReturn(false);
+
+        patientApplicationService.updatePatient(id, dto);
+
+        verify(patientRepository).save(studentOnly);
+    }
+
+    @Test
+    void naoDeveConsultarAgendamentosQuandoContinuarPaciente() {
+        UUID id = UUID.randomUUID();
+        Patient current = patientWithRoles(id, false, true);
+        Patient both = patientWithRoles(id, true, true);
+        UpdatePatientDTO dto = PatientCreator.createUpdatePayload();
+
+        when(patientDomainService.getByIdOrThrow(id)).thenReturn(current);
+        when(patientMapper.updateEntityFromDto(any(), any(), any())).thenReturn(both);
+
+        patientApplicationService.updatePatient(id, dto);
+
+        verify(appointmentService, never()).hasActiveAppointments(any());
+        verify(patientRepository).save(both);
     }
 }

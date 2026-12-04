@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import br.org.apae.api.documents.interfaces.validations.NotEmptyFiles;
-import br.org.apae.api.documents.interfaces.validations.ValidFileFormat;
 import br.org.apae.api.documents.interfaces.validations.ValidFileSize;
 import br.org.apae.api.documents.interfaces.validations.ValidImageFormat;
 
@@ -150,7 +149,7 @@ public interface HealthProfessionalController {
   )
   ResponseEntity<Void> uploadProfessionalPhoto(
       @PathVariable UUID id,
-      @NotEmptyFiles @ValidFileSize @ValidFileFormat @RequestPart("file") MultipartFile file
+      @NotEmptyFiles @ValidFileSize @ValidImageFormat @RequestPart("file") MultipartFile file
   );
 
   @GetMapping("/{id}/available-times")

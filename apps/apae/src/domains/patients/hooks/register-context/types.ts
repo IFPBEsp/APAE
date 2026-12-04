@@ -3,12 +3,16 @@ export interface PersonalData {
   cpf: string;
   cpfFile?: File;
   phone: string;
-  rg: { number: string; issuing: { body: string; date: Date | null } };
+  rg: {
+    number: string;
+    issuing: { body: string; date: Date | null };
+    file?: File;
+  };
   cns: string;
   nis: string;
   birth: {
     certificate: string;
-    date: Date;
+    date: Date | null;
     place: string;
     file?: File;
     registryOffice?: string;
@@ -37,6 +41,7 @@ export interface AddressData {
   number: string;
   complement?: string;
   district: string;
+  proofOfAddress?: File;
 }
 
 export interface AdditionalsData {
@@ -61,7 +66,8 @@ export interface GuardianData {
 
 export interface ProfileData {
   photo: File | string | undefined;
-  role: "student" | "patient";
+  isPatient: boolean;
+  isStudent: boolean;
 }
 
 export enum MembersRegisterStep {

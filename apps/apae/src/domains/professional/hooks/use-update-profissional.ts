@@ -43,9 +43,6 @@ export function useUpdateProfessional<T extends FieldValues>(
         ? await response.json().catch(() => ({}))
         : {};
 
-      console.log(body);
-
-
       if (!response.ok) {
         handleBackendValidationErrors(
           body,

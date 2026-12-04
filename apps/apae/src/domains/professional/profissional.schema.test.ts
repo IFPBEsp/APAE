@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { MAX_FILE_SIZE_BYTES } from "@/lib/constants";
 import {
   registerSchema,
   updateProfessionalSchema,
@@ -256,5 +257,144 @@ describe("Critério: endereço do profissional aceita símbolos", () => {
       updateProfessionalSchema.safeParse({ ...makeValues(""), ...address })
         .success,
     ).toBe(true);
+  });
+});
+
+describe("Critério: upload de documentos do profissional usa documentFileSchema compartilhado (#1085)", () => {
+  const docxMime =
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+  it("aceita cadastro sem anexo", () => {
+    expect(
+      registerSchema.safeParse({ ...makeRegisterValues(""), attachmentAny: null })
+        .success,
+    ).toBe(true);
+  });
+
+  it("aceita arquivo .docx válido em volunteerAgreement, curriculum e attachmentAny", () => {
+    const docx = makeFile("documento.docx", docxMime);
+    const result = registerSchema.safeParse({
+      ...makeRegisterValues(""),
+      volunteerAgreement: docx,
+      curriculum: docx,
+      attachmentAny: docx,
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it.each(["volunteerAgreement", "curriculum", "attachmentAny"] as const)(
+    "rejeita formato inválido (.txt) em %s com a mensagem padronizada",
+    (field) => {
+      const txt = makeFile("notas.txt", "text/plain");
+      const result = registerSchema.safeParse({
+        ...makeRegisterValues(""),
+        [field]: txt,
+      });
+
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues[0].path).toEqual([field]);
+        expect(result.error.issues[0].message).toBe(
+          "Formato inválido. Use PDF, DOCX, PNG, JPG ou WEBP",
+        );
+      }
+    },
+  );
+
+  it.each(["volunteerAgreement", "curriculum", "attachmentAny"] as const)(
+    "rejeita arquivo acima de 10MB em %s com a mensagem de tamanho padronizada",
+    (field) => {
+      const oversized = makeFile(
+        "grande.pdf",
+        "application/pdf",
+        MAX_FILE_SIZE_BYTES + 1,
+      );
+      const result = registerSchema.safeParse({
+        ...makeRegisterValues(""),
+        [field]: oversized,
+      });
+
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues[0].path).toEqual([field]);
+        expect(result.error.issues[0].message).toBe(
+          "O arquivo excede o limite máximo permitido de 10MB",
+        );
+      }
+    },
+  );
+});
+
+describe("Documentos da edição do profissional", () => {
+  const pdf = makeFile("termo.pdf", "application/pdf");
+  const docx = makeFile(
+    "curriculo.docx",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  );
+  const txt = makeFile("invalido.txt", "text/plain");
+  const oversized = makeFile(
+    "grande.pdf",
+    "application/pdf",
+    MAX_FILE_SIZE_BYTES + 1,
+  );
+
+  it("aceita editar apenas o perfil, sem selecionar documentos", () => {
+    expect(updateProfessionalSchema.safeParse(makeValues("")).success).toBe(true);
+    expect(
+      updateProfessionalSchema.safeParse({
+        ...makeValues(""),
+        volunteerAgreement: null,
+        curriculum: null,
+        attachmentAny: [],
+      }).success,
+    ).toBe(true);
+  });
+
+  it("aceita DOCX nos campos individuais e vários anexos válidos", () => {
+    const result = updateProfessionalSchema.safeParse({
+      ...makeValues(""),
+      volunteerAgreement: docx,
+      curriculum: docx,
+      attachmentAny: [pdf, docx],
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it.each(["volunteerAgreement", "curriculum"] as const)(
+    "rejeita TXT e arquivos acima de 10 MB em %s",
+    (field) => {
+      const invalidFiles = [
+        { file: txt, message: "Formato inválido. Use PDF, DOCX, PNG, JPG ou WEBP" },
+        { file: oversized, message: "O arquivo excede o limite máximo permitido de 10MB" },
+      ];
+
+      for (const { file, message } of invalidFiles) {
+        const result = updateProfessionalSchema.safeParse({
+          ...makeValues(""),
+          [field]: file,
+        });
+
+        expect(result.error?.issues).toMatchObject([{ path: [field], message }]);
+      }
+    },
+  );
+
+  it("identifica cada anexo inválido pelo nome e pelo motivo", () => {
+    const result = updateProfessionalSchema.safeParse({
+      ...makeValues(""),
+      attachmentAny: [pdf, txt, docx, oversized],
+    });
+
+    expect(result.error?.issues).toMatchObject([
+      {
+        path: ["attachmentAny"],
+        message: [
+          "invalido.txt: Formato inválido. Use PDF, DOCX, PNG, JPG ou WEBP",
+          "grande.pdf: O arquivo excede o limite máximo permitido de 10MB",
+        ].join("\n"),
+      },
+    ]);
   });
 });

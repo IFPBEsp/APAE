@@ -52,6 +52,8 @@ public record CreatePatientDTO(
 
     @NotNull(message = "O campo 'é estudante' não pode ser nulo") boolean isStudent,
 
+    Boolean isPatient,
+
     @NotNull(message = "Os dados de endereço são obrigatórios") @Valid CreateAddressDTO address,
 
     @NotNull(message = "Os dados do responsável são obrigatórios") @Valid CreateGuardianDTO guardian,

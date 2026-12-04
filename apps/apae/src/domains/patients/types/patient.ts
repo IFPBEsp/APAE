@@ -23,7 +23,7 @@ export interface PatientGuardian {
 export interface PatientParentPayload {
   name: string;
   rg: string | null;
-  cpf: string;
+  cpf: string | null;
   profession: string | null;
   isAlive: boolean;
   kinship: string;
@@ -62,6 +62,7 @@ export interface PatientPayload {
   allergies: string | null;
   continuousMedication: string | null;
   isStudent: boolean;
+  isPatient: boolean;
   address: PatientAddress;
   guardian: {
     name: string;
@@ -98,6 +99,7 @@ export interface Patient {
   contact: string;
   photoUrl?: string;
   isStudent: boolean;
+  isPatient: boolean;
   isDeleted: boolean;
   address?: PatientAddressSummary;
 }
@@ -122,6 +124,7 @@ export interface PatientResponse {
   registrationDate: string;
   allergies: string;
   isStudent: boolean;
+  isPatient: boolean;
   photoUrl?: string;
   isDeleted: boolean;
   address?: PatientAddress;
@@ -133,6 +136,7 @@ export interface PatientResponse {
 export interface PatientCardData {
   isDeleted?: boolean;
   isStudent?: boolean;
+  isPatient?: boolean;
   id: string;
   photoUrl: string | null;
   fullName: string | null;

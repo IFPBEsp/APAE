@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback } from "react";
 import { bffFetch } from "@/lib/bff-client";
 import type { MembersRegisterState } from "./types";
@@ -8,7 +6,10 @@ import {
   buildPatientPayload,
 } from "@/domains/patients/shared/patient.utils";
 
-export function useRegisterSubmission(state: MembersRegisterState, STORAGE_KEY: string) {
+export function useRegisterSubmission(
+  state: MembersRegisterState,
+  STORAGE_KEY: string,
+) {
   return useCallback(
     async (id?: string) => {
       if (id) {
@@ -21,14 +22,19 @@ export function useRegisterSubmission(state: MembersRegisterState, STORAGE_KEY: 
           localStorage.removeItem(STORAGE_KEY);
         }
 
-
         const data = await res.json().catch(() => ({}));
         return { status: res.status, data };
       }
 
+      const formData = buildCreatePatientFormData(state);
+
+      if (state.address.proofOfAddress instanceof File) {
+        formData.append("proof_of_address", state.address.proofOfAddress);
+      }
+
       const res = await bffFetch("/apae-geral/api/patients", {
         method: "POST",
-        body: buildCreatePatientFormData(state),
+        body: formData,
       });
 
       if (res.ok) {
