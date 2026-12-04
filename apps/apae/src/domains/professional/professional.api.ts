@@ -12,9 +12,3 @@ export async function getHealthProfessional(
 ): Promise<Professional> {
   return bffFetchJson<Professional>(`/apae-geral/api/professionals/${id}`);
 }
-
-export async function getServiceAreas(): Promise<string[]> {
-  const professionals = await getHealthProfessionals();
-  const areas = professionals.map((p) => p.serviceArea?.area);
-  return [...new Set(areas)].filter(Boolean) as string[];
-}
