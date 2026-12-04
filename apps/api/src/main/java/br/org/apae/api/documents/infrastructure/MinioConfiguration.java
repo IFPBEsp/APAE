@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 
+import io.minio.BucketExistsArgs;
 import io.minio.MinioClient;
 
 @Configuration
@@ -25,6 +26,9 @@ public class MinioConfiguration {
 
     @Value("${minio.access.secret}")
     private String accessSecret;
+
+    @Value("${minio.bucket:}")
+    private String sharedBucket;
 
     @Bean
     @Primary
@@ -49,7 +53,12 @@ public class MinioConfiguration {
     public ApplicationRunner minioConnectionCheck(MinioClient minioClient) {
         return args -> {
             try {
-                minioClient.listBuckets();
+                String bucket = sharedBucket.trim();
+                if (bucket.isEmpty()) {
+                    minioClient.listBuckets();
+                } else if (!minioClient.bucketExists(BucketExistsArgs.builder().bucket(bucket).build())) {
+                    throw new IllegalStateException("O bucket configurado em MINIO_BUCKET precisa ser provisionado");
+                }
                 log.info("Conexão com MinIO validada em {}", url);
             } catch (Exception e) {
                 throw new IllegalStateException(

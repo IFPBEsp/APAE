@@ -14,6 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import br.org.apae.api.common.dto.patient.response.documents.DocumentWithUrlResponseDTO;
@@ -49,13 +50,16 @@ import io.minio.messages.Item;
 public class MinioDocumentApplicationService implements DocumentApplicationService {
     private final MinioClient client;
     private final MinioClient publicClient;
+    private final String sharedBucket;
     private static final Logger log = LoggerFactory.getLogger(MinioDocumentApplicationService.class);
 
     public MinioDocumentApplicationService(
             MinioClient client,
-            @Qualifier("minioPublicClient") MinioClient publicClient) {
+            @Qualifier("minioPublicClient") MinioClient publicClient,
+            @Value("${minio.bucket:}") String sharedBucket) {
         this.client = client;
         this.publicClient = publicClient;
+        this.sharedBucket = sharedBucket.trim();
     }
 
     private static RuntimeException translateMinioException(MinioException exception) {
@@ -85,6 +89,26 @@ public class MinioDocumentApplicationService implements DocumentApplicationServi
         }
     }
 
+    private String bucketFor(String owner) {
+        return sharedBucket.isEmpty() ? owner : sharedBucket;
+    }
+
+    private String ownerPrefix(String owner) {
+        return sharedBucket.isEmpty() ? "" : UUID.fromString(owner) + "/";
+    }
+
+    private String objectKey(String owner, String name) {
+        if (sharedBucket.isEmpty()) {
+            return name;
+        }
+        for (String segment : name.split("/", -1)) {
+            if (segment.isEmpty() || segment.equals(".") || segment.equals("..") || segment.indexOf('\\') >= 0) {
+                throw new IllegalArgumentException("Nome de documento inválido");
+            }
+        }
+        return ownerPrefix(owner) + name;
+    }
+
     @Override
     public DocumentDTO putDocument(PutDocumentArgsDTO dto)
             throws InsufficientDataException, IOException, InvalidKeyException, InvalidResponseException,
@@ -103,15 +127,17 @@ public class MinioDocumentApplicationService implements DocumentApplicationServi
                 dto.year());
 
         try {
-            makeBucketIfNotExists(dto.owner());
+            if (sharedBucket.isEmpty()) {
+                makeBucketIfNotExists(dto.owner());
+            }
 
             client.putObject(
                     PutObjectArgs.builder()
-                            .bucket(dto.owner())
+                            .bucket(bucketFor(dto.owner()))
                             .stream(dto.stream(), dto.stream().available(), -1)
                             .contentType(dto.contentType())
                             .userMetadata(metadata)
-                            .object(name)
+                            .object(objectKey(dto.owner(), name))
                             .build());
 
             return new DocumentDTO(
@@ -132,8 +158,8 @@ public class MinioDocumentApplicationService implements DocumentApplicationServi
         try {
             return client.getObject(
                     GetObjectArgs.builder()
-                            .bucket(dto.owner())
-                            .object(dto.name())
+                            .bucket(bucketFor(dto.owner()))
+                            .object(objectKey(dto.owner(), dto.name()))
                             .build());
         } catch (MinioException exception) {
             throw translateMinioException(exception);
@@ -147,8 +173,8 @@ public class MinioDocumentApplicationService implements DocumentApplicationServi
         try {
             client.removeObject(
                     RemoveObjectArgs.builder()
-                            .bucket(dto.owner())
-                            .object(dto.name())
+                            .bucket(bucketFor(dto.owner()))
+                            .object(objectKey(dto.owner(), dto.name()))
                             .build());
         } catch (MinioException exception) {
             throw translateMinioException(exception);
@@ -182,7 +208,7 @@ public class MinioDocumentApplicationService implements DocumentApplicationServi
         try {
             boolean bucketExists = client.bucketExists(
                     BucketExistsArgs.builder()
-                            .bucket(dto.owner())
+                            .bucket(bucketFor(dto.owner()))
                             .build());
             if (!bucketExists) {
                 return List.of();
@@ -191,21 +217,19 @@ public class MinioDocumentApplicationService implements DocumentApplicationServi
             throw translateMinioException(e);
         }
 
+        String prefix = ownerPrefix(dto.owner())
+                + Optional.ofNullable(dto.category())
+                        .map(category -> DocumentReferenceBuilder.buildDocumentPrefix(category, dto.year(), dto.type()))
+                        .orElse("");
         ListObjectsArgs.Builder builder = ListObjectsArgs.builder()
-                .bucket(dto.owner())
+                .bucket(bucketFor(dto.owner()))
                 .includeUserMetadata(true)
                 .recursive(true);
+        if (!prefix.isEmpty()) {
+            builder.prefix(prefix);
+        }
 
-        Optional.ofNullable(dto.category())
-                .ifPresent(category -> builder.prefix(
-                        DocumentReferenceBuilder.buildDocumentPrefix(
-                                dto.category(),
-                                dto.year(),
-                                dto.type())));
-
-        return mapDocuments(
-                client.listObjects(
-                        builder.build()));
+        return mapDocuments(client.listObjects(builder.build()));
     }
 
     @Override
@@ -216,8 +240,8 @@ public class MinioDocumentApplicationService implements DocumentApplicationServi
             return publicClient.getPresignedObjectUrl(
                     GetPresignedObjectUrlArgs.builder()
                             .method(Method.GET)
-                            .bucket(dto.owner())
-                            .object(dto.name())
+                            .bucket(bucketFor(dto.owner()))
+                            .object(objectKey(dto.owner(), dto.name()))
                             .expiry(dto.expiry())
                             .build());
         } catch (MinioException e) {
