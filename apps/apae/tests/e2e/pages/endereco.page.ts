@@ -18,7 +18,7 @@ export class EnderecoPage {
     this.street = page.getByLabel("Rua *", { exact: true });
     this.number = page.getByTestId("patient-address-number");
     this.cep = page.getByLabel("CEP *", { exact: true });
-    this.state = page.getByRole("combobox", { name: "Estado *", exact: true });
+    this.state = page.getByTestId("patient-address-state-select");
     this.city = page.getByLabel("Cidade *", { exact: true });
     this.neighborhood = page.getByLabel("Bairro *", { exact: true });
     this.nextButton = page.getByRole("button", { name: "Próximo" });
