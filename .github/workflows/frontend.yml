@@ -30,6 +30,14 @@ jobs:
         working-directory: ./apps/apae
         run: pnpm install --frozen-lockfile
 
+      - name: Executar lint
+        working-directory: ./apps/apae
+        run: pnpm run lint
+
+      - name: Executar testes
+        working-directory: ./apps/apae
+        run: pnpm test
+
       - name: Construir aplicação
         working-directory: ./apps/apae
         run: pnpm run build
