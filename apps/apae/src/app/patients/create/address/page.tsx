@@ -296,6 +296,7 @@ export default function MembersRegisterAddressPage() {
                 <FormControl>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <SelectTrigger
+                      data-testid="patient-address-state-select"
                       className={`w-full ${fieldState.invalid ? "border-red-500" : "border-gray-300"}`}
                     >
                       <SelectValue placeholder="Selecione um estado" />
