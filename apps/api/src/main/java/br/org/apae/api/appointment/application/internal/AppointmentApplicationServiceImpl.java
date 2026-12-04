@@ -26,6 +26,7 @@ import br.org.apae.api.appointment.application.interfaces.AppointmentApplication
 import br.org.apae.api.appointment.domain.exceptions.AnnualRegistrationNotFound;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentAlreadyCancelledException;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentConflictException;
+import br.org.apae.api.appointment.domain.exceptions.AppointmentInactiveException;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentNotFoundException;
 import br.org.apae.api.appointment.domain.exceptions.ProfessionalUnavailableException;
 import br.org.apae.api.appointment.domain.model.Absence;
@@ -65,7 +66,6 @@ import jakarta.transaction.Transactional;
 @Transactional
 public class AppointmentApplicationServiceImpl implements AppointmentApplicationService {
 
-    public static final String APPOINTMENT_NOT_FOUND = "Appointment not found";
     private static final String PATIENT_NOT_FOUND = "Paciente não encontrado para o agendamento ";
     private static final String RESPONSIBLE_NOT_FOUND = "Responsável não encontrado para o paciente ";
     private final AppointmentRepository appointmentRepo;
@@ -385,10 +385,10 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
         }
 
         Appointment current = appointmentRepo.findById(appointmentId)
-                .orElseThrow(() -> new IllegalArgumentException("Rule not found"));
+                .orElseThrow(AppointmentNotFoundException::new);
 
         if (!current.isActive()) {
-            throw new IllegalStateException("Apenas agendamentos ativos podem ser editados");
+            throw new AppointmentInactiveException();
         }
 
         LocalDate startDate = dto.initialDate() != null ? dto.initialDate() : current.getInitialDate();
@@ -456,21 +456,21 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
 
     public GeneratedAppointmentResponseDTO reschedule(UUID generatedId, LocalDateTime newDateTime) {
         GeneratedAppointment appt = generatedRepo.findById(generatedId)
-                .orElseThrow(() -> new IllegalArgumentException(APPOINTMENT_NOT_FOUND));
+                .orElseThrow(AppointmentNotFoundException::new);
         appt.setOverriddenDateTime(newDateTime);
         return mapper.toGeneratedResponse(generatedRepo.save(appt));
     }
 
     public GeneratedAppointmentResponseDTO markAsPerformed(UUID generatedId) {
         GeneratedAppointment appt = generatedRepo.findById(generatedId)
-                .orElseThrow(() -> new IllegalArgumentException(APPOINTMENT_NOT_FOUND));
+                .orElseThrow(AppointmentNotFoundException::new);
         appt.setPerformed(true);
         return mapper.toGeneratedResponse(generatedRepo.save(appt));
     }
 
     public GeneratedAppointmentResponseDTO cancel(UUID generatedId, String reason) {
         GeneratedAppointment appt = generatedRepo.findById(generatedId)
-                .orElseThrow(() -> new IllegalArgumentException(APPOINTMENT_NOT_FOUND));
+                .orElseThrow(AppointmentNotFoundException::new);
         if (Boolean.TRUE.equals(appt.getCancelled())) throw new AppointmentAlreadyCancelledException();
         appt.setCancelled(true);
         appt.setCancellationReason(reason);
@@ -488,7 +488,7 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
     @Override
     public TodayAppointmentsResponseDTO findGeneratedAppointmentById(UUID id) {
         GeneratedAppointment appointment = generatedRepo.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Generated appointment not found with id: " + id));
+                .orElseThrow(AppointmentNotFoundException::new);
 
         Patient patient = patientRepo.findByIdIncludingDeleted(appointment.getPatientId())
                 .orElseThrow(() -> new EntityNotFoundException(

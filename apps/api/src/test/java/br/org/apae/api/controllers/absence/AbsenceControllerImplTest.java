@@ -1,6 +1,7 @@
 package br.org.apae.api.controllers.absence;
 
 import br.org.apae.api.appointment.application.interfaces.AbsenceApplicationService;
+import br.org.apae.api.appointment.domain.exceptions.AbsenceNotFoundException;
 import br.org.apae.api.auth.application.internal.UserService;
 import br.org.apae.api.auth.infrastructure.security.JwtProvider;
 import br.org.apae.api.auth.infrastructure.security.RestAccessDeniedHandler;
@@ -281,20 +282,22 @@ class AbsenceControllerImplTest {
         }
 
         @Test
-        @DisplayName("Deve retornar BadRequest (400) quando o serviço lançar exceção ao justificar falta")
-        void shouldReturnBadRequestWhenServiceThrowsExceptionOnJustify() throws Exception {
+        @DisplayName("Deve retornar NotFound (404) quando a falta não existir ao justificar")
+        void shouldReturnNotFoundWhenJustifyingNonExistentAbsence() throws Exception {
             UUID absenceId = UUID.randomUUID();
             JustifyAbsenceDTO request = new JustifyAbsenceDTO("Justificativa válida", null);
 
             when(service.justify(eq(absenceId), any(JustifyAbsenceDTO.class)))
-                    .thenThrow(new IllegalArgumentException("Falta não encontrada"));
+                    .thenThrow(new AbsenceNotFoundException());
 
             var result = mockMvc.perform(patch("/absences/{id}/justify", absenceId)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(objectMapper.writeValueAsString(request)))
                     .andReturn();
 
-            assertEquals(400, result.getResponse().getStatus());
+            assertEquals(404, result.getResponse().getStatus());
+            var body = objectMapper.readTree(result.getResponse().getContentAsString());
+            assertEquals("Falta não encontrada.", body.get("message").asText());
         }
     }
 }
