@@ -3,7 +3,7 @@ import {
   AvailabilityType,
   shifts,
   AvailabilityDTO,
-} from "@/domains/professional/profissional.types";
+} from "@/domains/professional/professional.types";
 
 export function generateAvailabilityMatrix(list: AvailabilityType[]): AvailabilityType[] {
   return daysOfWeek.flatMap((day) =>

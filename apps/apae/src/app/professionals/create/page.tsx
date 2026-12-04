@@ -12,13 +12,13 @@ import {
   FormField,
   FormItem,
 } from "@/components/ui/form";
-import { useCreateProfessional } from "@/domains/professional/hooks/use-create-profissional";
+import { useCreateProfessional } from "@/domains/professional/hooks/use-create-professional";
 import {
   registerSchema,
   type RegisterProfessionalFormValues,
-} from "@/domains/professional/profissional.schema";
+} from "@/domains/professional/professional.schema";
 import { ProfessionalFormFields } from "@/domains/professional/components/ProfessionalFormFields";
-import { generateAvailabilityMatrix } from "@/domains/professional/shared/disponibilidade.utils";
+import { generateAvailabilityMatrix } from "@/domains/professional/shared/availability.utils";
 import { buildProfessionalPayload } from "@/domains/professional/shared/professional.utils";
 import { usePhotoUpload } from "@/lib/use-photo-upload";
 import { PhotoUpload } from "@/components/shared/PhotoUpload";
