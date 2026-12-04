@@ -31,7 +31,7 @@ export class PerfilPage {
     }
   }
 
-  /** Será acionado na Parte 5 do épico (envio do cadastro). */
+  /** Envia o cadastro (`POST /api/patients` no BFF). */
   async submit(): Promise<void> {
     await this.submitButton.click();
   }
