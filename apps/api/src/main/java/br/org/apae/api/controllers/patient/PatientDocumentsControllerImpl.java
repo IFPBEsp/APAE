@@ -111,6 +111,17 @@ public class PatientDocumentsControllerImpl implements PatientDocumentsControlle
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Documento não encontrado");
             }
 
+            boolean replaceableDocument =
+                    (target.category() == DocumentCategory.MEDICAL
+                            && target.type() == DocumentType.MEDICAL_REPORT)
+                    || (target.category() == DocumentCategory.PERSONAL
+                            && List.of(DocumentType.RG, DocumentType.CPF,
+                                    DocumentType.BIRTH_CERTIFICATE, DocumentType.PROOF_OF_ADDRESS)
+                                    .contains(target.type()));
+            if (!replaceableDocument) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tipo de documento não permitido para substituição");
+            }
+
             DocumentDTO uploadedDocument = this.documentService.putDocument(
                     PutDocumentArgsDTO.builder()
                             .owner(id.toString())
