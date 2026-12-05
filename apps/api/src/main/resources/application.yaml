@@ -78,6 +78,7 @@ minio:
   url: ${MINIO_URL}
   public:
     url: ${MINIO_PUBLIC_URL:http://localhost:9000}
+  bucket: ${MINIO_BUCKET:apae-geral}
 
 cors:
   allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}

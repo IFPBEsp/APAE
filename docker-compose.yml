@@ -78,6 +78,26 @@ services:
       - apae-network
     restart: unless-stopped
 
+  minio-init:
+    image: cgr.dev/chainguard/minio-client:latest-dev
+    depends_on:
+      minio:
+        condition: service_started
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?defina MINIO_ROOT_USER no .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?defina MINIO_ROOT_PASSWORD no .env}
+      MINIO_BUCKET: ${MINIO_BUCKET:-apae-geral}
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 \"$$MINIO_ROOT_USER\" \"$$MINIO_ROOT_PASSWORD\"; do
+        sleep 1;
+      done;
+      mc mb --ignore-existing \"local/$$MINIO_BUCKET\";
+      "
+    networks:
+      - apae-network
+    restart: "no"
+
   apae-geral-backend:
     image: ${BACKEND_IMAGE:-ghcr.io/ifpbesp/apae-geral-backend}:${IMAGE_TAG:-dev}
     container_name: apae-geral-backend
@@ -90,6 +110,7 @@ services:
       - DB_PASSWORD=${POSTGRES_PASSWORD:-pass}
       - MINIO_URL=http://minio:9000
       - MINIO_PUBLIC_URL=${MINIO_PUBLIC_URL:-http://localhost:9000}
+      - MINIO_BUCKET=${MINIO_BUCKET:-apae-geral}
       - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:?defina MINIO_ACCESS_KEY no .env}
       - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:?defina MINIO_SECRET_KEY no .env}
       - JWT_SECRET=${JWT_SECRET:?defina JWT_SECRET no .env}
@@ -104,8 +125,8 @@ services:
     depends_on:
       db-migrate:
         condition: service_completed_successfully
-      minio:
-        condition: service_started
+      minio-init:
+        condition: service_completed_successfully
     networks:
       - apae-network
     restart: unless-stopped
