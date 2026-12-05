@@ -1,4 +1,4 @@
-import { activateProfessional } from "@/domains/professional/profissional-service";
+import { activateProfessional } from "@/domains/professional/professional.api";
 
 export function useActivateProfessional() {
   async function activate(id: string) {

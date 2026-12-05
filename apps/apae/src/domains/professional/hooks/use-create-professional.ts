@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "react-toastify";
-import { createProfessional } from "@/domains/professional/profissional-service";
+import { createProfessional } from "@/domains/professional/professional.api";
 import { useRouter } from "next/navigation";
 import { FieldValues, UseFormSetError } from "react-hook-form";
 import { handleBackendValidationErrors, professionalFieldMap, } from "@/lib/utils/form-errors";

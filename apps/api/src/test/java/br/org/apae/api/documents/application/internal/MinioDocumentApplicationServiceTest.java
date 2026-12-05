@@ -71,13 +71,15 @@ class MinioDocumentApplicationServiceTest {
     @Test
     @DisplayName("putDocument deve gravar no bucket compartilhado com prefixo do owner e sem criar buckets")
     void putDocument_ShouldUseSharedBucketAndOwnerPrefixWithoutCreatingBucket() throws Exception {
+        byte[] content = "conteudo".getBytes();
         PutDocumentArgsDTO args = PutDocumentArgsDTO.builder()
                 .owner(OWNER)
                 .category(DocumentCategory.MEDICAL)
                 .type(DocumentType.MEDICAL_REPORT)
                 .year(YEAR)
                 .contentType("application/pdf")
-                .stream(new ByteArrayInputStream("conteudo".getBytes()))
+                .size(content.length)
+                .stream(new ByteArrayInputStream(content))
                 .build();
 
         DocumentDTO result = service.putDocument(args);

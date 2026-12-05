@@ -19,7 +19,7 @@ export class ParentescoPage {
     this.heading = page.getByRole("heading", { name: "Dados dos Parentes" });
     this.addKinshipButton = page.getByRole("button", { name: "Adicionar Parente" });
     this.name = page.getByLabel("Nome Completo *", { exact: true });
-    this.cpf = page.getByLabel("CPF do parente *", { exact: true });
+    this.cpf = page.getByLabel("CPF do parente", { exact: true });
     this.occupation = page.getByLabel("Profissão?", { exact: true });
     this.type = page.getByLabel("Parentesco *", { exact: true });
     this.aliveYes = page.getByRole("checkbox", { name: "Sim", exact: true });

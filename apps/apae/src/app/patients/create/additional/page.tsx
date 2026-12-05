@@ -332,6 +332,7 @@ export default function MembersRegisterAdditionalsPage() {
                       <FormControl>
                         <DocumentUpload
                           id={field.name}
+                          inputTestId="patient-additional-report-input"
                           file={field.value instanceof File ? field.value : null}
                           externalError={fieldState.error?.message ?? null}
                           onFileChange={(file) => {

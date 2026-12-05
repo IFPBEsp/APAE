@@ -1,7 +1,7 @@
 "use client";
 
-import { getAllProfessionals } from "@/domains/professional/profissional-service";
-import { Professional } from "@/domains/professional/profissional.types";
+import { getAllProfessionals } from "@/domains/professional/professional.api";
+import { Professional } from "@/domains/professional/professional.types";
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 
@@ -34,7 +34,7 @@ export function useFetchProfessionals(active: boolean) {
       }
     }
 
-    fetchProfessionals();
+    void fetchProfessionals();
   }, [active]);
 
   return { professionals, loading, error, setProfessionals };

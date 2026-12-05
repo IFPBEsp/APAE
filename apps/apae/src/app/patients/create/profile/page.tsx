@@ -252,6 +252,7 @@ export default function MembersRegisterProfilePage() {
         <div className="grid grid-cols-1 gap-6">
           <PhotoUpload
             label="Selecione uma foto (opcional)"
+            inputTestId="patient-profile-photo-input"
             fileInputRef={fileInputRef}
             selectedPhoto={selectedPhoto}
             photoPreviewUrl={photoPreviewUrl}
