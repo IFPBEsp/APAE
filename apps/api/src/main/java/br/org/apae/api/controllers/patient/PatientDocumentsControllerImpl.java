@@ -56,6 +56,7 @@ public class PatientDocumentsControllerImpl implements PatientDocumentsControlle
                     .year(docYear)
                     .contentType(file.getContentType())
                     .stream(file.getInputStream())
+                    .size(file.getSize())
                     .build();
 
             DocumentDTO documentDTO = this.documentService.putDocument(args);
@@ -89,23 +90,37 @@ public class PatientDocumentsControllerImpl implements PatientDocumentsControlle
         this.patientDomainService.getByIdOrThrow(id);
 
         try {
-            Iterable<DocumentDTO> documents = this.documentService.listDocuments(
-                    ListDocumentsArgsDTO.builder()
-                            .owner(id.toString())
-                            .category(DocumentCategory.MEDICAL)
-                            .build()
-            );
-
             DocumentDTO target = null;
-            for (DocumentDTO document : documents) {
-                if (document != null && Objects.equals(document.id(), documentId)) {
-                    target = document;
-                    break;
+            for (DocumentCategory category : List.of(DocumentCategory.MEDICAL, DocumentCategory.PERSONAL)) {
+                Iterable<DocumentDTO> documents = this.documentService.listDocuments(
+                        ListDocumentsArgsDTO.builder()
+                                .owner(id.toString())
+                                .category(category)
+                                .build()
+                );
+
+                for (DocumentDTO document : documents) {
+                    if (document != null && Objects.equals(document.id(), documentId)) {
+                        target = document;
+                        break;
+                    }
                 }
+                if (target != null) break;
             }
 
             if (target == null) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Documento não encontrado");
+            }
+
+            boolean replaceableDocument =
+                    (target.category() == DocumentCategory.MEDICAL
+                            && target.type() == DocumentType.MEDICAL_REPORT)
+                    || (target.category() == DocumentCategory.PERSONAL
+                            && List.of(DocumentType.RG, DocumentType.CPF,
+                                    DocumentType.BIRTH_CERTIFICATE, DocumentType.PROOF_OF_ADDRESS)
+                                    .contains(target.type()));
+            if (!replaceableDocument) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tipo de documento não permitido para substituição");
             }
 
             DocumentDTO uploadedDocument = this.documentService.putDocument(
@@ -116,6 +131,7 @@ public class PatientDocumentsControllerImpl implements PatientDocumentsControlle
                             .year(target.year())
                             .contentType(file.getContentType())
                             .stream(file.getInputStream())
+                            .size(file.getSize())
                             .build()
             );
 

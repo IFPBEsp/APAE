@@ -2,6 +2,7 @@ package br.org.apae.api.controllers.appointment;
 
 import br.org.apae.api.appointment.application.interfaces.AppointmentApplicationService;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentAlreadyCancelledException;
+import br.org.apae.api.appointment.domain.exceptions.AppointmentInactiveException;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentNotFoundException;
 import br.org.apae.api.auth.application.internal.UserService;
 import br.org.apae.api.auth.infrastructure.security.JwtProvider;
@@ -319,7 +320,9 @@ class AppointmentControllerTest {
             mockMvc.perform(get(URI_WITH_ID, id).with(csrf())).andExpect(status().isNotFound());
 
             when(service.findGeneratedAppointmentById(id)).thenThrow(new AppointmentNotFoundException());
-            mockMvc.perform(get(URI + "/today/{id}", id).with(csrf())).andExpect(status().isNotFound());
+            mockMvc.perform(get(URI + "/today/{id}", id).with(csrf()))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.message").value("Agendamento não encontrado."));
 
             when(service.listByPatient(eq(id), any(), any(), any(Pageable.class))).thenThrow(new AppointmentNotFoundException());
             mockMvc.perform(get(URI + "/patient/{patientId}", id)
@@ -340,6 +343,22 @@ class AppointmentControllerTest {
             UUID id = UUID.randomUUID();
             var payload = new UpdateAppointmentDTO(UUID.randomUUID(), UUID.randomUUID(), 14, LocalDate.now().plusDays(1), LocalTime.of(10, 30, 0), LocalDate.now().plusDays(30));
             var response = new AppointmentResponseDTO(id, mock(HealthProfessionalResponseDTO.class), mock(AnnualRegistryResponseDTO.class), payload.frequencyDays(), payload.initialDate(), payload.endDate(), payload.hour(), true, LocalDateTime.now().withNano(0), null, null);
+
+            when(service.update(id, payload)).thenReturn(response);
+
+            mockMvc.perform(patch(URI_WITH_ID, id).contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(payload)).with(csrf()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(response.id().toString()));
+        }
+
+        @Test
+        @WithMockUser(username = "admin", roles = {"ADMIN"})
+        @DisplayName("Deve aceitar atualização quando initialDate original enviada estiver no passado (200)")
+        void shouldAcceptUpdateWhenOriginalInitialDateIsInThePast() throws Exception {
+            UUID id = UUID.randomUUID();
+            var payload = new UpdateAppointmentDTO(UUID.randomUUID(), UUID.randomUUID(), 7, LocalDate.now().minusMonths(2), LocalTime.of(11, 0, 0), null);
+            var response = new AppointmentResponseDTO(id, mock(HealthProfessionalResponseDTO.class), mock(AnnualRegistryResponseDTO.class), payload.frequencyDays(), LocalDate.now(), null, payload.hour(), true, LocalDateTime.now().withNano(0), null, null);
 
             when(service.update(id, payload)).thenReturn(response);
 
@@ -406,7 +425,66 @@ class AppointmentControllerTest {
 
             mockMvc.perform(patch(GENERATED_URI_WITH_ID + "/reschedule", id).contentType(MediaType.APPLICATION_JSON)
                     .content(objectMapper.writeValueAsString(payload)).with(csrf()))
-                    .andExpect(status().isNotFound());
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.message").value("Agendamento não encontrado."));
+        }
+
+        @Test
+        @WithMockUser(username = "admin", roles = {"ADMIN"})
+        @DisplayName("Deve retornar NotFound (404) ao tentar marcar atendimento inexistente como realizado")
+        void shouldReturnNotFoundWhenMarkingNonExistentAppointmentAsPerformed() throws Exception {
+            UUID id = UUID.randomUUID();
+
+            when(service.markAsPerformed(id)).thenThrow(new AppointmentNotFoundException());
+
+            mockMvc.perform(patch(GENERATED_URI_WITH_ID + "/performed", id).with(csrf()))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.message").value("Agendamento não encontrado."));
+        }
+
+        @Test
+        @WithMockUser(username = "admin", roles = {"ADMIN"})
+        @DisplayName("Deve retornar NotFound (404) ao tentar cancelar atendimento inexistente")
+        void shouldReturnNotFoundWhenCancellingNonExistentAppointment() throws Exception {
+            UUID id = UUID.randomUUID();
+            var payload = new CancelGeneratedAppointmentDTO("Motivo qualquer");
+
+            when(service.cancel(eq(id), anyString())).thenThrow(new AppointmentNotFoundException());
+
+            mockMvc.perform(patch(GENERATED_URI_WITH_ID + "/cancel", id).contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(payload)).with(csrf()))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.message").value("Agendamento não encontrado."));
+        }
+
+        @Test
+        @WithMockUser(username = "admin", roles = {"ADMIN"})
+        @DisplayName("Deve retornar NotFound (404) ao tentar editar regra de agendamento inexistente")
+        void shouldReturnNotFoundWhenUpdatingNonExistentAppointmentRule() throws Exception {
+            UUID id = UUID.randomUUID();
+            var payload = new UpdateAppointmentDTO(UUID.randomUUID(), UUID.randomUUID(), 14, LocalDate.now().plusDays(1), LocalTime.of(10, 30, 0), LocalDate.now().plusDays(30));
+
+            when(service.update(eq(id), any(UpdateAppointmentDTO.class))).thenThrow(new AppointmentNotFoundException());
+
+            mockMvc.perform(patch(URI_WITH_ID, id).contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(payload)).with(csrf()))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.message").value("Agendamento não encontrado."));
+        }
+
+        @Test
+        @WithMockUser(username = "admin", roles = {"ADMIN"})
+        @DisplayName("Deve retornar Conflict (409) ao tentar editar regra de agendamento inativa")
+        void shouldReturnConflictWhenUpdatingInactiveAppointmentRule() throws Exception {
+            UUID id = UUID.randomUUID();
+            var payload = new UpdateAppointmentDTO(UUID.randomUUID(), UUID.randomUUID(), 14, LocalDate.now().plusDays(1), LocalTime.of(10, 30, 0), LocalDate.now().plusDays(30));
+
+            when(service.update(eq(id), any(UpdateAppointmentDTO.class))).thenThrow(new AppointmentInactiveException());
+
+            mockMvc.perform(patch(URI_WITH_ID, id).contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(payload)).with(csrf()))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.message").value("Apenas agendamentos ativos podem ser editados."));
         }
 
         @Test

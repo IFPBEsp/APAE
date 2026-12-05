@@ -1,10 +1,11 @@
 ---
 name: "Nova Issue"
 about: "Use este template para criar uma nova issue"
-title: "[ISSUE] "
+title: "[TIPO] "
 labels: []
 assignees: []
 ---
+<!-- Troque [TIPO] no título por FEATURE, FIX, REFACTOR, TEST, DOCS ou CHORE. Veja a seção "Criação de Issues" do README. -->
 
 # Qual é o problema?
 

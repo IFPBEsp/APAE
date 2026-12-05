@@ -4,11 +4,11 @@ import {
   shifts,
   AvailabilityType,
   AvailabilityDTO,
-} from "@/domains/professional/profissional.types";
+} from "@/domains/professional/professional.types";
 import {
   generateAvailabilityMatrix,
   buildAvailabilityMatrixFromDTOs,
-} from "./disponibilidade.utils";
+} from "./availability.utils";
 
 const expectedKeys = daysOfWeek.flatMap((d) =>
   shifts.map((s) => `${d.id}|${s.id}`),
