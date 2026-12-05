@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateAge } from "./date";
+import { calculateAge, parseCivilDate } from "./date";
 
 describe("calculateAge (#1162)", () => {
   describe("véspera e dia do aniversário", () => {
@@ -49,5 +49,28 @@ describe("calculateAge (#1162)", () => {
       expect(calculateAge("")).toBeNull();
       expect(calculateAge("data-invalida")).toBeNull();
     });
+  });
+});
+
+describe("calculateDate&Time (#1111)", () => {
+  describe("parseCivilDate", () => {
+    it("converte string yyyy-MM-dd para objeto Date", () => {
+      const resultado = parseCivilDate("2024-05-10");
+
+      expect(resultado).toBeInstanceOf(Date);
+      expect(resultado?.getFullYear()).toBe(2024);
+      expect(resultado?.getMonth()).toBe(4);
+      expect(resultado?.getDay()).toBe(10);
+    })
+
+    it("")
+  });
+
+  describe("formatCivilDateDisplayValue", () => {
+
+  });
+
+  describe("serializeCivilDate", () => {
+
   });
 });
