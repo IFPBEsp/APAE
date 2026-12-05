@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { calculateAge, parseCivilDate } from "./date";
+import {
+  calculateAge,
+  formatCivilDateDisplayValue,
+  parseCivilDate,
+  serializeCivilDate,
+} from "./date";
 
 describe("calculateAge (#1162)", () => {
   describe("véspera e dia do aniversário", () => {
@@ -52,25 +57,118 @@ describe("calculateAge (#1162)", () => {
   });
 });
 
-describe("calculateDate&Time (#1111)", () => {
+describe("Datas de cadastro (#1111)", () => {
+  const ymd = (d: Date | null) =>
+    d && [d.getFullYear(), d.getMonth() + 1, d.getDate()];
+
   describe("parseCivilDate", () => {
-    it("converte string yyyy-MM-dd para objeto Date", () => {
-      const resultado = parseCivilDate("2024-05-10");
+    it("converte yyyy-MM-dd", () => {
+      const r = parseCivilDate("2024-05-10");
+      expect(r).toBeInstanceOf(Date);
+      expect(ymd(r)).toEqual([2024, 5, 10]);
+    });
 
-      expect(resultado).toBeInstanceOf(Date);
-      expect(resultado?.getFullYear()).toBe(2024);
-      expect(resultado?.getMonth()).toBe(4);
-      expect(resultado?.getDay()).toBe(10);
-    })
+    it("converte dd/MM/yyyy", () => {
+      expect(ymd(parseCivilDate("10/05/2024"))).toEqual([2024, 5, 10]);
+    });
 
-    it("")
+    it("converte objeto Date descartando o horário", () => {
+      const r = parseCivilDate(new Date(2024, 4, 10, 23, 59, 59));
+      expect(ymd(r)).toEqual([2024, 5, 10]);
+      expect(r?.getHours()).toBe(0);
+    });
+
+    it("converte texto ISO com horário usando apenas a data civil", () => {
+      expect(ymd(parseCivilDate("2024-05-10T23:30:00.000Z"))).toEqual([2024, 5, 10]);
+      expect(ymd(parseCivilDate("2024-05-10T00:00:00"))).toEqual([2024, 5, 10]);
+    });
+
+    it("retorna null para vazio, null, undefined, formato desconhecido e Date inválido", () => {
+      expect(parseCivilDate("")).toBeNull();
+      expect(parseCivilDate(null)).toBeNull();
+      expect(parseCivilDate(undefined)).toBeNull();
+      expect(parseCivilDate("10-05-2024")).toBeNull();
+      expect(parseCivilDate("texto")).toBeNull();
+      expect(parseCivilDate(new Date("invalid"))).toBeNull();
+    });
+
+    it("aceita 29/02 em ano bissexto", () => {
+      expect(ymd(parseCivilDate("2024-02-29"))).toEqual([2024, 2, 29]);
+      expect(ymd(parseCivilDate("29/02/2024"))).toEqual([2024, 2, 29]);
+    });
+
+    it("trata viradas de mês e ano", () => {
+      expect(ymd(parseCivilDate("2024-01-31"))).toEqual([2024, 1, 31]);
+      expect(ymd(parseCivilDate("2024-12-31"))).toEqual([2024, 12, 31]);
+      expect(ymd(parseCivilDate("01/01/2025"))).toEqual([2025, 1, 1]);
+    });
   });
 
   describe("formatCivilDateDisplayValue", () => {
+    it("formata como dd/MM/yyyy a partir de todos os formatos", () => {
+      expect(formatCivilDateDisplayValue("2024-05-10")).toBe("10/05/2024");
+      expect(formatCivilDateDisplayValue("10/05/2024")).toBe("10/05/2024");
+      expect(formatCivilDateDisplayValue(new Date(2024, 4, 10))).toBe("10/05/2024");
+      expect(formatCivilDateDisplayValue("2024-05-10T15:45:00")).toBe("10/05/2024");
+    });
 
+    it("retorna string vazia para valores inválidos", () => {
+      expect(formatCivilDateDisplayValue("")).toBe("");
+      expect(formatCivilDateDisplayValue(null)).toBe("");
+      expect(formatCivilDateDisplayValue(undefined)).toBe("");
+      expect(formatCivilDateDisplayValue("abc")).toBe("");
+      expect(formatCivilDateDisplayValue(new Date("invalid"))).toBe("");
+    });
+
+    it("preserva 29/02 bissexto e viradas de mês/ano", () => {
+      expect(formatCivilDateDisplayValue("2024-02-29")).toBe("29/02/2024");
+      expect(formatCivilDateDisplayValue("2023-12-31")).toBe("31/12/2023");
+      expect(formatCivilDateDisplayValue("2024-01-01")).toBe("01/01/2024");
+    });
   });
 
   describe("serializeCivilDate", () => {
+    it("serializa como yyyy-MM-dd a partir de todos os formatos", () => {
+      expect(serializeCivilDate("2024-05-10")).toBe("2024-05-10");
+      expect(serializeCivilDate("10/05/2024")).toBe("2024-05-10");
+      expect(serializeCivilDate(new Date(2024, 4, 10))).toBe("2024-05-10");
+      expect(serializeCivilDate("2024-05-10T15:45:00")).toBe("2024-05-10");
+    });
 
+    it("retorna null para valores inválidos", () => {
+      expect(serializeCivilDate("")).toBeNull();
+      expect(serializeCivilDate(null)).toBeNull();
+      expect(serializeCivilDate(undefined)).toBeNull();
+      expect(serializeCivilDate("abc")).toBeNull();
+      expect(serializeCivilDate(new Date("invalid"))).toBeNull();
+    });
+
+    it("preserva 29/02 bissexto e viradas de mês/ano", () => {
+      expect(serializeCivilDate("29/02/2024")).toBe("2024-02-29");
+      expect(serializeCivilDate("31/12/2023")).toBe("2023-12-31");
+      expect(serializeCivilDate(new Date(2025, 0, 1))).toBe("2025-01-01");
+    });
+
+    it("retorna a mesma data independentemente do fuso horário", () => {
+      const originalTZ = process.env.TZ;
+      try {
+        for (const tz of [
+          "UTC",
+          "America/Sao_Paulo",
+          "Pacific/Kiritimati",
+          "Pacific/Pago_Pago",
+          "Asia/Tokyo",
+        ]) {
+          process.env.TZ = tz;
+          expect(serializeCivilDate("2024-05-10")).toBe("2024-05-10");
+          expect(serializeCivilDate("10/05/2024")).toBe("2024-05-10");
+          expect(serializeCivilDate("2024-05-10T23:30:00")).toBe("2024-05-10");
+          expect(serializeCivilDate(new Date(2024, 1, 29, 23, 59))).toBe("2024-02-29");
+        }
+      } finally {
+        if (originalTZ === undefined) delete process.env.TZ;
+        else process.env.TZ = originalTZ;
+      }
+    });
   });
 });
