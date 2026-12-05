@@ -12,6 +12,14 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./vitest.setup.ts'],
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/tests/e2e/**',
+    ],
+    coverage: {
+      reporter: ['text', 'html', 'clover', 'lcov'],
+    },
   },
   resolve: {
     alias: {
