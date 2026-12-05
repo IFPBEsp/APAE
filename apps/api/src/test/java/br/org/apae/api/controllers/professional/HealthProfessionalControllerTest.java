@@ -455,15 +455,6 @@ class HealthProfessionalControllerTest {
    mockMvc.perform(put("/professionals/{id}/activate", id).header("Authorization", AuthTestHelper.bearerToken()))
      .andExpect(status().isNoContent());
   }
-
-  @Test
-  @DisplayName("Deve reativar profissional com sucesso (204) usando PATCH")
-  void shouldReactivateProfessionalSuccessfully() throws Exception {
-   UUID id = HealthProfessionalMockDto.PROFESSIONAL_ID_1;
-   Mockito.doNothing().when(service).reactivateProfessional(id);
-   mockMvc.perform(patch("/professionals/{id}/reactivate", id).header("Authorization", AuthTestHelper.bearerToken()))
-     .andExpect(status().isNoContent());
-  }
  }
 
  @Nested

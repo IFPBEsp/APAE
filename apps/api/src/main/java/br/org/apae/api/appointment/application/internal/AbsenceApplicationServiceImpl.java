@@ -1,6 +1,7 @@
 package br.org.apae.api.appointment.application.internal;
 
 import br.org.apae.api.appointment.application.interfaces.AbsenceApplicationService;
+import br.org.apae.api.appointment.domain.exceptions.AbsenceNotFoundException;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentNotFoundException;
 import br.org.apae.api.appointment.domain.model.Absence;
 import br.org.apae.api.appointment.domain.model.GeneratedAppointment;
@@ -10,7 +11,6 @@ import br.org.apae.api.appointment.mapper.AbsenceMapper;
 import br.org.apae.api.common.dto.appointment.request.absence.CreateAbsenceDTO;
 import br.org.apae.api.common.dto.appointment.response.absence.AbsenceResponseDTO;
 import br.org.apae.api.common.dto.appointment.response.absence.JustifyAbsenceDTO;
-import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import java.util.UUID;
 import org.springframework.context.annotation.Primary;
@@ -71,7 +71,7 @@ public class AbsenceApplicationServiceImpl implements AbsenceApplicationService 
 
     @Override
     public AbsenceResponseDTO justify(UUID absenceId, JustifyAbsenceDTO dto) {
-        Absence absence = absenceRepo.findById(absenceId).orElseThrow(() -> new EntityNotFoundException("Falta não encontrada"));
+        Absence absence = absenceRepo.findById(absenceId).orElseThrow(AbsenceNotFoundException::new);
 
         absence.setIsJustified(true);
         absence.setJustification(dto.justification());

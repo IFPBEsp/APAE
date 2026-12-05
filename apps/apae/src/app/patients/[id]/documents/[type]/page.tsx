@@ -115,8 +115,11 @@ export default function DocumentTypePage() {
   const brandColor = "text-[#0d4f97]";
   const pageTitle = documentCategory[category] || "Documentos";
   const isReplaceableDocument = (file: FileItem) =>
-    file.category === "MEDICAL" &&
-    ["MEDICAL_REPORT"].includes(file.type);
+    (file.category === "MEDICAL" && file.type === "MEDICAL_REPORT") ||
+    (file.category === "PERSONAL" &&
+      ["RG", "CPF", "BIRTH_CERTIFICATE", "PROOF_OF_ADDRESS"].includes(
+        file.type,
+      ));
 
   const openReplaceModal = (file: FileItem) => {
     setReplaceTarget(file);
