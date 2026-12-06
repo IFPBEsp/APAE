@@ -109,13 +109,12 @@ A edição não altera a regra existente: ela encerra a regra antiga e cria uma 
 2. A regra precisa existir e estar ativa. Caso contrário, a API lança `AppointmentInactiveException`.
 3. Campos não informados mantêm o valor da regra atual (data inicial, frequência e horário). O profissional e o registro anual não podem ser alterados.
 4. Se a data mudou, a nova data não pode estar no passado. Se a data ou o horário mudou e a data é hoje, o horário não pode ter passado.
-5. A disponibilidade do profissional e a duplicidade são validadas como no cadastro. Na duplicidade, os atendimentos da própria regra editada são ignorados.
-6. A regra antiga recebe `active = false` e `endDate` igual ao dia anterior à nova data inicial.
-7. Os atendimentos gerados da regra antiga com data calculada (`scheduledDateTime`) a partir da nova data inicial são apagados (`deleteFutureByAppointmentId`). Essa exclusão não poupa atendimentos com falta, ao contrário da inativação do paciente.
-8. A nova regra é criada com o mesmo profissional e o mesmo registro anual, e as duas são ligadas: a antiga aponta para a nova em `replacedBy`, e a nova aponta para a antiga em `updatedFrom`.
-9. Os atendimentos da nova regra são gerados por um ano a partir da nova data inicial.
- 
-**Problema conhecido:** se só o horário ou a frequência mudar, a nova data inicial continua sendo a data inicial antiga. Com isso, o passo 7 apaga todos os atendimentos da regra desde o início, inclusive os já passados, e o passo 9 os recria. Esse problema é tratado na issue "[FIX] Editar o horário de um agendamento antigo apaga o histórico de atendimentos".
+5. **Data de início da nova regra:** se a data inicial resultante for anterior a hoje (por exemplo, quando só o horário ou a frequência mudam num agendamento antigo), a nova regra começa no próximo atendimento da série a partir de hoje, mantendo o dia da semana e o intervalo (`findNextOccurrenceOnOrAfter`). Caso contrário, começa na data inicial informada.
+6. A disponibilidade do profissional é validada para a data de início da nova regra. A duplicidade é validada como no cadastro, ignorando os atendimentos da própria regra editada.
+7. A regra antiga recebe `active = false` e `endDate` igual ao dia anterior à data de início da nova regra. O `endDate` nunca fica antes da data inicial da regra antiga.
+8. Os atendimentos gerados da regra antiga com data efetiva a partir da data de início da nova regra são apagados (`deleteFutureByAppointmentId`). Os atendimentos realizados, cancelados ou com falta são mantidos.
+9. A nova regra é criada com o mesmo profissional e o mesmo registro anual, e as duas são ligadas: a antiga aponta para a nova em `replacedBy`, e a nova aponta para a antiga em `updatedFrom`.
+10. Os atendimentos da nova regra são gerados por um ano a partir da data de início.
  
 ### Exemplo de edição
  
