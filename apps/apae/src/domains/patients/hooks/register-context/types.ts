@@ -1,3 +1,5 @@
+import type { ExistingPersonalDocuments } from "@/domains/patients/shared/personal-documents";
+
 export interface PersonalData {
   name: string;
   cpf: string;
@@ -86,6 +88,7 @@ export interface MembersRegisterState {
   additionals: AdditionalsData;
   guardian: GuardianData;
   profile: ProfileData;
+  existingPersonalDocuments?: ExistingPersonalDocuments;
   step: MembersRegisterStep;
 }
 
