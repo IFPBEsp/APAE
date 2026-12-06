@@ -21,28 +21,26 @@ export interface ServiceTypeItem {
   value?: string;
 }
 
+export interface VaccineItem {
+  id?: string | number;
+  name?: string;
+  label?: string;
+  value?: string;
+}
+
 export interface AnnualRegistry {
   id?: string;
   bpc: boolean | string;
   familyIncome: number | string | null;
   diseases: string | null;
+  allergies?: string | null;
   continuousMedication: string | null;
   medications?: string;
   medicamentos?: string;
   medication?: string;
   disorders?: DisorderItem[];
   serviceAreas?: ServiceTypeItem[];
-}
-
-export interface FullPatientData {
-  vaccineNames?: { name: string }[] | string[];
-  allergies?: string;
-  address?: Record<string, string | null | undefined>;
-  guardian?: Record<string, string | Record<string, string> | null | undefined>;
-  parents?: Array<Record<string, string | boolean | null | undefined>>;
-  nationality?: string;
-  birthplace?: string;
-  [key: string]: unknown;
+  vaccines?: VaccineItem[];
 }
 
 export const MEDICAL_DOC_TYPES = [
