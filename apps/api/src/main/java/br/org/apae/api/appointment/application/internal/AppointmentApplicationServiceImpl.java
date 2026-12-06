@@ -26,6 +26,7 @@ import br.org.apae.api.appointment.application.interfaces.AppointmentApplication
 import br.org.apae.api.appointment.domain.exceptions.AnnualRegistrationNotFound;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentAlreadyCancelledException;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentConflictException;
+import br.org.apae.api.appointment.domain.exceptions.AppointmentInactiveException;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentNotFoundException;
 import br.org.apae.api.appointment.domain.exceptions.ProfessionalUnavailableException;
 import br.org.apae.api.appointment.domain.model.Absence;
@@ -65,7 +66,6 @@ import jakarta.transaction.Transactional;
 @Transactional
 public class AppointmentApplicationServiceImpl implements AppointmentApplicationService {
 
-    public static final String APPOINTMENT_NOT_FOUND = "Appointment not found";
     private static final String PATIENT_NOT_FOUND = "Paciente não encontrado para o agendamento ";
     private static final String RESPONSIBLE_NOT_FOUND = "Responsável não encontrado para o paciente ";
     private final AppointmentRepository appointmentRepo;
@@ -375,6 +375,27 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
         return result;
     }
 
+    private LocalDate findNextOccurrenceOnOrAfter(LocalDate ruleStart, int frequencyDays, LocalDate referenceDate) {
+        if (!ruleStart.isBefore(referenceDate)) {
+            return ruleStart;
+        }
+        if (frequencyDays <= 0) {
+            return referenceDate;
+        }
+        if (frequencyDays == 30) {
+            int step = 0;
+            LocalDate date = ruleStart;
+            while (date.isBefore(referenceDate)) {
+                step++;
+                date = ruleStart.plusMonths(step);
+            }
+            return date;
+        }
+        long daysBetween = ChronoUnit.DAYS.between(ruleStart, referenceDate);
+        long steps = (daysBetween + frequencyDays - 1) / frequencyDays;
+        return ruleStart.plusDays(steps * frequencyDays);
+    }
+
     public AppointmentResponseDTO update(UUID appointmentId, UpdateAppointmentDTO dto) {
         if (dto.frequencyDays() != null) {
             List<Integer> validFrequencies = List.of(7, 14, 30);
@@ -385,10 +406,10 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
         }
 
         Appointment current = appointmentRepo.findById(appointmentId)
-                .orElseThrow(() -> new IllegalArgumentException("Rule not found"));
+                .orElseThrow(AppointmentNotFoundException::new);
 
         if (!current.isActive()) {
-            throw new IllegalStateException("Apenas agendamentos ativos podem ser editados");
+            throw new AppointmentInactiveException();
         }
 
         LocalDate startDate = dto.initialDate() != null ? dto.initialDate() : current.getInitialDate();
@@ -406,30 +427,39 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
                     "A nova data do agendamento não pode ser no passado.");
         }
 
-        if (startDate.isEqual(today) && appointmentHour.isBefore(now) && (dateChanged || timeChanged)) {
+        LocalDate cutoffDate = startDate.isBefore(today)
+                ? findNextOccurrenceOnOrAfter(current.getInitialDate(), current.getFrequencyDays(), today)
+                : startDate;
+
+        if (cutoffDate.isEqual(today) && appointmentHour.isBefore(now) && (dateChanged || timeChanged)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "O novo horário selecionado já passou.");
         }
 
-        validateProfessionalAvailability(current.getProfessional(), startDate, appointmentHour);
+        validateProfessionalAvailability(current.getProfessional(), cutoffDate, appointmentHour);
 
-        LocalDate end = startDate.plusYears(1);
-        List<LocalDateTime> projectedDates = calculateRecurrence(startDate, frequencyDays, appointmentHour, startDate, end);
+        LocalDate end = cutoffDate.plusYears(1);
+        List<LocalDateTime> projectedDates = calculateRecurrence(cutoffDate, frequencyDays, appointmentHour, cutoffDate, end);
         validateNoDuplicateAppointments(current.getAnnualRegistration().getPatientId(),
                 current.getProfessional().getId(), projectedDates, current.getId());
 
+        LocalDate previousEndDate = cutoffDate.minusDays(1);
+        if (previousEndDate.isBefore(current.getInitialDate())) {
+            previousEndDate = current.getInitialDate();
+        }
+
         current.setActive(false);
-        current.setEndDate(startDate.minusDays(1));
+        current.setEndDate(previousEndDate);
         appointmentRepo.save(current);
 
-        generatedRepo.deleteFutureByAppointmentId(current.getId(), startDate.atStartOfDay());
+        generatedRepo.deleteFutureByAppointmentId(current.getId(), cutoffDate.atStartOfDay());
 
         Appointment newRule = new Appointment(
                 current.getProfessional(),
                 current.getAnnualRegistration(),
                 frequencyDays,
                 appointmentHour,
-                startDate,
+                cutoffDate,
                 null);
         newRule = appointmentRepo.save(newRule);
 
@@ -438,7 +468,7 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
         appointmentRepo.save(current);
         appointmentRepo.save(newRule);
 
-        generateAppointments(newRule.getId(), startDate, end);
+        generateAppointments(newRule.getId(), cutoffDate, end);
 
         Patient patient = patientRepo.findByIdIncludingDeleted(newRule.getAnnualRegistration().getPatientId()).orElseThrow();
         Guardian guardian = guardianRepo.findByPatientId(patient.getId()).orElseThrow();
@@ -456,21 +486,21 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
 
     public GeneratedAppointmentResponseDTO reschedule(UUID generatedId, LocalDateTime newDateTime) {
         GeneratedAppointment appt = generatedRepo.findById(generatedId)
-                .orElseThrow(() -> new IllegalArgumentException(APPOINTMENT_NOT_FOUND));
+                .orElseThrow(AppointmentNotFoundException::new);
         appt.setOverriddenDateTime(newDateTime);
         return mapper.toGeneratedResponse(generatedRepo.save(appt));
     }
 
     public GeneratedAppointmentResponseDTO markAsPerformed(UUID generatedId) {
         GeneratedAppointment appt = generatedRepo.findById(generatedId)
-                .orElseThrow(() -> new IllegalArgumentException(APPOINTMENT_NOT_FOUND));
+                .orElseThrow(AppointmentNotFoundException::new);
         appt.setPerformed(true);
         return mapper.toGeneratedResponse(generatedRepo.save(appt));
     }
 
     public GeneratedAppointmentResponseDTO cancel(UUID generatedId, String reason) {
         GeneratedAppointment appt = generatedRepo.findById(generatedId)
-                .orElseThrow(() -> new IllegalArgumentException(APPOINTMENT_NOT_FOUND));
+                .orElseThrow(AppointmentNotFoundException::new);
         if (Boolean.TRUE.equals(appt.getCancelled())) throw new AppointmentAlreadyCancelledException();
         appt.setCancelled(true);
         appt.setCancellationReason(reason);
@@ -488,7 +518,7 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
     @Override
     public TodayAppointmentsResponseDTO findGeneratedAppointmentById(UUID id) {
         GeneratedAppointment appointment = generatedRepo.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Generated appointment not found with id: " + id));
+                .orElseThrow(AppointmentNotFoundException::new);
 
         Patient patient = patientRepo.findByIdIncludingDeleted(appointment.getPatientId())
                 .orElseThrow(() -> new EntityNotFoundException(

@@ -2,9 +2,9 @@
 
 
 import { useParams, useRouter } from "next/navigation";
-import { useGetByIdProfessional } from "@/domains/professional/hooks/use-get-by-id-profissional";
+import { useGetByIdProfessional } from "@/domains/professional/hooks/use-get-by-id-professional";
 import { useProfessionalDocuments } from "@/domains/professional/hooks/use-professional-documents";
-import { buildAvailabilityMatrixFromDTOs } from "@/domains/professional/shared/disponibilidade.utils";
+import { buildAvailabilityMatrixFromDTOs } from "@/domains/professional/shared/availability.utils";
 import { AvailabilityGrid } from "@/domains/professional/components/AvailabilityGrid";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
