@@ -18,8 +18,10 @@ import br.org.apae.api.common.dto.patient.request.annualregistry.UpdateAnnualReg
 import br.org.apae.api.common.dto.patient.request.annualregistry.ReplaceAnnualRegistryDTO;
 import br.org.apae.api.common.dto.patient.response.annualregistry.AnnualRegistryResponseDTO;
 import br.org.apae.api.common.dto.patient.response.disorder.DisorderResponseDTO;
+import br.org.apae.api.common.dto.patient.response.vaccine.VaccineResponseDTO;
 import br.org.apae.api.patient.application.interfaces.AnnualRegistryApplicationService;
 import br.org.apae.api.patient.application.interfaces.DisorderApplicationService;
+import br.org.apae.api.patient.application.interfaces.VaccineApplicationService;
 import br.org.apae.api.patient.application.mappers.AnnualRegistryMapper;
 import br.org.apae.api.patient.domain.exceptions.AnnualRegistryConflictException;
 import br.org.apae.api.patient.domain.exceptions.DisorderMismatchException;
@@ -34,15 +36,18 @@ public class AnnualRegistryApplicationServiceImpl implements AnnualRegistryAppli
     private final DisorderApplicationService disorderService;
     private final PatientDomainService patientDomainService;
     private final ServiceAreaApplicationService serviceAreaService;
+    private final VaccineApplicationService vaccineService;
 
     public AnnualRegistryApplicationServiceImpl(AnnualRegistryRepository annualRegistryRepository,
                                                 AnnualRegistryMapper annualRegistryMapper, DisorderApplicationService disorderService,
-                                                PatientDomainService patientDomainService, ServiceAreaApplicationService serviceAreaService) {
+                                                PatientDomainService patientDomainService, ServiceAreaApplicationService serviceAreaService,
+                                                VaccineApplicationService vaccineService) {
         this.annualRegistryRepository = annualRegistryRepository;
         this.annualRegistryMapper = annualRegistryMapper;
         this.disorderService = disorderService;
         this.patientDomainService = patientDomainService;
         this.serviceAreaService = serviceAreaService;
+        this.vaccineService = vaccineService;
     }
 
     @Override
@@ -70,7 +75,9 @@ public class AnnualRegistryApplicationServiceImpl implements AnnualRegistryAppli
             throw new ServiceAreaNotFoundException();
         }
 
-        AnnualRegistry registry = annualRegistryMapper.toEntity(createAnnualRegistryDTO, disorderDtos, serviceAreaResponseDTOS, patientId);
+        Set<VaccineResponseDTO> vaccineDtos = vaccineService.findVaccines(createAnnualRegistryDTO.vaccines());
+
+        AnnualRegistry registry = annualRegistryMapper.toEntity(createAnnualRegistryDTO, disorderDtos, serviceAreaResponseDTOS, vaccineDtos, patientId);
         AnnualRegistry registrySaved = annualRegistryRepository.save(registry);
 
         return annualRegistryMapper.toResponseDTO(registrySaved);
@@ -152,7 +159,9 @@ public class AnnualRegistryApplicationServiceImpl implements AnnualRegistryAppli
             throw new ServiceAreaNotFoundException();
         }
 
-        AnnualRegistry replacedRegistry = annualRegistryMapper.replaceEntityFromDto(registry, replaceDto, disorderDtos, serviceAreaResponseDTOS);
+        Set<VaccineResponseDTO> vaccineDtos = vaccineService.findVaccines(replaceDto.vaccines());
+
+        AnnualRegistry replacedRegistry = annualRegistryMapper.replaceEntityFromDto(registry, replaceDto, disorderDtos, serviceAreaResponseDTOS, vaccineDtos);
 
         AnnualRegistry registrySaved = annualRegistryRepository.save(replacedRegistry);
         return annualRegistryMapper.toResponseDTO(registrySaved);
