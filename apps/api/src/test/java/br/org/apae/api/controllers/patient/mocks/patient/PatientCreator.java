@@ -123,8 +123,6 @@ public class PatientCreator {
                 UUID.randomUUID(), "Pai", "123456", "529.982.247-25",
                 "Autônomo", "PAI", true);
 
-        VaccineResponseDTO vaccine = new VaccineResponseDTO(UUID.randomUUID(), "BCG", false);
-
         return new PatientResponseDTO(
                 id,
                 "João da Silva",
@@ -142,14 +140,12 @@ public class PatientCreator {
                 "123456789",
                 "12345",
                 LocalDate.now(),
-                "Nenhuma",
                 true,
                 true,
                 false,
                 address,
                 guardian,
                 List.of(parent),
-                Set.of(vaccine),
                 "http://url-foto.com"
         );
     }
@@ -178,7 +174,6 @@ public class PatientCreator {
                 "123456789",
                 "12345",
                 LocalDate.now(),
-                "Nenhuma",
                 true,
                 true,
                 false,
@@ -230,13 +225,11 @@ public class PatientCreator {
             "529.982.247-25",
             "123456789",
             "12345",
-            "Nenhuma",
             true,
             true,
             createAddress(),
             createUpdateGuardian(),
-            createUpdateParents(),
-            Set.of(createVaccine())
+            createUpdateParents()
     );
 }
 
@@ -256,13 +249,11 @@ public static UpdatePatientDTO createUpdatePayloadWithoutNis() {
             "529.982.247-25",
             "123456789",
             null,
-            "Nenhuma",
             true,
             true,
             createAddress(),
             createUpdateGuardian(),
-            createUpdateParents(),
-            Set.of(createVaccine())
+            createUpdateParents()
     );
 }
 /*
@@ -310,13 +301,11 @@ public static UpdatePatientDTO createUpdatePayloadWithoutNis() {
                 "000",
                 "123",
                 "123",
-                "Nenhuma",
                 true,
                 true,
                 PatientCreator.createAddress(),
                 PatientCreator.createUpdateGuardian(),
-                PatientCreator.createUpdateParents(),
-                Set.of(createVaccine())
+                PatientCreator.createUpdateParents()
         );
     }
 
