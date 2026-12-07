@@ -12,12 +12,10 @@ import br.org.apae.api.common.dto.patient.response.parent.ParentResponseDTO;
 import br.org.apae.api.common.dto.patient.response.patient.PatientResponseDTO;
 import br.org.apae.api.common.dto.patient.response.patient.PatientSummaryResponseDTO;
 import br.org.apae.api.common.dto.patient.response.patient.PatientWithAbsencesResponseDTO;
-import br.org.apae.api.common.dto.patient.response.vaccine.VaccineResponseDTO;
 import br.org.apae.api.patient.application.interfaces.AnnualRegistryApplicationService;
 import br.org.apae.api.patient.application.interfaces.GuardianApplicationService;
 import br.org.apae.api.patient.application.interfaces.ParentApplicationService;
 import br.org.apae.api.patient.application.interfaces.PatientApplicationService;
-import br.org.apae.api.patient.application.interfaces.VaccineApplicationService;
 import br.org.apae.api.patient.application.mappers.PatientMapper;
 import br.org.apae.api.patient.domain.exceptions.InvalidDataException;
 import br.org.apae.api.patient.domain.exceptions.PatientConflictException;
@@ -36,7 +34,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -47,7 +44,6 @@ public class PatientApplicationServiceImpl implements PatientApplicationService 
     private final PatientDomainService patientDomainService;
 
     private final GuardianApplicationService guardianService;
-    private final VaccineApplicationService vaccineService;
     private final ParentApplicationService parentService;
     private final AnnualRegistryApplicationService annualRegistryService;
     private final PatientDocumentsService documentService;
@@ -57,7 +53,7 @@ public class PatientApplicationServiceImpl implements PatientApplicationService 
 
     public PatientApplicationServiceImpl(PatientRepository patientRepository, PatientMapper patientMapper,
             PatientDomainService patientDomainService,
-            GuardianApplicationService guardianService, VaccineApplicationService vaccineService,
+            GuardianApplicationService guardianService,
             ParentApplicationService parentService,
             AnnualRegistryApplicationService annualRegistryService,
             PatientDocumentsService documentService,
@@ -68,7 +64,6 @@ public class PatientApplicationServiceImpl implements PatientApplicationService 
         this.patientMapper = patientMapper;
         this.patientDomainService = patientDomainService;
         this.guardianService = guardianService;
-        this.vaccineService = vaccineService;
         this.parentService = parentService;
         this.annualRegistryService = annualRegistryService;
         this.documentService = documentService;
@@ -86,9 +81,7 @@ public class PatientApplicationServiceImpl implements PatientApplicationService 
             throw new PatientConflictException();
         }
 
-        Set<VaccineResponseDTO> vaccinesDto = vaccineService.findVaccines(createPatientDTO.vaccineNames());
-
-        Patient patient = patientMapper.toEntity(createPatientDTO, vaccinesDto);
+        Patient patient = patientMapper.toEntity(createPatientDTO);
 
         patientRepository.save(patient);
 
@@ -141,9 +134,7 @@ public class PatientApplicationServiceImpl implements PatientApplicationService 
     public PatientResponseDTO updatePatient(UUID id, UpdatePatientDTO updatePatientDTO) {
         Patient patient = patientDomainService.getByIdOrThrow(id);
 
-        Set<VaccineResponseDTO> vaccineDtos = vaccineService.findVaccines(updatePatientDTO.vaccineNames());
-
-        Patient updatedPatient = patientMapper.updateEntityFromDto(patient, updatePatientDTO, vaccineDtos);
+        Patient updatedPatient = patientMapper.updateEntityFromDto(patient, updatePatientDTO);
 
         boolean stoppedBeingPatient = patient.isPatient() && !updatedPatient.isPatient();
         if (stoppedBeingPatient && appointmentService.hasActiveAppointments(id)) {

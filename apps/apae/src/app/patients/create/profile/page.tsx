@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { handleBackendValidationErrors } from "@/lib/utils/form-errors";
 import {getConflictError, getStepForBackendField, hasRequiredRegistrationFiles, isSuccessStatus} from "@/domains/patients/shared/patient.utils";
+import { syncPatientPersonalDocuments } from "@/domains/patients/shared/personal-documents";
 import { bffFetchJson } from "@/lib/bff-client";
 import z from "zod";
 import { FormButton, MembersRegisterForm } from "@/domains/patients/components/form";
@@ -29,8 +30,8 @@ import { toast } from "react-toastify";
 
 export default function MembersRegisterProfilePage() {
   const {
-    state: { profile, additionals },
-    setters: { setProfileData, setStep },
+    state: { profile, additionals, personal, address, existingPersonalDocuments },
+    setters: { setProfileData, setPersonalData, setAddressData, setStep },
     register,
   } = useMembersRegisterContext();
 
@@ -136,6 +137,32 @@ export default function MembersRegisterProfilePage() {
       if (isEditing && selectedPhoto) {
         const ok = await uploadPhoto(id);
         if (!ok) {
+          setSubmitted(false);
+          return;
+        }
+      }
+
+      if (isEditing) {
+        const docsResult = await syncPatientPersonalDocuments({
+          patientId: id,
+          personal,
+          address,
+          existingDocuments: existingPersonalDocuments,
+          onUploaded: (type) => {
+            if (type === "CPF") {
+              setPersonalData({ cpfFile: undefined });
+            } else if (type === "RG") {
+              setPersonalData({ rg: { ...personal.rg, file: undefined } });
+            } else if (type === "BIRTH_CERTIFICATE") {
+              setPersonalData({ birth: { ...personal.birth, file: undefined } });
+            } else if (type === "PROOF_OF_ADDRESS") {
+              setAddressData({ proofOfAddress: undefined });
+            }
+          },
+        });
+
+        if (!docsResult.ok) {
+          toast.error(docsResult.errorMessage);
           setSubmitted(false);
           return;
         }

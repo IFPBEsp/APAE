@@ -41,7 +41,7 @@ import z from "zod";
 
 export default function MembersRegisterAddressPage() {
   const {
-    state: { address, guardian },
+    state: { address, guardian, existingPersonalDocuments },
     setters: { setAddressData, setStep },
   } = useMembersRegisterContext();
 
@@ -155,7 +155,7 @@ export default function MembersRegisterAddressPage() {
       <MembersRegisterForm
         title={isEditing ? "Editar Endereço" : "Endereço"}
         onSubmit={(event) => {
-          if (!isEditing && form.getFieldState("proofOfAddress").error?.type === "manual") {
+          if (form.getFieldState("proofOfAddress").error?.type === "manual") {
             event.preventDefault();
             return;
           }
@@ -351,18 +351,19 @@ export default function MembersRegisterAddressPage() {
             )}
           />
 
-          {!isEditing && (
-            <OptionalDocumentField
-              control={form.control}
-              name="proofOfAddress"
-              label="Comprovante de Residência (opcional)"
-              onRemove={() => {
-                if (!address.proofOfAddress) return;
-                skipAddressReset.current = true;
-                setAddressData({ proofOfAddress: undefined });
-              }}
-            />
-          )}
+          <OptionalDocumentField
+            control={form.control}
+            name="proofOfAddress"
+            label="Comprovante de Residência (opcional)"
+            existingDocument={
+              isEditing ? existingPersonalDocuments?.PROOF_OF_ADDRESS : undefined
+            }
+            onRemove={() => {
+              if (!address.proofOfAddress) return;
+              skipAddressReset.current = true;
+              setAddressData({ proofOfAddress: undefined });
+            }}
+          />
         </DoubleColumn>
       </MembersRegisterForm>
     </Form>
