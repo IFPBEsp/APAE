@@ -140,6 +140,7 @@ ao desenvolvimento. O comando pode ser repetido sem duplicá-los.
 - [Diagrama ER do banco](docs/docs-database/ER-squema.svg)
 - [Matriz de acesso](docs/matriz-de-acesso.md)
 - [Qualidade com SonarQube](docs/docs-quality/SONARQUBE.md)
+- [Testes E2E com Playwright](docs/docs-quality/TESTES_E2E.md)
 - [Testes do upload de profissional](docs/docs-tests/TESTS_UPLOAD_PROFISSIONAL.md)
 - [Relatório da Tríade 2026.2](docs/relatorio-triade-2026.2/relatorio-triade-2026.2.md)
 
