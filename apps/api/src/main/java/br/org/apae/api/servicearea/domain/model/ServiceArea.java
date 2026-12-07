@@ -49,4 +49,5 @@ public class ServiceArea {
         MessageDigest md = MessageDigest.getInstance("MD5");
         return md.digest(value.getBytes());
     }
+    
 }
