@@ -3,10 +3,10 @@ name: SonarQube Analysis
 on:
   push:
     branches:
-      - dev
+      - 172-caller-sonar
   pull_request:
     branches:
-      - dev
+      - 172-caller-sonar
 
 permissions:
   contents: read
@@ -16,7 +16,7 @@ jobs:
     name: Backend Analysis (Maven)
     uses: IFPBEsp/APAE-INFRA/.github/workflows/reusable-sonarqube-maven.yml@172-feat-configurar-o-sonarcloud-para-analise-estatica-de-codigo-nos-repositorios
     with:
-      project-key: "apae-geral-backend"
+      project-key: "ifpbesp_APAE-back-test"
       organization: "ifpbesp"
       working-directory: "apps/api"
       java-version: "21"
@@ -29,7 +29,7 @@ jobs:
     name: Frontend Analysis (Node)
     uses: IFPBEsp/APAE-INFRA/.github/workflows/reusable-sonarqube-node.yml@172-feat-configurar-o-sonarcloud-para-analise-estatica-de-codigo-nos-repositorios
     with:
-      project-key: "apae-geral-frontend"
+      project-key: "ifpbesp_APAE-front-test"
       organization: "ifpbesp"
       working-directory: "apps/apae"
       node-version: "22"
