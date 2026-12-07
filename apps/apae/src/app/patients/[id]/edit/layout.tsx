@@ -18,6 +18,7 @@ import { bffFetchJson } from "@/lib/bff-client";
 import { normalizeStateToUF } from "@/lib/states";
 import { formatBirthCertificate } from "@/lib/formats";
 import { mapParentProfessionToForm } from "@/domains/patients/shared/patient.utils";
+import { fetchPatientPersonalDocuments } from "@/domains/patients/shared/personal-documents";
 
 interface ParentData {
   name?: string;
@@ -78,10 +79,19 @@ function EditPatientDataLoader({ children }: { children: React.ReactNode }) {
 
     async function load() {
       try {
-        const data = await bffFetchJson<EditPatientData>(
-          `/apae-geral/api/patients/${id}`,
-          { cache: "no-store" },
-        );
+        const [data, existingPersonalDocuments] = await Promise.all([
+          bffFetchJson<EditPatientData>(
+            `/apae-geral/api/patients/${id}`,
+            { cache: "no-store" },
+          ),
+          fetchPatientPersonalDocuments(String(id)).catch((error) => {
+            console.error(
+              "Erro ao buscar documentos pessoais do paciente:",
+              error,
+            );
+            return {};
+          }),
+        ]);
 
         const mappedData: MembersRegisterState = {
           personal: {
@@ -168,6 +178,7 @@ function EditPatientDataLoader({ children }: { children: React.ReactNode }) {
             isStudent: data.isStudent ?? false,
             photo: undefined,
           },
+          existingPersonalDocuments,
           step: pathname.split("/").pop() as MembersRegisterStep,
         };
 
