@@ -11,7 +11,6 @@ import br.org.apae.api.common.dto.patient.response.parent.ParentResponseDTO;
 import br.org.apae.api.patient.domain.exceptions.InvalidDataException;
 import br.org.apae.api.common.dto.patient.response.patient.PatientResponseDTO;
 import br.org.apae.api.common.dto.patient.response.patient.PatientSummaryResponseDTO;
-import br.org.apae.api.common.dto.patient.response.vaccine.VaccineResponseDTO;
 import br.org.apae.api.patient.domain.model.Patient;
 import br.org.apae.api.patient.domain.model.Vaccine;
 import br.org.apae.api.patient.domain.model.patient.BirthRecord;
@@ -38,15 +37,11 @@ class PatientMapperTest {
     @Mock
     private AddressMapper addressMapper;
 
-    @Mock
-    private VaccineMapper vaccineMapper;
-
     @InjectMocks
     private PatientMapper patientMapper;
 
     private Address dummyAddress;
     private Set<Vaccine> dummyVaccines;
-    private Set<VaccineResponseDTO> vaccineDtos;
     private UUID patientId;
 
     @BeforeEach
@@ -54,7 +49,6 @@ class PatientMapperTest {
         patientId = UUID.randomUUID();
         dummyAddress = new Address("Cidade", "12345-678", "SP", "Bairro", "Rua A", "123", "Comple");
         dummyVaccines = Set.of(new Vaccine(UUID.randomUUID(), "BCG"));
-        vaccineDtos = Set.of(new VaccineResponseDTO(UUID.randomUUID(), "BCG", true));
     }
 
     @Test
@@ -63,23 +57,23 @@ class PatientMapperTest {
         CreatePatientDTO dto = new CreatePatientDTO(
                 "Paciente Teste", "Brasileira", LocalDate.of(2010, 1, 1), "999999999",
                 "123456", "Cartório X", "12", "34", "11.111.111-1", LocalDate.of(2010, 1, 5), "SSP",
-                "111.111.111-11", "12345", "67890", LocalDate.of(2020, 1, 1), "Nenhuma", true,
-                addressDto, null, null, Set.of(), null
+                "111.111.111-11", "12345", "67890", LocalDate.of(2020, 1, 1), true,
+                true,
+                addressDto, null, null, null
         );
 
         when(addressMapper.toEntity(addressDto)).thenReturn(dummyAddress);
-        when(vaccineMapper.toEntitySetFromResponse(vaccineDtos)).thenReturn(dummyVaccines);
 
-        Patient entity = patientMapper.toEntity(dto, vaccineDtos);
+        Patient entity = patientMapper.toEntity(dto);
 
         assertNotNull(entity);
         assertEquals(dummyAddress, entity.getAddress());
-        assertEquals(dummyVaccines, entity.getVaccines());
+        assertTrue(entity.getVaccines().isEmpty());
+        assertNull(entity.getAllergies());
         assertEquals(dto.fullName(), entity.getFullName());
         assertEquals(dto.nationality(), entity.getBirthplace());
         assertEquals(dto.birthDate(), entity.getBirthDate());
         assertEquals(dto.contact(), entity.getContact());
-        assertEquals(dto.allergies(), entity.getAllergies());
         assertEquals(dto.isStudent(), entity.isStudent());
         assertEquals(dto.birthCertificateNumber(), entity.getBirthCertificateNumber());
         assertEquals(dto.registryOffice(), entity.getRegistryOffice());
@@ -99,24 +93,24 @@ class PatientMapperTest {
         CreatePatientDTO dto = new CreatePatientDTO(
                 null, null, null, null,
                 null, null, null, null, null, null, null,
-                null, null, null, null, null, false,
-                null, null, null, null, null
+                null, null, null, null, false,
+                true,
+                null, null, null, null
         );
 
         when(addressMapper.toEntity(null)).thenReturn(null);
-        when(vaccineMapper.toEntitySetFromResponse(null)).thenReturn(Set.of());
 
-        assertThrows(InvalidDataException.class, () -> patientMapper.toEntity(dto, null));
+        assertThrows(InvalidDataException.class, () -> patientMapper.toEntity(dto));
     }
 
     @Test
-    void updateEntityFromDto_ShouldMapAllFields() {
+    void updateEntityFromDto_ShouldMapAllFieldsAndPreserveLegacyAllergiesAndVaccines() {
         Patient existingPatient = new Patient(
                 patientId,
-                new PersonalInfo("Old Name", "BR", LocalDate.now(), "000", "None", false),
+                new PersonalInfo("Old Name", "BR", LocalDate.now(), "000", "Lactose", false),
                 new BirthRecord("000", "0", "0", "0", LocalDate.of(2000, 1, 1)),
                 new Identification("0", "0", "0", "0", LocalDate.now(), "SSP"),
-                dummyAddress, Set.of()
+                dummyAddress, dummyVaccines
         );
 
         CreateAddressDTO addressDto = new CreateAddressDTO("Cidade 2", "87654-321", "RJ", "Bairro 2", "Rua B", "321", "C");
@@ -124,20 +118,22 @@ class PatientMapperTest {
 
         UpdatePatientDTO dto = new UpdatePatientDTO(
                 "New Name", "BR", LocalDate.now(), "111", "111", "1", "1", "1",
-                "1", LocalDate.now(), "SSP", "1", "1", "1", "None", true,
-                addressDto, guardianDto, List.of(), Set.of()
+                "1", LocalDate.now(), "SSP", "1", "1", "1", true,
+                true,
+                addressDto, guardianDto, List.of()
         );
 
         when(addressMapper.toEntity(addressDto)).thenReturn(dummyAddress);
-        when(vaccineMapper.toEntitySetFromResponse(vaccineDtos)).thenReturn(dummyVaccines);
 
-        Patient updated = patientMapper.updateEntityFromDto(existingPatient, dto, vaccineDtos);
+        Patient updated = patientMapper.updateEntityFromDto(existingPatient, dto);
 
         assertNotNull(updated);
         assertEquals(existingPatient.getId(), updated.getId());
         assertEquals(existingPatient.getRegistrationDate(), updated.getRegistrationDate());
         assertEquals(dto.fullName(), updated.getFullName());
         assertEquals(dto.birthCertificateNumber(), updated.getBirthCertificateNumber());
+        assertEquals("Lactose", updated.getAllergies());
+        assertEquals(dummyVaccines, updated.getVaccines());
     }
 
     @Test
@@ -146,14 +142,14 @@ class PatientMapperTest {
         CreatePatientDTO dto = new CreatePatientDTO(
                 "Paciente Sem NIS", "Brasileira", LocalDate.of(2010, 1, 1), "999999999",
                 "123456", "Cartório X", "12", "34", "11.111.111-1", LocalDate.of(2010, 1, 5), "SSP",
-                "111.111.111-11", "12345", "", LocalDate.of(2020, 1, 1), "Nenhuma", true,
-                addressDto, null, null, Set.of(), null
+                "111.111.111-11", "12345", "", LocalDate.of(2020, 1, 1), true,
+                true,
+                addressDto, null, null, null
         );
 
         when(addressMapper.toEntity(addressDto)).thenReturn(dummyAddress);
-        when(vaccineMapper.toEntitySetFromResponse(vaccineDtos)).thenReturn(dummyVaccines);
 
-        Patient entity = patientMapper.toEntity(dto, vaccineDtos);
+        Patient entity = patientMapper.toEntity(dto);
 
         assertNotNull(entity);
         assertNull(entity.getNis());
@@ -174,14 +170,14 @@ class PatientMapperTest {
 
         UpdatePatientDTO dto = new UpdatePatientDTO(
                 "New Name", "BR", LocalDate.now(), "111", "111", "1", "1", "1",
-                "1", LocalDate.now(), "SSP", "1", "1", "", "None", true,
-                addressDto, guardianDto, List.of(), Set.of()
+                "1", LocalDate.now(), "SSP", "1", "1", "", true,
+                true,
+                addressDto, guardianDto, List.of()
         );
 
         when(addressMapper.toEntity(addressDto)).thenReturn(dummyAddress);
-        when(vaccineMapper.toEntitySetFromResponse(vaccineDtos)).thenReturn(dummyVaccines);
 
-        Patient updated = patientMapper.updateEntityFromDto(existingPatient, dto, vaccineDtos);
+        Patient updated = patientMapper.updateEntityFromDto(existingPatient, dto);
 
         assertNotNull(updated);
         assertNull(updated.getNis());
@@ -193,14 +189,14 @@ class PatientMapperTest {
         CreatePatientDTO dto = new CreatePatientDTO(
                 "Paciente 32 Dígitos", "Brasileira", LocalDate.of(2010, 1, 1), "999999999",
                 "12345678901234567890123456789012", null, null, null, "11.111.111-1", LocalDate.of(2010, 1, 5), "SSP",
-                "111.111.111-11", "12345", "67890", LocalDate.of(2020, 1, 1), "Nenhuma", true,
-                addressDto, null, null, Set.of(), null
+                "111.111.111-11", "12345", "67890", LocalDate.of(2020, 1, 1), true,
+                true,
+                addressDto, null, null, null
         );
 
         when(addressMapper.toEntity(addressDto)).thenReturn(dummyAddress);
-        when(vaccineMapper.toEntitySetFromResponse(vaccineDtos)).thenReturn(dummyVaccines);
 
-        Patient entity = patientMapper.toEntity(dto, vaccineDtos);
+        Patient entity = patientMapper.toEntity(dto);
 
         assertNotNull(entity);
         assertNull(entity.getRegistryOffice());
@@ -214,14 +210,14 @@ class PatientMapperTest {
         CreatePatientDTO dto = new CreatePatientDTO(
                 "Paciente Certidão Curta", "Brasileira", LocalDate.of(2010, 1, 1), "999999999",
                 "123456", null, null, null, "11.111.111-1", LocalDate.of(2010, 1, 5), "SSP",
-                "111.111.111-11", "12345", "67890", LocalDate.of(2020, 1, 1), "Nenhuma", true,
-                addressDto, null, null, Set.of(), null
+                "111.111.111-11", "12345", "67890", LocalDate.of(2020, 1, 1), true,
+                true,
+                addressDto, null, null, null
         );
 
         when(addressMapper.toEntity(addressDto)).thenReturn(dummyAddress);
-        when(vaccineMapper.toEntitySetFromResponse(vaccineDtos)).thenReturn(dummyVaccines);
 
-        assertThrows(InvalidDataException.class, () -> patientMapper.toEntity(dto, vaccineDtos));
+        assertThrows(InvalidDataException.class, () -> patientMapper.toEntity(dto));
     }
 
     @Test
@@ -239,14 +235,14 @@ class PatientMapperTest {
 
         UpdatePatientDTO dto = new UpdatePatientDTO(
                 "New Name", "BR", LocalDate.now(), "111", "123456 78 90 1234 5 67890 123 4567890 12", null, null, null,
-                "1", LocalDate.now(), "SSP", "1", "1", "12345678901", "None", true,
-                addressDto, guardianDto, List.of(), Set.of()
+                "1", LocalDate.now(), "SSP", "1", "1", "12345678901", true,
+                true,
+                addressDto, guardianDto, List.of()
         );
 
         when(addressMapper.toEntity(addressDto)).thenReturn(dummyAddress);
-        when(vaccineMapper.toEntitySetFromResponse(vaccineDtos)).thenReturn(dummyVaccines);
 
-        Patient updated = patientMapper.updateEntityFromDto(existingPatient, dto, vaccineDtos);
+        Patient updated = patientMapper.updateEntityFromDto(existingPatient, dto);
 
         assertNotNull(updated);
         assertNull(updated.getRegistryOffice());
@@ -297,6 +293,71 @@ class PatientMapperTest {
         assertNotNull(dto.address());
         assertEquals(guardianDto, dto.guardian());
         assertEquals(parentsDto, dto.parents());
-        assertEquals(1, dto.vaccineNames().size());
+    }
+
+    private static CreatePatientDTO createDtoWithRoles(CreateAddressDTO addressDto, boolean isStudent, Boolean isPatient) {
+        return new CreatePatientDTO(
+                "Pessoa Teste", "Esperança", LocalDate.of(2010, 1, 1), "999999999",
+                "123456", "Cartório X", "12", "34", "1234567", LocalDate.of(2010, 1, 5), "SSP/PB",
+                "111.111.111-11", "12345", "67890", LocalDate.of(2020, 1, 1), isStudent,
+                isPatient,
+                addressDto, null, null, null
+        );
+    }
+
+    @Test
+    void toEntity_ShouldMapStudentOnly() {
+        CreateAddressDTO addressDto = new CreateAddressDTO("Cidade", "12345-678", "PB", "Bairro", "Rua A", "123", "C");
+        when(addressMapper.toEntity(addressDto)).thenReturn(dummyAddress);
+
+        Patient entity = patientMapper.toEntity(createDtoWithRoles(addressDto, true, false));
+
+        assertTrue(entity.isStudent());
+        assertFalse(entity.isPatient());
+    }
+
+    @Test
+    void toEntity_ShouldDefaultToPatient_WhenIsPatientIsMissing() {
+        CreateAddressDTO addressDto = new CreateAddressDTO("Cidade", "12345-678", "PB", "Bairro", "Rua A", "123", "C");
+        when(addressMapper.toEntity(addressDto)).thenReturn(dummyAddress);
+
+        Patient entity = patientMapper.toEntity(createDtoWithRoles(addressDto, false, null));
+
+        assertTrue(entity.isPatient());
+        assertFalse(entity.isStudent());
+    }
+
+    @Test
+    void toEntity_ShouldThrow_WhenNeitherPatientNorStudent() {
+        CreateAddressDTO addressDto = new CreateAddressDTO("Cidade", "12345-678", "PB", "Bairro", "Rua A", "123", "C");
+        when(addressMapper.toEntity(addressDto)).thenReturn(dummyAddress);
+
+        CreatePatientDTO dto = createDtoWithRoles(addressDto, false, false);
+
+        assertThrows(InvalidDataException.class, () -> patientMapper.toEntity(dto));
+    }
+
+    @Test
+    void updateEntityFromDto_ShouldKeepCurrentIsPatient_WhenFieldIsMissing() {
+        Patient studentOnly = new Patient(
+                patientId,
+                new PersonalInfo("Aluno", "BR", LocalDate.of(2010, 1, 1), null, null, true, false),
+                new BirthRecord("000", "0", "0", "0", LocalDate.of(2020, 1, 1)),
+                new Identification("0", "0", "0", "0", LocalDate.now(), "SSP"),
+                dummyAddress, Set.of()
+        );
+        CreateAddressDTO addressDto = new CreateAddressDTO("Cidade", "12345-678", "PB", "Bairro", "Rua A", "123", "C");
+        UpdatePatientDTO dto = new UpdatePatientDTO(
+                "Aluno", "BR", LocalDate.of(2010, 1, 1), "111", "111", "1", "1", "1",
+                "1", LocalDate.now(), "SSP", "1", "1", "1", true,
+                null,
+                addressDto, null, List.of()
+        );
+        when(addressMapper.toEntity(addressDto)).thenReturn(dummyAddress);
+
+        Patient updated = patientMapper.updateEntityFromDto(studentOnly, dto);
+
+        assertFalse(updated.isPatient());
+        assertTrue(updated.isStudent());
     }
 }

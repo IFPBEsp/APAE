@@ -48,6 +48,7 @@ class PatientDocumentsService {
                             .type(type)
                             .contentType(file.getContentType())
                             .stream(file.getInputStream())
+                            .size(file.getSize())
                             .build());
 
         } catch (Exception error) {
@@ -71,12 +72,6 @@ class PatientDocumentsService {
         if (documents.reports() != null) {
             for (MultipartFile report : documents.reports()) {
                 this.storePatientDocument(patient, DocumentCategory.MEDICAL, DocumentType.MEDICAL_REPORT, report);
-            }
-        }
-
-        if (documents.referrals() != null) {
-            for (MultipartFile referral : documents.referrals()) {
-                this.storePatientDocument(patient, DocumentCategory.MEDICAL, DocumentType.REFERRAL, referral);
             }
         }
     }

@@ -15,7 +15,7 @@ export type PatientGuardianAddress = PatientAddress;
 
 export interface PatientGuardian {
   name: string;
-  contact: string;
+  contact: string | null;
   kinship: string;
   address?: PatientGuardianAddress;
 }
@@ -23,8 +23,8 @@ export interface PatientGuardian {
 export interface PatientParentPayload {
   name: string;
   rg: string | null;
-  cpf: string;
-  profession: string;
+  cpf: string | null;
+  profession: string | null;
   isAlive: boolean;
   kinship: string;
 }
@@ -35,19 +35,21 @@ export interface PatientParent extends PatientParentPayload {
 
 export interface PatientAnnualRegistry {
   bpc: boolean;
-  diseases: string;
-  continuousMedication: string;
+  diseases: string | null;
+  allergies: string | null;
+  continuousMedication: string | null;
   serviceArea: { area: string }[];
-  familyIncome: number;
+  familyIncome: number | null;
   year: number;
   disorders: { name: string }[];
+  vaccines: { name: string }[];
 }
 
 export interface PatientPayload {
   fullName: string;
   nationality: string;
   birthDate: string | null;
-  contact: string;
+  contact: string | null;
   birthCertificateNumber: string;
   registryOffice: string | null;
   fls: string | null;
@@ -59,18 +61,17 @@ export interface PatientPayload {
   cns: string;
   nis: string;
   registrationDate: Date | string | null;
-  allergies: string;
-  continuousMedication: string;
+  continuousMedication: string | null;
   isStudent: boolean;
+  isPatient: boolean;
   address: PatientAddress;
   guardian: {
     name: string;
-    contact: string;
+    contact: string | null;
     kinship: string;
     address: PatientGuardianAddress;
   };
   parents: PatientParentPayload[];
-  vaccineNames: { name: string }[];
   annualRegistry: PatientAnnualRegistry;
 }
 
@@ -98,6 +99,7 @@ export interface Patient {
   contact: string;
   photoUrl?: string;
   isStudent: boolean;
+  isPatient: boolean;
   isDeleted: boolean;
   address?: PatientAddressSummary;
 }
@@ -120,19 +122,19 @@ export interface PatientResponse {
   cns: string;
   nis: string;
   registrationDate: string;
-  allergies: string;
   isStudent: boolean;
+  isPatient: boolean;
   photoUrl?: string;
   isDeleted: boolean;
   address?: PatientAddress;
   guardian?: PatientGuardian;
   parents?: PatientParent[];
-  vaccineNames?: { name: string }[];
 }
 
 export interface PatientCardData {
   isDeleted?: boolean;
   isStudent?: boolean;
+  isPatient?: boolean;
   id: string;
   photoUrl: string | null;
   fullName: string | null;

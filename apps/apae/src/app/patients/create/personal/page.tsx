@@ -25,22 +25,30 @@ import {
 import { Personal } from "@/domains/patients/schemas/member-schemas";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { handleBackendValidationErrors } from "@/lib/utils/form-errors";
 import { formatCivilDateDisplayValue } from "@/lib/date";
 import { InputMask } from "@react-input/mask";
 
-import { DoubleColumn, FormButton, MembersRegisterForm } from "@/domains/patients/components/form";
+import {
+  DoubleColumn,
+  FormButton,
+  MembersRegisterForm,
+  OptionalDocumentField,
+} from "@/domains/patients/components/form";
 import z from "zod";
+
+const documentFields = ["cpfFile", "rg.file", "birth.file"] as const;
 
 export default function MembersRegisterPersonalPage() {
   const {
-    state: { personal },
+    state: { personal, existingPersonalDocuments },
     setters: { setPersonalData, setStep },
   } = useMembersRegisterContext();
 
   const [isLoading, setIsLoading] = useState(false);
+  const skipPersonalReset = useRef(false);
 
   const pathname = usePathname();
   const router = useRouter();
@@ -62,6 +70,10 @@ export default function MembersRegisterPersonalPage() {
     certificateDigits >= 1 && certificateDigits <= 31;
 
   useEffect(() => {
+    if (skipPersonalReset.current) {
+      skipPersonalReset.current = false;
+      return;
+    }
     if (personal.name !== "") {
       form.reset(personal);
     }
@@ -72,14 +84,20 @@ export default function MembersRegisterPersonalPage() {
     try {
       setPersonalData({
         ...values,
-      rg: {
-        ...values.rg,
-        issuing: {
-          ...values.rg.issuing,
-          date: values.rg.issuing.date ?? null,
+        cpfFile: values.cpfFile ?? undefined,
+        rg: {
+          ...values.rg,
+          file: values.rg.file ?? undefined,
+          issuing: {
+            ...values.rg.issuing,
+            date: values.rg.issuing.date ?? null,
+          },
         },
-      },
-    });
+        birth: {
+          ...values.birth,
+          file: values.birth.file ?? undefined,
+        },
+      });
       setStep(MembersRegisterStep.KINSHIPS);
     } catch (error: unknown) {
       const err = error as { response?: { data?: Record<string, string[]> } };
@@ -95,7 +113,17 @@ export default function MembersRegisterPersonalPage() {
     <Form {...form}>
       <MembersRegisterForm
         title={isEditing ? "Editar Dados Pessoais" : "Dados Pessoais"}
-        onSubmit={form.handleSubmit(onSubmit)}
+        onSubmit={(event) => {
+          if (
+            documentFields.some(
+              (name) => form.getFieldState(name).error?.type === "manual",
+            )
+          ) {
+            event.preventDefault();
+            return;
+          }
+          void form.handleSubmit(onSubmit)(event);
+        }}
         buttons={
           <div className="flex gap-4">
             <FormButton
@@ -153,6 +181,18 @@ export default function MembersRegisterPersonalPage() {
             )}
           />
 
+          <OptionalDocumentField
+            control={form.control}
+            name="cpfFile"
+            label="Cópia do CPF (opcional)"
+            existingDocument={isEditing ? existingPersonalDocuments?.CPF : undefined}
+            onRemove={() => {
+              if (!personal.cpfFile) return;
+              skipPersonalReset.current = true;
+              setPersonalData({ cpfFile: undefined });
+            }}
+          />
+
           <FormField
             control={form.control}
             name="cns"
@@ -205,7 +245,7 @@ export default function MembersRegisterPersonalPage() {
                 <FormLabel>RG</FormLabel>
                 <FormControl>
                   <Input
-                    placeholder="12.345.678-9"
+                    placeholder="1234567"
                     maxLength={15}
                     value={field.value}
                     onChange={(e) => {
@@ -227,7 +267,7 @@ export default function MembersRegisterPersonalPage() {
                 <FormLabel>Órgão Emissor</FormLabel>
                 <FormControl>
                   <Input
-                    placeholder="SSP/SP"
+                    placeholder="SSP/PB"
                     maxLength={13}
                     value={field.value}
                     onChange={(e) => {
@@ -268,6 +308,18 @@ export default function MembersRegisterPersonalPage() {
             )}
           />
 
+          <OptionalDocumentField
+            control={form.control}
+            name="rg.file"
+            label="Cópia do RG (opcional)"
+            existingDocument={isEditing ? existingPersonalDocuments?.RG : undefined}
+            onRemove={() => {
+              if (!personal.rg.file) return;
+              skipPersonalReset.current = true;
+              setPersonalData({ rg: { ...personal.rg, file: undefined } });
+            }}
+          />
+
           <FormField
             control={form.control}
             name="birth.certificate"
@@ -287,6 +339,20 @@ export default function MembersRegisterPersonalPage() {
                 <FormMessage />
               </FormItem>
             )}
+          />
+
+          <OptionalDocumentField
+            control={form.control}
+            name="birth.file"
+            label="Cópia da Certidão de Nascimento (opcional)"
+            existingDocument={
+              isEditing ? existingPersonalDocuments?.BIRTH_CERTIFICATE : undefined
+            }
+            onRemove={() => {
+              if (!personal.birth.file) return;
+              skipPersonalReset.current = true;
+              setPersonalData({ birth: { ...personal.birth, file: undefined } });
+            }}
           />
 
           {showOldCertificateFields && (
@@ -386,7 +452,7 @@ export default function MembersRegisterPersonalPage() {
                 <FormLabel>Naturalidade *</FormLabel>
                 <FormControl>
                   <Input
-                    placeholder="Brasil"
+                    placeholder="Esperança"
                     {...field}
                     onChange={(e) => field.onChange(capitalizeFirst(e.target.value))}
                   />
@@ -401,7 +467,7 @@ export default function MembersRegisterPersonalPage() {
             name="phone"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Telefone *</FormLabel>
+                <FormLabel>Telefone</FormLabel>
                 <FormControl>
                   <Input
                     placeholder="(00) 00000-0000"

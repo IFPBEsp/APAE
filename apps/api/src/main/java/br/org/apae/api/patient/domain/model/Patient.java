@@ -43,7 +43,7 @@ public class Patient {
     @Column(name = "data_de_nascimento", nullable = false)
     private LocalDate birthDate;
 
-    @Column(name = "contato", nullable = false)
+    @Column(name = "contato", nullable = true)
     private String contact;
 
     @Column(name = "numero_registro_de_nascimento", nullable = false)
@@ -79,11 +79,14 @@ public class Patient {
     @Column(name = "data_de_cadastro", nullable = false)
     private LocalDate registrationDate;
 
-    @Column(name = "alergias", nullable = false)
+    @Column(name = "alergias")
     private String allergies;
 
     @Column(name = "is_aluno", nullable = false)
     private boolean isStudent;
+
+    @Column(name = "is_paciente", nullable = false)
+    private boolean isPatient = true;
 
     @Column(name = "is_apagado", nullable = false)
     private boolean isDeleted = false;
@@ -110,6 +113,7 @@ public class Patient {
         this.contact = personalInfo.getContact();
         this.allergies = personalInfo.getAllergies();
         this.isStudent = personalInfo.isStudent();
+        this.isPatient = personalInfo.isPatient();
 
         this.birthCertificateNumber = birthRecord.getBirthCertificateNumber();
         this.registryOffice = birthRecord.getRegistryOffice();
@@ -125,7 +129,7 @@ public class Patient {
         this.issuingAgency = identification.getIssuingAgency();
 
         this.address = address;
-        this.vaccines = vaccines;
+        this.vaccines = vaccines != null ? new HashSet<>(vaccines) : new HashSet<>();
     }
 
     public Patient(UUID id, PersonalInfo personalInfo,
@@ -140,6 +144,7 @@ public class Patient {
         this.contact = personalInfo.getContact();
         this.allergies = personalInfo.getAllergies();
         this.isStudent = personalInfo.isStudent();
+        this.isPatient = personalInfo.isPatient();
 
         this.birthCertificateNumber = birthRecord.getBirthCertificateNumber();
         this.registryOffice = birthRecord.getRegistryOffice();
@@ -155,7 +160,7 @@ public class Patient {
         this.issuingAgency = identification.getIssuingAgency();
 
         this.address = address;
-        this.vaccines = vaccines;
+        this.vaccines = vaccines != null ? new HashSet<>(vaccines) : new HashSet<>();
     }
 
     public UUID getId() {
@@ -228,6 +233,10 @@ public class Patient {
 
     public boolean isStudent() {
         return isStudent;
+    }
+
+    public boolean isPatient() {
+        return isPatient;
     }
 
     public boolean isDeleted() {

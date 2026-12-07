@@ -1,8 +1,8 @@
 import type { Patient } from '@/domains/patients/types/patient';
 export type { Patient } from '@/domains/patients/types/patient';
 
-import type { Professional, Address } from '@/domains/professional/profissional.types';
-export type { Professional, Address } from '@/domains/professional/profissional.types';
+import type { Professional, Address } from '@/domains/professional/professional.types';
+export type { Professional, Address } from '@/domains/professional/professional.types';
 
 import type { Disorder } from '@/domains/disorders/disorders.types';
 export type { Disorder } from '@/domains/disorders/disorders.types';
@@ -12,7 +12,7 @@ export type UUID = string;
 export interface AnnualRegistry {
   id: UUID;
   bpc: string;
-  diseases: string;
+  diseases: string | null;
   familyIncome: number;
   year: string;
   patient: Patient;

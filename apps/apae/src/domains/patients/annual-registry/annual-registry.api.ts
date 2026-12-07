@@ -1,6 +1,6 @@
 "use client";
 
-import type { DocumentDTO, FullPatientData } from "./annual-registry.types";
+import type { AnnualRegistry, DocumentDTO } from "./annual-registry.types";
 import { bffFetch, bffFetchJson } from "@/lib/bff-client";
 
 const BASE_URL = "/apae-geral/api/patients";
@@ -14,11 +14,30 @@ export async function fetchDocumentsApi(patientId: string, year: string): Promis
   }
 }
 
-export async function fetchPatientApi(patientId: string): Promise<FullPatientData | null> {
+export async function fetchLatestAnnualRegistryApi(patientId: string): Promise<AnnualRegistry | null> {
   try {
-    return await bffFetchJson<FullPatientData>(`${BASE_URL}/${patientId}`);
+    const years = await bffFetchJson<number[]>(`${BASE_URL}/${patientId}/annual-registry/years-list`, {
+      cache: "no-store",
+    });
+    if (!Array.isArray(years) || years.length === 0) {
+      return null;
+    }
+
+    const validYears = years
+      .filter((year) => year !== null && year !== undefined && String(year).trim() !== "")
+      .map(Number)
+      .filter((year) => Number.isInteger(year) && year > 0);
+
+    if (validYears.length === 0) {
+      return null;
+    }
+
+    const latestYear = Math.max(...validYears);
+    return await bffFetchJson<AnnualRegistry>(`${BASE_URL}/${patientId}/annual-registry/${latestYear}`, {
+      cache: "no-store",
+    });
   } catch (error) {
-    console.error("[fetchPatientApi] Erro ao buscar paciente:", error);
+    console.error("[fetchLatestAnnualRegistryApi] Erro ao buscar registro anual mais recente:", error);
     return null;
   }
 }
@@ -42,24 +61,4 @@ export async function updateAnnualRegistryApi(patientId: string, registryId: str
     method: "PUT",
     body: JSON.stringify(payload),
   });
-}
-
-export async function updatePatientApi(patientId: string, payload: unknown): Promise<void> {
-  const res = await bffFetch(`${BASE_URL}/${patientId}`, {
-    method: "PUT",
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    const backendError = errorData?.message;
-    const fieldMessage =
-      typeof backendError === "object" && Array.isArray(backendError?.fields)
-        ? backendError.fields[0]?.message
-        : undefined;
-    const errorMessage =
-      fieldMessage ||
-      (typeof backendError === "string" ? backendError : backendError?.message) ||
-      "Erro ao atualizar dados do paciente.";
-    throw new Error(errorMessage);
-  }
 }

@@ -1,7 +1,7 @@
 import { createBaseApi } from "@/lib/axios";
+import { handleBffRouteError } from "@/lib/bff-route-error";
 import { disorderFormSchema } from "@/domains/disorders/disorders.schema";
 import { NextResponse } from "next/server";
-import { AxiosError } from "axios";
 
 interface IParams {
   params: Promise<{ id: string }>;
@@ -14,10 +14,7 @@ export async function GET(request: Request, { params }: IParams) {
     const { data } = await api.get(`/disorders/${id}`);
     return NextResponse.json(data);
   } catch (error) {
-    if (error instanceof AxiosError) {
-      return new NextResponse(JSON.stringify(error.response?.data || { message: error.message }), { status: error.response?.status || 500 });
-    }
-    return new NextResponse(JSON.stringify({ message: "Erro ao buscar dados." }), { status: 500 });
+    return handleBffRouteError(error, "Erro ao buscar dados.");
   }
 }
 
@@ -38,10 +35,7 @@ export async function PUT(request: Request, { params }: IParams) {
     const { data } = await api.put(`/disorders/${id}`, payload);
     return NextResponse.json(data);
   } catch (error) {
-    if (error instanceof AxiosError) {
-      return new NextResponse(JSON.stringify(error.response?.data || { message: error.message }), { status: error.response?.status || 500 });
-    }
-    return new NextResponse(JSON.stringify({ message: "Erro ao atualizar dados." }), { status: 500 });
+    return handleBffRouteError(error, "Erro ao atualizar dados.");
   }
 }
 
@@ -52,9 +46,6 @@ export async function DELETE(request: Request, { params }: IParams) {
     const { data } = await api.delete(`/disorders/${id}`);
     return NextResponse.json(data);
   } catch (error) {
-    if (error instanceof AxiosError) {
-      return new NextResponse(JSON.stringify(error.response?.data || { message: error.message }), { status: error.response?.status || 500 });
-    }
-    return new NextResponse(JSON.stringify({ message: "Erro ao excluir dados." }), { status: 500 });
+    return handleBffRouteError(error, "Erro ao excluir dados.");
   }
 }

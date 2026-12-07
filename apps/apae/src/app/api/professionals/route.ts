@@ -2,11 +2,24 @@ import { NextResponse } from "next/server";
 import { createBaseApi } from "@/lib/axios";
 import { AxiosError } from "axios";
 
+const FORWARDED_PARAMS = ["ativo", "page", "size"] as const;
+
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
-    const active = searchParams.get("ativo");
-    const query = active !== null ? `?ativo=${active}` : "";
+    const params = new URLSearchParams();
+
+    for (const key of FORWARDED_PARAMS) {
+      const value = searchParams.get(key);
+      if (value !== null) params.set(key, value);
+    }
+
+    for (const sort of searchParams.getAll("sort")) {
+      params.append("sort", sort);
+    }
+
+    const queryString = params.toString();
+    const query = queryString ? `?${queryString}` : "";
 
     const api = await createBaseApi();
     const response = await api.get(`/professionals${query}`);
@@ -45,9 +58,8 @@ export async function POST(req: Request) {
       const data = error.response?.data;
       return NextResponse.json(
         {
-          message:
-            data?.message || "Erro ao criar profissional",
-            fields: data?.fields,
+          message: data?.message || "Erro ao criar profissional",
+          fields: data?.fields,
         },
         { status: error.response?.status || 500 }
       );

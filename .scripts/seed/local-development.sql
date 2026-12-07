@@ -150,10 +150,16 @@ VALUES
 ON CONFLICT DO NOTHING;
 
 INSERT INTO apae_geral.cadastros_anuais
-    (id, bpc, doencas, medicamentos_continuos, renda_familiar, ano, paciente_id)
+    (id, bpc, doencas, alergias, medicamentos_continuos, renda_familiar, ano, paciente_id)
 VALUES
-    ('60000000-0000-4000-8000-000000000001', 'Não', 'Nenhuma', NULL, 1800.00, EXTRACT(YEAR FROM CURRENT_DATE)::INTEGER, '40000000-0000-4000-8000-000000000001'),
-    ('60000000-0000-4000-8000-000000000002', 'Sim', 'Nenhuma', 'Medicamento fictício', 2200.00, EXTRACT(YEAR FROM CURRENT_DATE)::INTEGER, '40000000-0000-4000-8000-000000000002')
+    ('60000000-0000-4000-8000-000000000001', 'Não', 'Nenhuma', 'Nenhuma', NULL, 1800.00, EXTRACT(YEAR FROM CURRENT_DATE)::INTEGER, '40000000-0000-4000-8000-000000000001'),
+    ('60000000-0000-4000-8000-000000000002', 'Sim', 'Nenhuma', 'Lactose', 'Medicamento fictício', 2200.00, EXTRACT(YEAR FROM CURRENT_DATE)::INTEGER, '40000000-0000-4000-8000-000000000002')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO apae_geral.cadastro_anual_vacina (cadastro_anual_id, vacina_id)
+VALUES
+    ('60000000-0000-4000-8000-000000000001', '51000000-0000-4000-8000-000000000001'),
+    ('60000000-0000-4000-8000-000000000002', '51000000-0000-4000-8000-000000000002')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO apae_geral.cadastro_anual_transtorno (cadastro_anual_id, transtorno_id)

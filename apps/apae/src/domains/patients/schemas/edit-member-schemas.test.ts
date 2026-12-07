@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { Personal, Profile } from "./member-schemas";
+import { Personal, Profile, ROLE_REQUIRED_MESSAGE } from "./member-schemas";
 import { EditProfile } from "./edit-member-schemas";
 import { photoFileSchema } from "@/lib/photo.schema";
 import { MAX_FILE_SIZE_BYTES } from "@/lib/constants";
@@ -24,52 +24,54 @@ const sharedMessages = (value: unknown) =>
 
 describe("Critério 1: cadastro de paciente valida tipo e tamanho da foto no submit", () => {
   it("aceita foto válida", () => {
-    expect(Profile.safeParse({ role: "patient", photo: validPhoto() }).success).toBe(true);
+    expect(Profile.safeParse({ isPatient: true, isStudent: false, photo: validPhoto() }).success).toBe(true);
   });
 
-  it("rejeita foto ausente", () => {
-    expect(Profile.safeParse({ role: "patient" }).success).toBe(false);
+  it("aceita foto ausente", () => {
+    expect(Profile.safeParse({ isPatient: true, isStudent: false }).success).toBe(true);
+    expect(Profile.safeParse({ isPatient: true, isStudent: false, photo: undefined }).success).toBe(true);
+    expect(Profile.safeParse({ isPatient: true, isStudent: false, photo: null }).success).toBe(true);
   });
 
   it("rejeita tipo inválido", () => {
-    expect(Profile.safeParse({ role: "patient", photo: invalidType() }).success).toBe(false);
+    expect(Profile.safeParse({ isPatient: true, isStudent: false, photo: invalidType() }).success).toBe(false);
   });
 
   it("rejeita foto acima do limite", () => {
-    expect(Profile.safeParse({ role: "patient", photo: tooBig() }).success).toBe(false);
+    expect(Profile.safeParse({ isPatient: true, isStudent: false, photo: tooBig() }).success).toBe(false);
   });
 
   it("rejeita arquivo vazio", () => {
     const empty = makeFile("vazio.png", "image/png", 0);
-    expect(Profile.safeParse({ role: "patient", photo: empty }).success).toBe(false);
+    expect(Profile.safeParse({ isPatient: true, isStudent: false, photo: empty }).success).toBe(false);
   });
 });
 
 describe("Critério 2: edição de paciente valida tipo e tamanho, aceitando a URL atual", () => {
   it("aceita a URL da foto já cadastrada", () => {
     expect(
-      EditProfile.safeParse({ role: "patient", photo: "https://exemplo.com/foto.png" }).success,
+      EditProfile.safeParse({ isPatient: true, isStudent: false, photo: "https://exemplo.com/foto.png" }).success,
     ).toBe(true);
   });
 
   it("aceita edição sem alterar a foto", () => {
-    expect(EditProfile.safeParse({ role: "patient" }).success).toBe(true);
+    expect(EditProfile.safeParse({ isPatient: true, isStudent: false }).success).toBe(true);
   });
 
   it("aceita nova foto válida", () => {
-    expect(EditProfile.safeParse({ role: "patient", photo: validPhoto() }).success).toBe(true);
+    expect(EditProfile.safeParse({ isPatient: true, isStudent: false, photo: validPhoto() }).success).toBe(true);
   });
 
   it("rejeita tipo inválido", () => {
-    expect(EditProfile.safeParse({ role: "patient", photo: invalidType() }).success).toBe(false);
+    expect(EditProfile.safeParse({ isPatient: true, isStudent: false, photo: invalidType() }).success).toBe(false);
   });
 
   it("rejeita foto acima do limite", () => {
-    expect(EditProfile.safeParse({ role: "patient", photo: tooBig() }).success).toBe(false);
+    expect(EditProfile.safeParse({ isPatient: true, isStudent: false, photo: tooBig() }).success).toBe(false);
   });
 
   it("rejeita valor que não é File nem string", () => {
-    expect(EditProfile.safeParse({ role: "patient", photo: 123 }).success).toBe(false);
+    expect(EditProfile.safeParse({ isPatient: true, isStudent: false, photo: 123 }).success).toBe(false);
   });
 });
 
@@ -82,19 +84,20 @@ describe("Critério 4: mensagens de erro consistentes com o schema compartilhado
 
   it.each(cases)("cadastro: %s usa as mesmas mensagens do photoFileSchema", (_, build) => {
     const photo = build();
-    const result = Profile.safeParse({ role: "patient", photo });
+    const result = Profile.safeParse({ isPatient: true, isStudent: false, photo });
     expect(photoMessages(result)).toEqual(sharedMessages(photo));
   });
 
   it.each(cases)("edição: %s usa as mesmas mensagens do photoFileSchema", (_, build) => {
     const photo = build();
-    const result = EditProfile.safeParse({ role: "patient", photo });
+    const result = EditProfile.safeParse({ isPatient: true, isStudent: false, photo });
     expect(photoMessages(result)).toEqual(sharedMessages(photo));
   });
 
-  it("cadastro: foto ausente usa a mesma mensagem do photoFileSchema", () => {
-    const result = Profile.safeParse({ role: "patient" });
-    expect(photoMessages(result)).toEqual(sharedMessages(undefined));
+  it("cadastro: foto ausente é aceita e não gera erros", () => {
+    const result = Profile.safeParse({ isPatient: true, isStudent: false });
+    expect(result.success).toBe(true);
+    expect(photoMessages(result)).toEqual([]);
   });
 });
 
@@ -136,5 +139,25 @@ describe("Validação e payload do campo NIS opcional (#1121)", () => {
     const payload = buildPatientPayload(initialState);
     expect(payload.nis).toBe("");
     expect(payload.nis).not.toBe("0");
+  });
+});
+
+describe("Profile/EditProfile - função (paciente e/ou aluno)", () => {
+  it.each([
+    [true, false],
+    [false, true],
+    [true, true],
+  ])("aceita isPatient=%s e isStudent=%s", (isPatient, isStudent) => {
+    expect(Profile.safeParse({ isPatient, isStudent }).success).toBe(true);
+    expect(EditProfile.safeParse({ isPatient, isStudent }).success).toBe(true);
+  });
+
+  it("recusa quando nenhuma função está marcada", () => {
+    for (const schema of [Profile, EditProfile]) {
+      const result = schema.safeParse({ isPatient: false, isStudent: false });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues[0].message).toBe(ROLE_REQUIRED_MESSAGE);
+      expect(result.error?.issues[0].path).toEqual(["isPatient"]);
+    }
   });
 });

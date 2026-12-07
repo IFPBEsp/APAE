@@ -2,12 +2,10 @@ package br.org.apae.api.common.dto.patient.request.patient;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Set;
 
 import br.org.apae.api.common.dto.address.CreateAddressDTO;
 import br.org.apae.api.common.dto.patient.request.guardian.UpdateGuardianDTO;
 import br.org.apae.api.common.dto.patient.request.parent.UpdateParentDTO;
-import br.org.apae.api.common.dto.patient.request.vaccine.CreateVaccineDTO;
 import br.org.apae.api.common.validations.CPF;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -23,7 +21,7 @@ public record UpdatePatientDTO(
 
         @NotNull(message = "A data de nascimento não pode ser nula") @Past(message = "A data de nascimento deve ser uma data no passado") LocalDate birthDate,
 
-        @NotBlank(message = "O contato não pode estar em branco") String contact,
+        String contact,
 
         @NotBlank(message = "O número da certidão de nascimento não pode estar em branco") String birthCertificateNumber,
 
@@ -45,15 +43,13 @@ public record UpdatePatientDTO(
 
         String nis,
 
-        @NotBlank(message = "As alergias não podem estar em branco") String allergies,
-
         @NotNull(message = "O campo 'é estudante' não pode ser nulo") boolean isStudent,
+
+        Boolean isPatient,
 
         @NotNull(message = "Os dados de endereço são obrigatórios") @Valid CreateAddressDTO address,
 
         @NotNull(message = "Os dados do responsável são obrigatórios") @Valid UpdateGuardianDTO guardian,
 
-        @NotEmpty(message = "É necessário fornecer os dados de pelo menos um parente ou responsável legal") @Valid List<UpdateParentDTO> parents,
-
-        @NotEmpty(message = "A lista de vacinas não pode estar vazia") Set<CreateVaccineDTO> vaccineNames) {
+        @NotEmpty(message = "É necessário fornecer os dados de pelo menos um parente ou responsável legal") @Valid List<UpdateParentDTO> parents) {
 }

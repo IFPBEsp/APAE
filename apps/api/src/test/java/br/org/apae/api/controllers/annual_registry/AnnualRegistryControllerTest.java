@@ -8,7 +8,9 @@ import br.org.apae.api.auth.infrastructure.security.SecurityConfiguration;
 import br.org.apae.api.common.dto.patient.request.annualregistry.CreateAnnualRegistryDTO;
 import br.org.apae.api.common.dto.patient.request.annualregistry.ReplaceAnnualRegistryDTO;
 import br.org.apae.api.common.dto.patient.request.annualregistry.UpdateAnnualRegistryDTO;
+import br.org.apae.api.common.dto.patient.request.vaccine.CreateVaccineDTO;
 import br.org.apae.api.common.dto.patient.response.annualregistry.AnnualRegistryResponseDTO;
+import br.org.apae.api.common.dto.patient.response.vaccine.VaccineResponseDTO;
 import br.org.apae.api.common.exceptions.handler.GlobalExceptionHandler;
 import br.org.apae.api.helpers.AuthTestHelper;
 import br.org.apae.api.patient.application.interfaces.AnnualRegistryApplicationService;
@@ -42,6 +44,7 @@ import java.time.Year;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -102,15 +105,15 @@ public class AnnualRegistryControllerTest {
  }
 
  private CreateAnnualRegistryDTO createValidCreateDTO() {
-  return new CreateAnnualRegistryDTO("123456", "Doença Teste", "Nenhum", BigDecimal.valueOf(2000.00), Year.of(2024), Collections.emptySet(), Collections.emptySet());
+  return new CreateAnnualRegistryDTO("123456", "Doença Teste", "Poeira", "Nenhum", BigDecimal.valueOf(2000.00), Year.of(2024), Collections.emptySet(), Collections.emptySet(), Set.of(new CreateVaccineDTO("BCG")));
  }
 
  private ReplaceAnnualRegistryDTO createValidReplaceDTO() {
-  return new ReplaceAnnualRegistryDTO("987654", "Nova Doença", BigDecimal.valueOf(3000.00), "Novos Meds", Collections.emptySet(), Collections.emptySet());
+  return new ReplaceAnnualRegistryDTO("987654", "Nova Doença", "Lactose", BigDecimal.valueOf(3000.00), "Novos Meds", Collections.emptySet(), Collections.emptySet(), Set.of(new CreateVaccineDTO("BCG")));
  }
 
  private AnnualRegistryResponseDTO createResponseDTO(UUID patientId, Integer year) {
-  return new AnnualRegistryResponseDTO(UUID.randomUUID(), "123456", "Doença X", "Remedio Y", BigDecimal.valueOf(1500), year, patientId, new HashSet<>(), new HashSet<>());
+  return new AnnualRegistryResponseDTO(UUID.randomUUID(), "123456", "Doença X", "Poeira", "Remedio Y", BigDecimal.valueOf(1500), year, patientId, new HashSet<>(), new HashSet<>(), Set.of(new VaccineResponseDTO(UUID.randomUUID(), "BCG", false)));
  }
 
  @Nested
@@ -129,14 +132,31 @@ public class AnnualRegistryControllerTest {
        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(requestDto)).accept(MediaType.APPLICATION_JSON))
      .andExpect(status().isCreated())
      .andExpect(jsonPath("$.year").value(requestDto.year().getValue()))
-     .andExpect(jsonPath("$.patientId").value(patientId.toString()));
+     .andExpect(jsonPath("$.patientId").value(patientId.toString()))
+     .andExpect(jsonPath("$.allergies").value("Poeira"))
+     .andExpect(jsonPath("$.vaccines[0].name").value("BCG"));
+  }
+
+  @Test
+  @DisplayName("Deve criar registro com sucesso quando doenças é nulo (201)")
+  void shouldCreateRegistryWithNullDiseasesSuccess() throws Exception {
+   UUID patientId = UUID.randomUUID();
+   CreateAnnualRegistryDTO requestDto = new CreateAnnualRegistryDTO("123456", null, null, "Nenhum", BigDecimal.valueOf(2000.00), Year.of(2024), Collections.emptySet(), Collections.emptySet(), Collections.emptySet());
+   AnnualRegistryResponseDTO responseDto = new AnnualRegistryResponseDTO(UUID.randomUUID(), "123456", null, null, "Nenhum", BigDecimal.valueOf(2000.00), 2024, patientId, new HashSet<>(), new HashSet<>(), new HashSet<>());
+
+   when(annualRegistryService.createRegistry(any(), eq(patientId))).thenReturn(responseDto);
+
+   mockMvc.perform(post(BASE_URL, patientId).header("Authorization", AuthTestHelper.bearerToken())
+       .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(requestDto)).accept(MediaType.APPLICATION_JSON))
+     .andExpect(status().isCreated())
+     .andExpect(jsonPath("$.diseases").isEmpty());
   }
 
   @Test
   @DisplayName("Deve retornar Erro de Validação quando campos obrigatórios do DTO são nulos")
   void shouldReturnBadRequestWhenMandatoryFieldsAreNull() throws Exception {
    UUID patientId = UUID.randomUUID();
-   CreateAnnualRegistryDTO invalidDto = new CreateAnnualRegistryDTO(null, null, "Meds", null, null, null, null);
+   CreateAnnualRegistryDTO invalidDto = new CreateAnnualRegistryDTO(null, null, null, "Meds", null, null, null, null, null);
 
    mockMvc.perform(post(BASE_URL, patientId).header("Authorization", AuthTestHelper.bearerToken())
        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(invalidDto)).accept(MediaType.APPLICATION_JSON))
@@ -211,7 +231,9 @@ public class AnnualRegistryControllerTest {
    mockMvc.perform(get(BASE_URL + "/{year}", patientId, year).header("Authorization", AuthTestHelper.bearerToken())
        .accept(MediaType.APPLICATION_JSON))
      .andExpect(status().isOk())
-     .andExpect(jsonPath("$.year").value(year));
+     .andExpect(jsonPath("$.year").value(year))
+     .andExpect(jsonPath("$.allergies").value("Poeira"))
+     .andExpect(jsonPath("$.vaccines[0].name").value("BCG"));
   }
 
   @Test
@@ -313,7 +335,25 @@ public class AnnualRegistryControllerTest {
 
    mockMvc.perform(put(BASE_URL + "/{registryId}", patientId, registryId).header("Authorization", AuthTestHelper.bearerToken())
        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(replaceDto)))
-     .andExpect(status().isOk());
+     .andExpect(status().isOk())
+     .andExpect(jsonPath("$.allergies").value("Poeira"))
+     .andExpect(jsonPath("$.vaccines[0].name").value("BCG"));
+  }
+
+  @Test
+  @DisplayName("PUT - Deve substituir registro totalmente com sucesso quando doenças é nulo")
+  void shouldReplaceRegistryWithNullDiseasesSuccess() throws Exception {
+   UUID patientId = UUID.randomUUID();
+   UUID registryId = UUID.randomUUID();
+   ReplaceAnnualRegistryDTO replaceDto = new ReplaceAnnualRegistryDTO("987654", null, null, BigDecimal.valueOf(3000.00), "Novos Meds", Collections.emptySet(), Collections.emptySet(), Collections.emptySet());
+   AnnualRegistryResponseDTO responseDto = new AnnualRegistryResponseDTO(registryId, "987654", null, null, "Novos Meds", BigDecimal.valueOf(3000.00), 2024, patientId, new HashSet<>(), new HashSet<>(), new HashSet<>());
+
+   when(annualRegistryService.replaceRegistry(eq(patientId), eq(registryId), any())).thenReturn(responseDto);
+
+   mockMvc.perform(put(BASE_URL + "/{registryId}", patientId, registryId).header("Authorization", AuthTestHelper.bearerToken())
+       .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(replaceDto)))
+     .andExpect(status().isOk())
+     .andExpect(jsonPath("$.diseases").isEmpty());
   }
 
   @Test

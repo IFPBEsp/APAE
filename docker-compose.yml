@@ -68,8 +68,8 @@ services:
       - "${MINIO_API_PORT:-9000}:9000"
       - "${MINIO_CONSOLE_PORT:-9001}:9001"
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-ROOTUSER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-CHANGEME123}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?defina MINIO_ROOT_USER no .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?defina MINIO_ROOT_PASSWORD no .env}
     volumes:
       - apae-minio-data:/data
     user: root
@@ -77,6 +77,26 @@ services:
     networks:
       - apae-network
     restart: unless-stopped
+
+  minio-init:
+    image: cgr.dev/chainguard/minio-client:latest-dev
+    depends_on:
+      minio:
+        condition: service_started
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?defina MINIO_ROOT_USER no .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?defina MINIO_ROOT_PASSWORD no .env}
+      MINIO_BUCKET: ${MINIO_BUCKET:-apae-geral}
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 \"$$MINIO_ROOT_USER\" \"$$MINIO_ROOT_PASSWORD\"; do
+        sleep 1;
+      done;
+      mc mb --ignore-existing \"local/$$MINIO_BUCKET\";
+      "
+    networks:
+      - apae-network
+    restart: "no"
 
   apae-geral-backend:
     image: ${BACKEND_IMAGE:-ghcr.io/ifpbesp/apae-geral-backend}:${IMAGE_TAG:-dev}
@@ -90,9 +110,10 @@ services:
       - DB_PASSWORD=${POSTGRES_PASSWORD:-pass}
       - MINIO_URL=http://minio:9000
       - MINIO_PUBLIC_URL=${MINIO_PUBLIC_URL:-http://localhost:9000}
-      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:-ROOTUSER}
-      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:-CHANGEME123}
-      - JWT_SECRET=${JWT_SECRET:-U29tZVNlY3JldEF0TGVhc3QtMjU2Qml0cw==}
+      - MINIO_BUCKET=${MINIO_BUCKET:-apae-geral}
+      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:?defina MINIO_ACCESS_KEY no .env}
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:?defina MINIO_SECRET_KEY no .env}
+      - JWT_SECRET=${JWT_SECRET:?defina JWT_SECRET no .env}
       - JWT_EXPIRATION_HOURS=${JWT_EXPIRATION_HOURS:-24}
       - MAIL_HOST=${MAIL_HOST:-}
       - MAIL_PORT=${MAIL_PORT:-0}
@@ -104,8 +125,8 @@ services:
     depends_on:
       db-migrate:
         condition: service_completed_successfully
-      minio:
-        condition: service_started
+      minio-init:
+        condition: service_completed_successfully
     networks:
       - apae-network
     restart: unless-stopped
@@ -117,6 +138,7 @@ services:
       - "3000:3000"
     environment:
       - NODE_ENV=production
+      - API_URL=http://apae-geral-backend:8080/apae-geral/api
       - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-/apae-geral/api}
     depends_on:
       - apae-geral-backend

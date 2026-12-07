@@ -98,7 +98,7 @@ jobs:
       attestations: write
     uses: IFPBEsp/APAE-INFRA/.github/workflows/docker-build-publish-image.yml@main
     with:
-      context: ./apps/apae
+      context: .
       dockerfile: ./apps/apae/Dockerfile
       image-name: apae-geral-frontend
       build-args: |

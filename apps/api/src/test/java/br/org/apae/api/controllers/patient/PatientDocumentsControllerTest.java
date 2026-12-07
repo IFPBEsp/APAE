@@ -103,7 +103,7 @@ public class PatientDocumentsControllerTest {
                 UUID.randomUUID(),
                 "document.pdf",
                 category,
-                DocumentType.REFERRAL,
+                DocumentType.MEDICAL_REPORT,
                 patientId.toString(),
                 Year.now());
     }
@@ -130,7 +130,7 @@ public class PatientDocumentsControllerTest {
                             multipart(BASE_URL, patientId)
                                     .file(file)
                                     .param("category", "MEDICAL")
-                                    .param("type", "REFERRAL")
+                                    .param("type", "MEDICAL_REPORT")
                                     .header("Authorization", AuthTestHelper.bearerToken())
                                     .with(csrf()))
                     .andDo(new DebugResultHandler())
@@ -152,7 +152,7 @@ public class PatientDocumentsControllerTest {
                             multipart(BASE_URL, patientId)
                                     .file(file)
                                     .param("category", "MEDICAL")
-                                    .param("type", "REFERRAL")
+                                    .param("type", "MEDICAL_REPORT")
                                     .header("Authorization", AuthTestHelper.bearerToken())
                                     .with(csrf()))
                     .andExpect(status().isInternalServerError());
@@ -169,7 +169,7 @@ public class PatientDocumentsControllerTest {
                             multipart(BASE_URL, patientId)
                                     .file(invalidFile)
                                     .param("category", "MEDICAL")
-                                    .param("type", "REFERRAL")
+                                    .param("type", "MEDICAL_REPORT")
                                     .header("Authorization", AuthTestHelper.bearerToken())
                                     .with(csrf()))
                     .andExpect(status().isBadRequest())
@@ -194,7 +194,7 @@ public class PatientDocumentsControllerTest {
             when(documentService.listDocuments(any())).thenReturn(List.of(document(patientId, category)));
             DocumentWithUrlResponseDTO urlResponse = new DocumentWithUrlResponseDTO(
                     UUID.randomUUID(), "document.pdf", category,
-                    DocumentType.REFERRAL, patientId.toString(), Year.now(), "http://presigned-url");
+                    DocumentType.MEDICAL_REPORT, patientId.toString(), Year.now(), "http://presigned-url");
             when(documentService.generatePresignedUrl(any(), any())).thenReturn(urlResponse);
 
             mockMvc.perform(get(endpoint, patientId)
@@ -225,10 +225,10 @@ public class PatientDocumentsControllerTest {
             UUID documentId = UUID.randomUUID();
             DocumentDTO existingDoc = new DocumentDTO(
                     documentId, "old-document.pdf", DocumentCategory.MEDICAL,
-                    DocumentType.REFERRAL, patientId.toString(), Year.now());
+                    DocumentType.MEDICAL_REPORT, patientId.toString(), Year.now());
             DocumentDTO replacedDoc = new DocumentDTO(
                     UUID.randomUUID(), "new-document.pdf", DocumentCategory.MEDICAL,
-                    DocumentType.REFERRAL, patientId.toString(), Year.now());
+                    DocumentType.MEDICAL_REPORT, patientId.toString(), Year.now());
 
             when(documentService.listDocuments(any())).thenReturn(List.of(existingDoc));
             when(documentService.putDocument(any())).thenReturn(replacedDoc);
@@ -248,6 +248,77 @@ public class PatientDocumentsControllerTest {
                             .with(csrf()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.url").value("http://presigned-url"));
+            }
+
+            @Test
+            @DisplayName("Deve substituir um documento pessoal com sucesso (200)")
+            void shouldReplacePersonalDocumentSuccessfully() throws Exception {
+            UUID patientId = UUID.randomUUID();
+            UUID documentId = UUID.randomUUID();
+            DocumentDTO existingDoc = new DocumentDTO(
+                    documentId, "old-rg.pdf", DocumentCategory.PERSONAL,
+                    DocumentType.RG, patientId.toString(), Year.now());
+            DocumentDTO replacedDoc = new DocumentDTO(
+                    UUID.randomUUID(), "new-rg.pdf", DocumentCategory.PERSONAL,
+                    DocumentType.RG, patientId.toString(), Year.now());
+
+            when(documentService.listDocuments(argThat(args -> args != null && args.category() == DocumentCategory.MEDICAL)))
+                    .thenReturn(List.of());
+            when(documentService.listDocuments(argThat(args -> args != null && args.category() == DocumentCategory.PERSONAL)))
+                    .thenReturn(List.of(existingDoc));
+            when(documentService.putDocument(any())).thenReturn(replacedDoc);
+            doNothing().when(documentService).removeDocument(any());
+            when(documentService.generatePresignedUrl(any(), any())).thenReturn(
+                    new DocumentWithUrlResponseDTO(replacedDoc.id(), replacedDoc.name(),
+                            replacedDoc.category(), replacedDoc.type(), patientId.toString(),
+                            replacedDoc.year(), "http://presigned-url"));
+
+            MockMultipartFile file = new MockMultipartFile(
+                    "file", "new-rg.pdf", "application/pdf", "content".getBytes());
+
+            mockMvc.perform(multipart(BASE_URL + "/{documentId}", patientId, documentId)
+                            .file(file)
+                            .with(request -> { request.setMethod("PATCH"); return request; })
+                            .header("Authorization", AuthTestHelper.bearerToken())
+                            .with(csrf()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.category").value("PERSONAL"))
+                    .andExpect(jsonPath("$.type").value("RG"))
+                    .andExpect(jsonPath("$.url").value("http://presigned-url"));
+
+            verify(documentService).removeDocument(argThat(args ->
+                    args.id().equals(documentId) && args.category() == DocumentCategory.PERSONAL));
+            }
+
+            @Test
+            @DisplayName("Deve retornar 400 ao tentar substituir a foto do paciente")
+            void shouldRejectReplacingPatientPhoto() throws Exception {
+            UUID patientId = UUID.randomUUID();
+            UUID documentId = UUID.randomUUID();
+            DocumentDTO photo = new DocumentDTO(
+                    documentId, "patient-photo.png", DocumentCategory.PERSONAL,
+                    DocumentType.PHOTO, patientId.toString(), Year.now());
+
+            when(documentService.listDocuments(argThat(args -> args != null && args.category() == DocumentCategory.MEDICAL)))
+                    .thenReturn(List.of());
+            when(documentService.listDocuments(argThat(args -> args != null && args.category() == DocumentCategory.PERSONAL)))
+                    .thenReturn(List.of(photo));
+
+            MockMultipartFile file = new MockMultipartFile(
+                    "file", "replacement.pdf", "application/pdf", "content".getBytes());
+
+            mockMvc.perform(multipart(BASE_URL + "/{documentId}", patientId, documentId)
+                            .file(file)
+                            .with(request -> { request.setMethod("PATCH"); return request; })
+                            .header("Authorization", AuthTestHelper.bearerToken())
+                            .with(csrf()))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.status").value(400))
+                    .andExpect(jsonPath("$.message").value(
+                            "Tipo de documento não permitido para substituição"));
+
+            verify(documentService, never()).putDocument(any());
+            verify(documentService, never()).removeDocument(any());
             }
 
             @Test
@@ -340,7 +411,7 @@ public class PatientDocumentsControllerTest {
                             multipart(BASE_URL, patientId)
                                     .file(file)
                                     .param("category", "INVALID")
-                                    .param("type", "REFERRAL")
+                                    .param("type", "MEDICAL_REPORT")
                                     .header("Authorization", AuthTestHelper.bearerToken())
                                     .with(csrf()))
                     .andExpect(status().isBadRequest())
@@ -378,7 +449,7 @@ public class PatientDocumentsControllerTest {
                             multipart(BASE_URL, patientId)
                                     .file(file)
                                     .param("category", "MEDICAL")
-                                    .param("type", "REFERRAL")
+                                    .param("type", "MEDICAL_REPORT")
                                     .header("Authorization", AuthTestHelper.bearerToken())
                                     .with(csrf()))
                     .andExpect(status().isNotFound());

@@ -60,6 +60,11 @@ export function formatCurrency(value: string) {
     .replace(/(\d{2})$/, ",$1")}`;
 }
 
+export function formatOptionalCurrency(value: string) {
+  const numbers = value.replace(/\D/g, "").replace(/^0+/, "");
+  return numbers === "" ? "" : formatCurrency(numbers);
+}
+
 export function formatCNS(value: string) {
   const numbers = limit(value.replace(/\D/g, ""), 15);
   return numbers

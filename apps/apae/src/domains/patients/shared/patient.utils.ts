@@ -8,6 +8,27 @@ import type {
   PatientPayload,
 } from "@/domains/patients/types/patient";
 
+export function hasRequiredRegistrationFiles(
+  additionals: Pick<MembersRegisterState["additionals"], "disability">,
+): boolean {
+  return additionals.disability.report instanceof File;
+}
+
+export function draftNeedsFileWarning(step: MembersRegisterStep): boolean {
+  return step === MembersRegisterStep.PROFILE;
+}
+
+export type PatientRoleLabel = "Paciente" | "Aluno" | "Paciente e Aluno";
+
+export function getPatientRoleLabel(person: {
+  isPatient?: boolean | null;
+  isStudent?: boolean | null;
+}): PatientRoleLabel {
+  const isPatient = person.isPatient ?? true;
+  if (isPatient && person.isStudent) return "Paciente e Aluno";
+  return person.isStudent ? "Aluno" : "Paciente";
+}
+
 export function buildPatientListQuery(
   values: PatientListQueryValues = {},
 ): URLSearchParams {
@@ -33,10 +54,23 @@ export function buildPatientListQuery(
   return params;
 }
 
-function parseIncome(value: string) {
-  const clean = String(value).replace(/[^\d]/g, "");
-  const num = parseFloat(clean) * 0.01;
-  return Number.isNaN(num) ? 0.0 : num;
+function parseIncome(value?: string | null): number | null {
+  const digits = value?.replace(/\D/g, "") ?? "";
+  if (digits === "") return null;
+  return parseInt(digits, 10) / 100;
+}
+
+export function toNullableString(value?: string | null): string | null {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : null;
+}
+
+export function mapParentProfessionToForm(value?: string | null): string {
+  const trimmed = value?.trim();
+  if (!trimmed || trimmed === "Não informado") {
+    return "";
+  }
+  return value ?? "";
 }
 
 export function buildPatientPayload(
@@ -48,19 +82,26 @@ export function buildPatientPayload(
 
   const annualRegistryData = {
     bpc: additionals.bpc,
-    diseases: additionals.diseases || "Nenhuma",
-    continuousMedication: additionals.medications || "Nenhum",
+    diseases: additionals.diseases?.trim() || null,
+    allergies: toNullableString(additionals.allergies),
+    continuousMedication: toNullableString(additionals.medications),
     serviceArea: additionals.care.types.map((area: string) => ({ area })),
     familyIncome: parseIncome(additionals.householdIncome),
     year: new Date().getFullYear(),
     disorders: additionals.disability.types.map((name: string) => ({ name })),
+    vaccines: (additionals.vaccines ?? [])
+      .map((v) => v.trim())
+      .filter((name) => name !== "" && name !== "Não informado")
+      .map((name) => ({ name })),
   };
 
   return {
     fullName: personal.name || "Não informado",
     nationality: personal.birth.place || "Brasileiro",
-    birthDate: serializeCivilDate(personal.birth.date),
-    contact: personal.phone || "Não informado",
+    birthDate: personal.birth.date
+      ? serializeCivilDate(personal.birth.date)
+      : "",
+    contact: personal.phone || null,
     birthCertificateNumber: personal.birth.certificate,
     registryOffice: personal.birth.registryOffice?.trim() || null,
     fls: personal.birth.fls?.trim() || null,
@@ -76,9 +117,9 @@ export function buildPatientPayload(
     registrationDate: hasRG && personal.rg.issuing.date
       ? serializeCivilDate(personal.rg.issuing.date)
       : null,
-    allergies: additionals.allergies || "Nenhuma",
-    continuousMedication: additionals.medications || "Nenhum",
-    isStudent: profile.role === "student",
+    continuousMedication: toNullableString(additionals.medications),
+    isStudent: profile.isStudent,
+    isPatient: profile.isPatient,
     address: {
       city: address.city || "Não informado",
       cep: address.cep || "00000-000",
@@ -90,7 +131,7 @@ export function buildPatientPayload(
     },
     guardian: {
       name: guardian.name || "Não informado",
-      contact: guardian.contact || "Não informado",
+      contact: guardian.contact?.trim() || null,
       kinship: guardian.kinship || "Não informado",
       address: {
         city: guardian.address.city || "Não informado",
@@ -105,12 +146,11 @@ export function buildPatientPayload(
     parents: kinships.map((k) => ({
       name: k.name || "Não informado",
       rg: k.rg || null,
-      cpf: k.cpf,
-      profession: k.occupation || "Não informado",
+      cpf: k.cpf || null,
+      profession: toNullableString(k.occupation),
       isAlive: k.alive,
       kinship: k.type || "Pai/Mãe",
     })),
-    vaccineNames: additionals.vaccines.map((v) => ({ name: v })),
     annualRegistry: annualRegistryData,
   };
 }
@@ -188,8 +228,47 @@ export function getStepForBackendField(
   if (includesAny(fieldLower, ADDITIONALS_FIELDS)) {
     return MembersRegisterStep.ADDITIONALS;
   }
+  if (fieldLower.includes("reports")) {
+    return MembersRegisterStep.ADDITIONALS;
+  }
   if (fieldLower.includes("guardian")) {
     return MembersRegisterStep.GUARDIAN;
   }
   return undefined;
+}
+
+export function buildCreatePatientFormData(
+  state: MembersRegisterState,
+): FormData {
+  const { additionals, profile, personal } = state;
+  const patient = buildPatientPayload(state);
+  patient.registrationDate = serializeCivilDate(new Date());
+
+  const formData = new FormData();
+  formData.append(
+    "patient",
+    new Blob([JSON.stringify(patient)], { type: "application/json" }),
+  );
+
+  if (profile.photo instanceof File) {
+    formData.append("photo", profile.photo);
+  }
+
+  if (personal.cpfFile instanceof File) {
+    formData.append("cpf", personal.cpfFile);
+  }
+
+  if (personal.birth.file instanceof File) {
+    formData.append("birth_certificate", personal.birth.file);
+  }
+
+  if (personal.rg.file instanceof File) {
+    formData.append("rg", personal.rg.file);
+  }
+
+  if (additionals.disability.report instanceof File) {
+    formData.append("reports", additionals.disability.report);
+  }
+
+  return formData;
 }

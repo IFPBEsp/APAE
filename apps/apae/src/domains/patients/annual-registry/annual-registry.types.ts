@@ -21,46 +21,37 @@ export interface ServiceTypeItem {
   value?: string;
 }
 
+export interface VaccineItem {
+  id?: string | number;
+  name?: string;
+  label?: string;
+  value?: string;
+}
+
 export interface AnnualRegistry {
   id?: string;
   bpc: boolean | string;
-  familyIncome: number | string;
-  diseases: string;
-  continuousMedication: string;
+  familyIncome: number | string | null;
+  diseases: string | null;
+  allergies?: string | null;
+  continuousMedication: string | null;
   medications?: string;
   medicamentos?: string;
   medication?: string;
   disorders?: DisorderItem[];
   serviceAreas?: ServiceTypeItem[];
-}
-
-export interface FullPatientData {
-  vaccineNames?: { name: string }[] | string[];
-  allergies?: string;
-  additionals?: {
-    medications?: string;
-    diseases?: string;
-    [key: string]: unknown;
-  };
-  address?: Record<string, string | null | undefined>;
-  guardian?: Record<string, string | Record<string, string> | null | undefined>;
-  parents?: Array<Record<string, string | boolean>>;
-  nationality?: string;
-  birthplace?: string;
-  [key: string]: unknown;
+  vaccines?: VaccineItem[];
 }
 
 export const MEDICAL_DOC_TYPES = [
-  { value: "MEDICAL_REPORT", label: "Laudo Médico" },
+  { value: "MEDICAL_REPORT", label: "Laudo" },
   { value: "EXAMINATION", label: "Exame" },
-  { value: "REFERRAL", label: "Encaminhamento" },
   { value: "OTHER", label: "Outro" },
 ] as const;
 
 export const DOC_TYPE_TRANSLATIONS: Record<string, string> = {
-  MEDICAL_REPORT: "Laudo Médico",
+  MEDICAL_REPORT: "Laudo",
   EXAMINATION: "Exame",
-  REFERRAL: "Encaminhamento",
   OTHER: "Outro",
   VACCINE_CARD: "Cartão de Vacina",
 };

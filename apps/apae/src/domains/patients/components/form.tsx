@@ -1,3 +1,4 @@
+import { DocumentUpload } from "@/components/shared/DocumentUpload";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -8,7 +9,7 @@ import {
 } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
 import React from "react";
-import { ControllerProps, FieldPath, FieldValues } from "react-hook-form";
+import { ControllerProps, FieldPath, FieldValues, useFormContext } from "react-hook-form";
 
 function MembersRegisterForm({
   title,
@@ -54,33 +55,92 @@ function DoubleColumn({ className, children }: React.ComponentProps<"div">) {
   );
 }
 
-function FileInputButton({
-  id,
-  onChange,
-  children,
-  ...props
-}: Readonly<
-  Required<Pick<React.ComponentProps<"input">, "onChange" | "id">> &
-  Omit<React.ComponentProps<"button">, "onChange" | "onClick">
->) {
-  return (
-    <div className="w-full overflow-hidden">
-      <input
-        type="file"
-        id={`${id}-upload`}
-        className="hidden"
-        onChange={onChange}
-      />
+function OptionalDocumentField<
+  TFieldValues extends FieldValues,
+  TName extends FieldPath<TFieldValues>,
+  TTransformedValues,
+>({
+  name,
+  control,
+  label,
+  onRemove,
+  existingDocument,
+}: Pick<ControllerProps<TFieldValues, TName, TTransformedValues>, "name" | "control"> & {
+  label: string;
+  onRemove: () => void;
+  existingDocument?: { url: string; name?: string } | null;
+}) {
+  const { setError, clearErrors } = useFormContext<TFieldValues>();
+  const [inputKey, setInputKey] = React.useState(0);
 
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() => document.getElementById(`${id}-upload`)?.click()}
-        {...props}
-      >
-        {children}
-      </Button>
-    </div>
+  return (
+    <FormField<TFieldValues, TName, TTransformedValues>
+      name={name}
+      control={control}
+      render={({ field, fieldState }) => {
+        const value: unknown = field.value;
+        const file = value instanceof File ? value : null;
+
+        return (
+          <FormItem>
+            <FormLabel htmlFor={field.name}>{label}</FormLabel>
+            <FormControl>
+              <DocumentUpload
+                key={inputKey}
+                id={field.name}
+                file={file}
+                externalError={fieldState.error?.message ?? null}
+                onFileChange={(selectedFile) => {
+                  field.onChange(selectedFile);
+                  if (!selectedFile) onRemove();
+                }}
+                onErrorChange={(error) => {
+                  if (error) {
+                    setError(field.name, { type: "manual", message: error });
+                  } else {
+                    clearErrors(field.name);
+                  }
+                }}
+              />
+            </FormControl>
+            {existingDocument?.url && (
+              <div className="flex items-center justify-between gap-2 text-sm bg-gray-50 p-2 rounded border">
+                <span
+                  className="text-xs text-gray-600 truncate"
+                  title={existingDocument.name}
+                >
+                  {file
+                    ? "Arquivo atual será substituído ao salvar"
+                    : "Arquivo atual anexado"}
+                </span>
+                <a
+                  href={existingDocument.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-medium text-[#0D4F97] hover:underline shrink-0"
+                >
+                  Visualizar
+                </a>
+              </div>
+            )}
+            {fieldState.error?.type === "manual" && !file && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="justify-self-start"
+                onClick={() => {
+                  clearErrors(field.name);
+                  setInputKey((key) => key + 1);
+                }}
+              >
+                Limpar seleção
+              </Button>
+            )}
+          </FormItem>
+        );
+      }}
+    />
   );
 }
 
@@ -164,6 +224,6 @@ export {
   MembersRegisterForm,
   DoubleColumn,
   DoubleCheckboxFormField,
-  FileInputButton,
+  OptionalDocumentField,
   FormButton,
 };

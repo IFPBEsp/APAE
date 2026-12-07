@@ -36,7 +36,7 @@ public final class HealthProfessionalMockDto {
     }
 
     public static MockMultipartFile attachmentAnyFile() {
-        return new MockMultipartFile("attachmentAny", "attachment.txt", MediaType.TEXT_PLAIN_VALUE, "optional attachment content".getBytes());
+        return new MockMultipartFile("attachmentAny", "attachment.pdf", MediaType.APPLICATION_PDF_VALUE, "optional attachment content".getBytes());
     }
 
     public static CreateProfessionalDocumentsDTO createProfessionalDocumentsRequest() {
@@ -80,8 +80,7 @@ public final class HealthProfessionalMockDto {
             List.of(
                 new CreateAvailabilityDTO("SEGUNDA", "MANHA"),
                 new CreateAvailabilityDTO("TERCA", "TARDE")
-            ),
-            "http://example.com/photo.jpg"
+            )
         );
     }
 
@@ -98,8 +97,7 @@ public final class HealthProfessionalMockDto {
             List.of(
                 new CreateAvailabilityDTO("SEGUNDA", "MANHA"),
                 new CreateAvailabilityDTO("TERCA", "TARDE")
-            ),
-            "http://example.com/photo.jpg"
+            )
         );
     }
 
@@ -130,7 +128,8 @@ public final class HealthProfessionalMockDto {
                 new AvailabilityResponseDTO(UUID.randomUUID(), "SEGUNDA", "MANHA"),
                 new AvailabilityResponseDTO(UUID.randomUUID(), "TERCA", "TARDE")
             ),
-            "http://example.com/photo1.jpg"
+            "00000000-0000-0000-0000-000000000001",
+            "https://storage.example/photo1.jpg"
         );
     }
 
@@ -149,6 +148,7 @@ public final class HealthProfessionalMockDto {
             createAddressResponse2(),
             createServiceAreaResponsePsychology(),
             List.of(),
+            null,
             null
         );
     }

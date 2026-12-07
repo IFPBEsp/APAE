@@ -25,10 +25,10 @@ import z from "zod";
 import {
   DoubleCheckboxFormField,
   DoubleColumn,
-  FileInputButton,
   FormButton,
   MembersRegisterForm,
 } from "@/domains/patients/components/form";
+import { DocumentUpload } from "@/components/shared/DocumentUpload";
 import { CreatableMultiSelect } from "@/components/creatable-multi-select";
 import { useVaccinesContext } from "@/domains/vaccines/use-vaccines";
 import {
@@ -40,7 +40,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useDisordersContext } from "@/domains/disorders/use-disorders";
-import { formatCurrency, capitalizeFirst } from "@/lib/formats";
+import { formatOptionalCurrency, capitalizeFirst } from "@/lib/formats";
 import { useFetchServiceTypes } from "@/domains/service-types";
 import { CreateCare } from "@/domains/patients/schemas/care-schemas";
 
@@ -75,36 +75,31 @@ export default function MembersRegisterAdditionalsPage() {
     defaultValues: additionals as AdditionalsData,
   });
 
-  const [isInitialized, setIsInitialized] = useState(false);
-
   useEffect(() => {
-    if (
-      isEditing &&
-      !isInitialized &&
-      (additionals.diseases || additionals.vaccines.length > 0)
-    ) {
-      form.reset(additionals as AdditionalsData);
-      setIsInitialized(true);
-      setRefreshKey(prev => prev + 1);
-    }
-  }, [additionals, form, isEditing, isInitialized]);
+    if (isEditing) return;
 
-  useEffect(() => {
     const hasData =
-      additionals.diseases !== "" ||
+      Boolean(additionals.diseases) ||
       additionals.vaccines.length > 0 ||
-      additionals.disability.report instanceof File ||
-      additionals.care.referral instanceof File;
+      additionals.disability.report instanceof File;
 
     if (hasData) {
       form.reset(additionals as AdditionalsData);
     }
-  }, [additionals, form]);
+  }, [additionals, form, isEditing]);
 
   const onSubmit = async (values: z.infer<typeof Additionals>) => {
+    if (isEditing) {
+      setStep(MembersRegisterStep.PROFILE);
+      return;
+    }
+
     setIsLoading(true);
     try {
-      setAdditionalsData(values);
+      setAdditionalsData({
+        ...values,
+        vaccines: values.vaccines ?? [],
+      });
       setStep(MembersRegisterStep.PROFILE);
     } catch (error: unknown) {
       const err = error as { response?: { data?: Record<string, string[]> } };
@@ -149,22 +144,22 @@ export default function MembersRegisterAdditionalsPage() {
               }
             }}
           />
+          <CreateVaccineDialog
+            open={modal === "vaccine"}
+            onOpenChange={(value: boolean) => setModal(value ? "vaccine" : null)}
+            onSuccess={(newName: string) => {
+              const currentValues = form.getValues("vaccines") || [];
+              if (!currentValues.includes(newName)) {
+                form.setValue("vaccines", [...currentValues, newName], {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                });
+                setRefreshKey((k) => k + 1);
+              }
+            }}
+          />
         </>
       )}
-      <CreateVaccineDialog
-        open={modal === "vaccine"}
-        onOpenChange={(value: boolean) => setModal(value ? "vaccine" : null)}
-        onSuccess={(newName: string) => {
-          const currentValues = form.getValues("vaccines") || [];
-          if (!currentValues.includes(newName)) {
-            form.setValue("vaccines", [...currentValues, newName], {
-              shouldDirty: true,
-              shouldValidate: true,
-            });
-            setRefreshKey((k) => k + 1);
-          }
-        }}
-      />
 
       <Form {...form}>
         <MembersRegisterForm
@@ -191,17 +186,24 @@ export default function MembersRegisterAdditionalsPage() {
           }
         >
           <DoubleColumn>
+            {isEditing && (
+              <p className="text-sm text-gray-600 md:col-span-2">
+                As informações de Saúde &amp; Social são gerenciadas por ano no Registro Anual, na página de detalhes do paciente.
+              </p>
+            )}
+
             {!isEditing && (
               <FormField
                 control={form.control}
                 name="diseases"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Doenças que já teve *</FormLabel>
+                    <FormLabel>Doenças (atuais e anteriores)</FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="Catapora, Gripe H1N1, Pneumonia"
+                        placeholder="Ex.: Diabetes, Hipertensão, Catapora"
                         {...field}
+                        value={field.value ?? ""}
                         onChange={(e) => field.onChange(capitalizeFirst(e.target.value))}
                       />
                     </FormControl>
@@ -211,39 +213,41 @@ export default function MembersRegisterAdditionalsPage() {
               />
             )}
 
-            <FormField
-              control={form.control}
-              name="vaccines"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Vacinas Tomadas *</FormLabel>
-                  <FormControl>
-                    <CreatableMultiSelect
-                      key={`vaccines-select-${refreshKey}`}
-                      defaultValue={field.value || []}
-                      value={field.value || []}
-                      options={[
-                        ...vaccines.map((vac) => ({
-                          label: vac.name,
-                          value: vac.name,
-                        })),
-                        ...(field.value || [])
-                          .filter(
-                            (val: string) =>
-                              !vaccines.some((v) => v.name === val),
-                          )
-                          .map((val: string) => ({ label: val, value: val })),
-                      ]}
-                      onValueChange={field.onChange}
-                      placeholder="Selecione as vacinas"
-                      hideSelectAll={true}
-                      onCreate={() => setModal("vaccine")}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {!isEditing && (
+              <FormField
+                control={form.control}
+                name="vaccines"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Vacinas Tomadas</FormLabel>
+                    <FormControl>
+                      <CreatableMultiSelect
+                        key={`vaccines-select-${refreshKey}`}
+                        defaultValue={field.value || []}
+                        value={field.value || []}
+                        options={[
+                          ...vaccines.map((vac) => ({
+                            label: vac.name,
+                            value: vac.name,
+                          })),
+                          ...(field.value || [])
+                            .filter(
+                              (val: string) =>
+                                !vaccines.some((v) => v.name === val),
+                            )
+                            .map((val: string) => ({ label: val, value: val })),
+                        ]}
+                        onValueChange={field.onChange}
+                        placeholder="Selecione as vacinas"
+                        hideSelectAll={true}
+                        onCreate={() => setModal("vaccine")}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
 
             {!isEditing && (
               <FormField
@@ -251,11 +255,12 @@ export default function MembersRegisterAdditionalsPage() {
                 name="medications"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Tipo de medicação que toma *</FormLabel>
+                    <FormLabel>Medicação</FormLabel>
                     <FormControl>
                       <Input
                         placeholder="Losartana, paracetamol"
                         {...field}
+                        value={field.value ?? ""}
                         onChange={(e) => field.onChange(capitalizeFirst(e.target.value))}
                       />
                     </FormControl>
@@ -265,23 +270,25 @@ export default function MembersRegisterAdditionalsPage() {
               />
             )}
 
-            <FormField
-              control={form.control}
-              name="allergies"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Tem alergias? Quais? *</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="Alergia a abacaxi"
-                      {...field}
-                      onChange={(e) => field.onChange(capitalizeFirst(e.target.value))}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {!isEditing && (
+              <FormField
+                control={form.control}
+                name="allergies"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Tem alergias? Quais?</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="Alergia a abacaxi"
+                        {...field}
+                        onChange={(e) => field.onChange(capitalizeFirst(e.target.value))}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
 
             {!isEditing && (
               <>
@@ -322,32 +329,30 @@ export default function MembersRegisterAdditionalsPage() {
                 <FormField
                   control={form.control}
                   name="disability.report"
-                  render={({ field }) => (
+                  render={({ field, fieldState }) => (
                     <FormItem>
-                      <FormLabel>Laudo da Deficiência *</FormLabel>
+                      <FormLabel>Laudo *</FormLabel>
                       <FormControl>
-                        <FileInputButton
+                        <DocumentUpload
                           id={field.name}
-                          className="min-w-3xs"
-                          onChange={(e) => {
-                            if (e.target.files && e.target.files[0]) {
-                              field.onChange(e.target.files[0]);
+                          inputTestId="patient-additional-report-input"
+                          file={field.value instanceof File ? field.value : null}
+                          externalError={fieldState.error?.message ?? null}
+                          onFileChange={(file) => {
+                            field.onChange(file ?? undefined);
+                          }}
+                          onErrorChange={(err) => {
+                            if (err) {
+                              form.setError("disability.report", {
+                                type: "manual",
+                                message: err,
+                              });
+                            } else {
+                              form.clearErrors("disability.report");
                             }
                           }}
-                        >
-                          {field.value instanceof File ? (
-                            <span
-                              className="truncate text-left"
-                              title={field.value.name}
-                            >
-                              Arquivo: {field.value.name}
-                            </span>
-                          ) : (
-                            "Selecionar Laudo"
-                          )}
-                        </FileInputButton>
+                        />
                       </FormControl>
-                      <FormMessage />
                     </FormItem>
                   )}
                 />
@@ -357,7 +362,7 @@ export default function MembersRegisterAdditionalsPage() {
                   name="care.types"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Tipos de Atendimentos *</FormLabel>
+                      <FormLabel>Tipo de Atendimento *</FormLabel>
                       <FormControl>
                         <CreatableMultiSelect
                           key={`cares-select-${refreshKey}`}
@@ -390,50 +395,17 @@ export default function MembersRegisterAdditionalsPage() {
 
                 <FormField
                   control={form.control}
-                  name="care.referral"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Encaminhamento *</FormLabel>
-                      <FormControl>
-                        <FileInputButton
-                          id={field.name}
-                          className="min-w-3xs"
-                          onChange={(e) => {
-                            if (e.target.files && e.target.files[0]) {
-                              field.onChange(e.target.files[0]);
-                            }
-                          }}
-                        >
-                          {field.value instanceof File ? (
-                            <span
-                              className="truncate text-left"
-                              title={field.value.name}
-                            >
-                              Arquivo: {field.value.name}
-                            </span>
-                          ) : (
-                            "Selecionar Encaminhamento"
-                          )}
-                        </FileInputButton>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
                   name="householdIncome"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Renda Familiar *:</FormLabel>
+                      <FormLabel>Renda Familiar:</FormLabel>
                       <FormControl>
                         <Input
                           placeholder="R$ 2.100,00"
                           maxLength={15}
-                          value={field.value}
+                          value={field.value ?? ""}
                           onChange={(e) =>
-                            field.onChange(formatCurrency(e.target.value))
+                            field.onChange(formatOptionalCurrency(e.target.value))
                           }
                         />
                       </FormControl>

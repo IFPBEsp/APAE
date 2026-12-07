@@ -6,6 +6,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { SquarePen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import {
+  getPatientRoleLabel,
+  type PatientRoleLabel,
+} from "@/domains/patients/shared/patient.utils";
 import type {
   PatientCardData,
   PatientStatus,
@@ -16,19 +20,18 @@ interface PatientCardProps {
   status?: PatientStatus;
 }
 
-type PatientType = "Paciente" | "Aluno";
-
-const getType = (patient: PatientCardData): PatientType =>
-  patient.isStudent ? "Aluno" : "Paciente";
+type PatientType = PatientRoleLabel;
 
 const typeTextStyles: Record<PatientType, string> = {
   Paciente: "text-[#468f71]",
   Aluno: "text-[#003B93]",
+  "Paciente e Aluno": "text-[#003B93]",
 };
 
 const typeBorderStyles: Record<PatientType, string> = {
   Paciente: "border-2 border-[#5db993]",
   Aluno: "border-2 border-[#0D4F97]",
+  "Paciente e Aluno": "border-2 border-[#0D4F97]",
 };
 
 const statusLabels: Record<PatientStatus, string> = {
@@ -44,7 +47,7 @@ const statusTextStyles: Record<PatientStatus, string> = {
 const inactiveBorderStyle = "border-2 border-[#ac3637]";
 
 export function PatientCard({ patient, status }: PatientCardProps) {
-  const patientType = getType(patient);
+  const patientType = getPatientRoleLabel(patient);
 
   const effectiveStatus: PatientStatus | undefined = patient.isDeleted
     ? "inactive"

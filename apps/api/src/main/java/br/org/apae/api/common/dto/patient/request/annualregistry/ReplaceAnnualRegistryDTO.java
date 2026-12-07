@@ -1,29 +1,33 @@
 package br.org.apae.api.common.dto.patient.request.annualregistry;
 
+import java.math.BigDecimal;
+import java.util.Set;
+
 import br.org.apae.api.common.dto.patient.request.disorder.CreateDisorderDTO;
+import br.org.apae.api.common.dto.patient.request.vaccine.CreateVaccineDTO;
 import br.org.apae.api.common.dto.servicearea.request.CreateServiceAreaDTO;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
-import java.math.BigDecimal;
-import java.util.Set;
 
 public record ReplaceAnnualRegistryDTO(
         @NotNull @Size(min = 1, max = 50)
         String bpc,
 
-        @NotNull
         String diseases,
 
-        @NotNull @Positive
-        BigDecimal familyIncome,
+        @Size(max = 255)
+        String allergies,
 
-        @NotNull
+        @Positive
+        BigDecimal familyIncome,
         String continuousMedication,
 
         @NotNull
         Set<CreateDisorderDTO> disorders,
 
         @NotNull
-        Set<CreateServiceAreaDTO> serviceAreas
+        Set<CreateServiceAreaDTO> serviceAreas,
+
+        Set<CreateVaccineDTO> vaccines
 ) {}

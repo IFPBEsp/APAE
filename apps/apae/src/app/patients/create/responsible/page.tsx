@@ -167,12 +167,12 @@ export default function MembersRegisterGuardianPage() {
             name="contact"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Contato de Emergência *</FormLabel>
+                <FormLabel>Contato de Emergência</FormLabel>
                 <FormControl>
                   <Input
                     placeholder="(00) 00000-0000"
                     maxLength={15}
-                    value={field.value}
+                    value={field.value ?? ""}
                     onChange={(e) => {
                       const formatted = formatPhone(e.target.value);
                       field.onChange(formatted);
@@ -310,6 +310,7 @@ export default function MembersRegisterGuardianPage() {
                 <FormControl>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <SelectTrigger
+                      data-testid="guardian-state-select"
                       className={`w-full ${fieldState.invalid ? "border-red-500" : "border-gray-300"}`}
                     >
                       <SelectValue placeholder="Selecione um estado" />

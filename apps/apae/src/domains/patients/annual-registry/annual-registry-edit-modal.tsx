@@ -5,7 +5,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Upload, FileText, RefreshCw, ExternalLink } from "lucide-react";
+import { Loader2, FileText, RefreshCw, ExternalLink } from "lucide-react";
+import { DocumentUpload } from "@/components/shared/DocumentUpload";
 import { StringMultiSelect } from "@/components/StringMultiSelect";
 import { GenericDatabaseSelect } from "@/components/GenericDatabaseSelect";
 import { useAnnualRegistryModal, availableYears } from "./use-annual-registry-modal";
@@ -31,11 +32,11 @@ export default function AnnualRegistryEditModal({
   const {
     form,
     documents,
+    isLoadingInitialData,
     isLoadingDocs,
     isUploading,
     docType,
     setDocType,
-    fileInputRef,
     handleFileUpload,
     handleMoneyChange,
     onSubmit,
@@ -58,19 +59,25 @@ export default function AnnualRegistryEditModal({
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto p-5 pb-24">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 h-full">
-            <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-200 h-fit">
-              <h3 className="text-[#0D4F97] font-bold text-base mb-4 pb-2 border-b border-slate-100 flex items-center gap-2">
-                <span className="bg-blue-50 p-1.5 rounded-lg text-[#0D4F97]"><FileText className="h-4 w-4" /></span>
-                Dados Clínicos e Sociais
-              </h3>
-              <Form {...form}>
-                <form id="health-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                  {isCreateMode && (
-                    <FormField control={form.control} name="year" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className={`font-bold text-xs ${errors.year ? "text-red-500" : "text-slate-700"}`}>Ano de Referência</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+          {isLoadingInitialData ? (
+            <div className="flex h-full min-h-[300px] flex-col items-center justify-center gap-3">
+              <Loader2 className="h-8 w-8 animate-spin text-[#0D4F97]" />
+              <p className="text-sm font-medium text-slate-500">Carregando dados...</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 h-full">
+              <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-200 h-fit">
+                <h3 className="text-[#0D4F97] font-bold text-base mb-4 pb-2 border-b border-slate-100 flex items-center gap-2">
+                  <span className="bg-blue-50 p-1.5 rounded-lg text-[#0D4F97]"><FileText className="h-4 w-4" /></span>
+                  Dados Clínicos e Sociais
+                </h3>
+                <Form {...form}>
+                  <form id="health-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    {isCreateMode && (
+                      <FormField control={form.control} name="year" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className={`font-bold text-xs ${errors.year ? "text-red-500" : "text-slate-700"}`}>Ano de Referência</FormLabel>
+                          <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>
                             <SelectTrigger className={`bg-slate-50 h-10 text-sm ${errors.year ? "border-red-500 ring-red-500" : "border-slate-200"}`}>
                               <SelectValue placeholder="Selecione o ano" />
@@ -90,7 +97,7 @@ export default function AnnualRegistryEditModal({
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField control={form.control} name="bpc" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-slate-700 font-bold text-xs">Recebe BPC?</FormLabel>
+                        <FormLabel className="text-slate-700 font-bold text-xs">Possui BPC?</FormLabel>
                         <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl><SelectTrigger className="bg-slate-50 border-slate-200 h-10 text-sm"><SelectValue placeholder="Selecione" /></SelectTrigger></FormControl>
                           <SelectContent>
@@ -110,7 +117,7 @@ export default function AnnualRegistryEditModal({
                             {...field}
                             className={`bg-slate-50 h-10 text-sm ${errors.familyIncome ? "border-red-500 focus-visible:ring-red-500" : "border-slate-200"}`}
                             placeholder="R$ 0,00"
-                            value={field.value}
+                            value={field.value ?? ""}
                             onChange={(e) => handleMoneyChange(e, field.onChange)}
                           />
                         </FormControl>
@@ -122,10 +129,10 @@ export default function AnnualRegistryEditModal({
                   <div className="space-y-3">
                     <FormField control={form.control} name="diseases" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className={`font-bold text-xs ${errors.diseases ? "text-red-500" : "text-slate-700"}`}>Doenças</FormLabel>
+                        <FormLabel className={`font-bold text-xs ${errors.diseases ? "text-red-500" : "text-slate-700"}`}>Doenças (atuais e anteriores)</FormLabel>
                         <FormControl>
                           <div className={errors.diseases ? "border-red-500 border rounded-md" : ""}>
-                            <StringMultiSelect value={field.value || ""} onChange={field.onChange} placeholder="Digite doenças..." />
+                            <StringMultiSelect value={field.value || ""} onChange={field.onChange} placeholder="Ex.: Diabetes, Hipertensão, Catapora" />
                           </div>
                         </FormControl>
                         <FormMessage />
@@ -146,10 +153,10 @@ export default function AnnualRegistryEditModal({
 
                     <FormField control={form.control} name="continuousMedication" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className={`font-bold text-xs ${errors.continuousMedication ? "text-red-500" : "text-slate-700"}`}>Medicamentos</FormLabel>
+                        <FormLabel className={`font-bold text-xs ${errors.continuousMedication ? "text-red-500" : "text-slate-700"}`}>Medicação</FormLabel>
                         <FormControl>
                           <div className={errors.continuousMedication ? "border-red-500 border rounded-md" : ""}>
-                            <StringMultiSelect value={field.value || ""} onChange={field.onChange} placeholder="Digite medicamentos..." />
+                            <StringMultiSelect value={field.value || ""} onChange={field.onChange} placeholder="Digite a medicação..." />
                           </div>
                         </FormControl>
                         <FormMessage />
@@ -180,7 +187,7 @@ export default function AnnualRegistryEditModal({
 
                     <FormField control={form.control} name="serviceTypes" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className={`font-bold text-xs ${errors.serviceTypes ? "text-red-500" : "text-slate-700"} mb-1.5 block`}>Tipos de Atendimento</FormLabel>
+                        <FormLabel className={`font-bold text-xs ${errors.serviceTypes ? "text-red-500" : "text-slate-700"} mb-1.5 block`}>Tipo de Atendimento</FormLabel>
                         <FormControl>
                           <GenericDatabaseSelect value={field.value || []} onChange={field.onChange} endpoint="/apae-geral/api/service-types" labelSingular="Tipo" placeholder="Selecione tipos..." labelKey="area" menuPlacement="top" />
                         </FormControl>
@@ -220,11 +227,12 @@ export default function AnnualRegistryEditModal({
                             {MEDICAL_DOC_TYPES.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
                           </SelectContent>
                         </Select>
-                        <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".pdf,.jpg,.png,.jpeg" disabled={isUploading} />
-                        <Button variant="outline" className="w-full bg-white text-[#0D4F97] border-[#0D4F97]/20 hover:bg-[#0D4F97] hover:text-white h-10 transition-all text-sm" onClick={() => fileInputRef.current?.click()} disabled={isUploading}>
-                          {isUploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
-                          Selecionar Arquivo
-                        </Button>
+                        <DocumentUpload
+                          onFileChange={handleFileUpload}
+                          disabled={isUploading}
+                          showSelectedFile={false}
+                          clearInputOnSelect
+                        />
                       </div>
                     </div>
 
@@ -263,11 +271,12 @@ export default function AnnualRegistryEditModal({
               </div>
             </div>
           </div>
+          )}
         </div>
 
         <DialogFooter className="px-6 py-4 bg-white border-t border-slate-100 shrink-0 flex justify-end gap-3 z-10">
           <Button variant="ghost" onClick={() => onClose()} type="button" className="text-slate-500 h-10 px-5 text-sm">Cancelar</Button>
-          <Button form="health-form" type="submit" disabled={isSubmitting} className="text-white bg-[#0D4F97] hover:bg-[#0b427d] h-10 px-6 rounded-lg font-bold transition-all text-sm disabled:opacity-70">
+          <Button form="health-form" type="submit" disabled={isSubmitting || isLoadingInitialData} className="text-white bg-[#0D4F97] hover:bg-[#0b427d] h-10 px-6 rounded-lg font-bold transition-all text-sm disabled:opacity-70">
             {isSubmitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Salvando...</> : (isCreateMode ? "Criar Registro" : "Salvar Alterações")}
           </Button>
         </DialogFooter>

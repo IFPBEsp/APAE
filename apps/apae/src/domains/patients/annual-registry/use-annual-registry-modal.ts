@@ -1,19 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "react-toastify";
+import { validateDocumentFile } from "@/schemas/shared/document.schema";
 import { annualRegistryFormSchema, type AnnualRegistryFormValues } from "./annual-registry.schema";
 import {
   fetchDocumentsApi,
-  fetchPatientApi,
+  fetchLatestAnnualRegistryApi,
   uploadDocumentApi,
   createAnnualRegistryApi,
   updateAnnualRegistryApi,
-  updatePatientApi,
 } from "./annual-registry.api";
-import type { DocumentDTO, FullPatientData, AnnualRegistry, ServiceTypeItem } from "./annual-registry.types";
+import { toNullableString } from "@/domains/patients/shared/patient.utils";
+import type { DocumentDTO, AnnualRegistry, ServiceTypeItem } from "./annual-registry.types";
 
 interface UseAnnualRegistryModalParams {
   isOpen: boolean;
@@ -34,15 +35,74 @@ function formatCurrencyForDisplay(value: number | string) {
   return Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
-function cleanCurrency(value: string) {
-  if (!value) return "0.00";
-  return value.replace(/[^\d,]/g, "").replace(",", ".");
+function cleanCurrency(value?: string | null): number | null {
+  const digits = value?.replace(/\D/g, "") ?? "";
+  if (digits === "") return null;
+  return parseInt(digits, 10) / 100;
 }
 
-function cleanPatientData(data: Record<string, unknown>) {
-  if (!data) return {};
-  const { documents, annualRegistry, createdAt, updatedAt, deleted, isDeleted, age, ...rest } = data;
-  return rest;
+export function mapRegistryToFormValues(
+  year: string,
+  registry: AnnualRegistry | null,
+): AnnualRegistryFormValues {
+  const bpcString =
+    registry?.bpc === true || String(registry?.bpc).toLowerCase() === "true"
+      ? "true"
+      : "false";
+
+  const vaccineList = Array.isArray(registry?.vaccines)
+    ? registry.vaccines
+        .map((v: unknown) => (typeof v === "string" ? { name: v } : v))
+        .filter((v): v is { name?: string; label?: string; value?: string; id?: string | number } => {
+          if (!v || typeof v !== "object") return false;
+          const item = v as { name?: string; label?: string; value?: string };
+          const text = String(item.name ?? item.label ?? item.value ?? "").trim();
+          return text !== "" && text !== "Não informado";
+        })
+    : [];
+
+  const sourceServiceAreas = registry?.serviceAreas ?? [];
+  const serviceTypeList = Array.isArray(sourceServiceAreas)
+    ? sourceServiceAreas.map((s: ServiceTypeItem) => ({
+        id: s.id,
+        area: s.area || s.name,
+        name: s.name || s.area,
+      }))
+    : [];
+
+  const rawMedication =
+    registry?.continuousMedication ||
+    registry?.medications ||
+    registry?.medicamentos ||
+    "";
+  const medicationValue =
+    rawMedication.trim() === "Não informado" ? "" : rawMedication;
+
+  const diseasesValue =
+    registry?.diseases &&
+    registry.diseases.trim() !== "" &&
+    registry.diseases !== "Não informado"
+      ? registry.diseases
+      : "";
+
+  const allergiesValue =
+    registry?.allergies &&
+    registry.allergies.trim() !== "" &&
+    registry.allergies.trim() !== "Não informado"
+      ? registry.allergies
+      : "";
+
+  return {
+    year,
+    bpc: bpcString,
+    familyIncome: registry?.familyIncome ? formatCurrencyForDisplay(registry.familyIncome) : "",
+    diseases: diseasesValue,
+    continuousMedication: medicationValue,
+    allergies: allergiesValue,
+    disorders: registry?.disorders || [],
+    vaccines: vaccineList,
+    serviceTypes: serviceTypeList,
+  };
 }
 
 export function useAnnualRegistryModal({
@@ -54,11 +114,12 @@ export function useAnnualRegistryModal({
   onClose,
 }: UseAnnualRegistryModalParams) {
   const [documents, setDocuments] = useState<DocumentDTO[]>([]);
+  const [isInitialDataLoaded, setIsInitialDataLoaded] = useState(false);
   const [isLoadingDocs, setIsLoadingDocs] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [docType, setDocType] = useState("MEDICAL_REPORT");
-  const [fullPatientData, setFullPatientData] = useState<FullPatientData | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const isLoadingInitialData = isOpen && !isInitialDataLoaded;
 
   const form = useForm<AnnualRegistryFormValues>({
     resolver: zodResolver(annualRegistryFormSchema),
@@ -76,7 +137,9 @@ export function useAnnualRegistryModal({
     },
   });
 
-  const loadDocuments = async () => {
+  const { reset } = form;
+
+  const loadDocuments = useCallback(async () => {
     setIsLoadingDocs(true);
     try {
       const data = await fetchDocumentsApi(patientId, currentYear);
@@ -86,85 +149,51 @@ export function useAnnualRegistryModal({
     } finally {
       setIsLoadingDocs(false);
     }
-  };
-
-  const loadPatientData = async () => {
-    const data = await fetchPatientApi(patientId);
-    if (data) setFullPatientData(data);
-  };
+  }, [patientId, currentYear]);
 
   useEffect(() => {
-    if (isOpen && patientId) {
-      if (mode === "edit") loadDocuments();
-      else setDocuments([]);
-      loadPatientData();
+    if (!isOpen || !patientId) {
+      setIsInitialDataLoaded(false);
+      return;
     }
-  }, [isOpen, patientId, mode]);
 
-  useEffect(() => {
-    if (!isOpen) return;
+    let isCancelled = false;
+    setIsInitialDataLoaded(false);
 
-    if (mode === "edit" && initialData) {
-      const bpcString = initialData.bpc === true || String(initialData.bpc) === "true" ? "true" : "false";
-
-      const vaccineList = Array.isArray(fullPatientData?.vaccineNames)
-        ? fullPatientData.vaccineNames.map((v: unknown) => (typeof v === "string" ? { name: v } : v))
-        : [];
-
-      const sourceServiceAreas = initialData.serviceAreas ?? [];
-      const serviceTypeList = Array.isArray(sourceServiceAreas)
-        ? sourceServiceAreas.map((s: ServiceTypeItem) => ({ id: s.id, area: s.area || s.name, name: s.name || s.area }))
-        : [];
-
-      const medicationValue =
-        initialData.continuousMedication ||
-        initialData.medications ||
-        initialData.medicamentos ||
-        "";
-
-      form.reset({
-        year: currentYear,
-        bpc: bpcString,
-        familyIncome: initialData.familyIncome ? formatCurrencyForDisplay(initialData.familyIncome) : "",
-        diseases: initialData.diseases ?? "",
-        continuousMedication: medicationValue,
-        allergies: fullPatientData?.allergies ?? "",
-        disorders: initialData.disorders || [],
-        vaccines: vaccineList,
-        serviceTypes: serviceTypeList,
-      });
-    } else if (mode === "create") {
-      const vaccineList = Array.isArray(fullPatientData?.vaccineNames)
-        ? fullPatientData.vaccineNames.map((v: unknown) => (typeof v === "string" ? { name: v } : v))
-        : [];
-
-      const existingMedication =
-        (fullPatientData?.additionals?.medications) ||
-        (fullPatientData as Record<string, unknown>)?.continuousMedication ||
-        "";
-
-      const existingDiseases =
-        (fullPatientData?.additionals?.diseases) ||
-        (fullPatientData as Record<string, unknown>)?.diseases ||
-        "";
-
-      form.reset({
-        year: currentYearInt.toString(),
-        bpc: "false",
-        familyIncome: "",
-        diseases: existingDiseases as string,
-        continuousMedication: existingMedication as string,
-        allergies: fullPatientData?.allergies ?? "",
-        disorders: [],
-        vaccines: vaccineList,
-        serviceTypes: [],
-      });
+    if (mode === "edit") {
+      loadDocuments();
+    } else {
+      setDocuments([]);
     }
-  }, [initialData, fullPatientData, isOpen, mode, currentYear]);
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const loadInitialData = async () => {
+      try {
+        const latestRegistry =
+          mode === "create" ? await fetchLatestAnnualRegistryApi(patientId) : null;
+
+        if (isCancelled) return;
+
+        const registrySource = mode === "edit" ? initialData : latestRegistry;
+        const targetYear = mode === "create" ? currentYearInt.toString() : currentYear;
+
+        reset(mapRegistryToFormValues(targetYear, registrySource));
+      } finally {
+        if (!isCancelled) {
+          setIsInitialDataLoaded(true);
+        }
+      }
+    };
+
+    loadInitialData();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [isOpen, patientId, mode, currentYear, initialData, loadDocuments, reset]);
+
+  const handleFileUpload = async (file: File | null) => {
     if (!file) return;
+    if (validateDocumentFile(file)) return;
     setIsUploading(true);
     const formData = new FormData();
     formData.append("file", file);
@@ -175,7 +204,6 @@ export function useAnnualRegistryModal({
       await uploadDocumentApi(patientId, formData);
       toast.success("Documento anexado!");
       await loadDocuments();
-      if (fileInputRef.current) fileInputRef.current.value = "";
     } catch (error) {
       console.error("[handleFileUpload] Erro ao enviar documento:", error);
       toast.error("Erro ao enviar documento.");
@@ -188,27 +216,38 @@ export function useAnnualRegistryModal({
     e: React.ChangeEvent<HTMLInputElement>,
     onChange: (value: string) => void,
   ) => {
-    const value = e.target.value.replace(/\D/g, "");
+    const value = e.target.value.replace(/\D/g, "").replace(/^0+/, "");
     if (value === "") { onChange(""); return; }
     onChange((parseFloat(value) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
   };
 
   const onSubmit = async (data: AnnualRegistryFormValues) => {
+    if (isLoadingInitialData) return;
     toast.dismiss();
     try {
       const registryId = initialData?.id;
-      const income = parseFloat(cleanCurrency(data.familyIncome));
+      const income = cleanCurrency(data.familyIncome);
+      const medicationPayload = toNullableString(data.continuousMedication);
+
+      const vaccineList = (data.vaccines || [])
+        .map((v: Record<string, unknown>) => ({
+          name: String(v.name || v.label || v.value || "").trim(),
+          id: v.id,
+        }))
+        .filter((v) => v.name !== "" && v.name !== "Não informado");
 
       const regPayload = {
         bpc: data.bpc === "true",
         familyIncome: income,
-        diseases: data.diseases || "Nenhuma",
-        continuousMedication: data.continuousMedication || "Nenhum",
-        medications: data.continuousMedication || "Nenhum",
-        medicamentos: data.continuousMedication || "Nenhum",
+        diseases: data.diseases?.trim() || null,
+        allergies: toNullableString(data.allergies),
+        continuousMedication: medicationPayload,
+        medications: medicationPayload,
+        medicamentos: medicationPayload,
         disorders: (data.disorders || []).map((d: Record<string, unknown>) => ({ name: d.name || d.label || d.value, id: d.id })),
         serviceArea: (data.serviceTypes || []).map((s: Record<string, unknown>) => ({ id: s.id, area: s.area || s.name || s.label })),
         serviceAreas: (data.serviceTypes || []).map((s: Record<string, unknown>) => ({ id: s.id, area: s.area || s.name || s.label })),
+        vaccines: vaccineList,
         ano: parseInt(data.year),
         year: parseInt(data.year),
       };
@@ -233,18 +272,6 @@ export function useAnnualRegistryModal({
         throw new Error("Erro ao salvar registro no servidor.");
       }
 
-      if (fullPatientData) {
-        const vaccineList = (data.vaccines || []).map((v: Record<string, unknown>) => ({ name: v.name || v.label || v.value, id: v.id }));
-        const baseData = cleanPatientData(fullPatientData as Record<string, unknown>);
-        await updatePatientApi(patientId, {
-          ...baseData,
-          nationality: baseData.nationality || baseData.birthplace || "",
-          allergies: data.allergies || "Nenhuma",
-          vaccineNames: vaccineList,
-          continuousMedication: data.continuousMedication || "Nenhum",
-        });
-      }
-
       onClose(mode === "create" ? data.year : undefined);
       toast.success(mode === "create" ? "Registro criado com sucesso!" : "Alterações salvas!");
     } catch (error: unknown) {
@@ -257,11 +284,11 @@ export function useAnnualRegistryModal({
   return {
     form,
     documents,
+    isLoadingInitialData,
     isLoadingDocs,
     isUploading,
     docType,
     setDocType,
-    fileInputRef,
     handleFileUpload,
     handleMoneyChange,
     onSubmit,
