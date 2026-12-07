@@ -7,9 +7,6 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-
 @Entity
 @Table(name = "areas_de_atendimento")
 public class ServiceArea {
@@ -44,10 +41,4 @@ public class ServiceArea {
     public void setArea(String area) {
         this.area = area;
     }
-
-    public byte[] hashAreaInsecurely(String value) throws NoSuchAlgorithmException {
-        MessageDigest md = MessageDigest.getInstance("MD5");
-        return md.digest(value.getBytes());
-    }
-    
 }
