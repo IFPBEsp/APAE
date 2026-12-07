@@ -2,7 +2,12 @@
 
 Este documento explica como configurar e executar localmente os testes de ponta a ponta (E2E) do frontend APAE-Geral, escritos com [Playwright](https://playwright.dev/).
 
-Hoje a suíte cobre o caso **CT-PAC-01 — Cadastrar paciente completo**: o teste preenche as seis etapas do cadastro, envia o formulário e verifica o resultado. A verificação passa por todo o sistema: front, BFF, API, banco e MinIO.
+Hoje a suíte cobre o cadastro de paciente com dois casos. Cada um preenche as seis etapas, envia o formulário e verifica o resultado, passando por todo o sistema: front, BFF, API, banco e MinIO.
+
+| Caso | O que cobre |
+|---|---|
+| **CT-PAC-01 — Cadastrar paciente completo** | Todos os campos, inclusive os opcionais: NIS, RG com órgão e data de emissão, cópias de CPF, RG e certidão, certidão com matrícula (32 dígitos), dois parentes (um falecido) e remoção de parente, complemento, "Sem número?", comprovante de residência, BPC "Sim", paciente e aluno. Confere também o JSON enviado na parte `patient` e as partes de arquivo do multipart |
+| **CT-PAC-02 — Responsável reside com o paciente** | Caminhos que não cabem no mesmo envio do CT-PAC-01: endereço do paciente preenchido a partir do endereço do responsável (com "Sem número?"), certidão do modelo antigo (cartório, livro e folha), cadastro apenas como aluno, sem foto e sem campos opcionais |
 
 ## 1. Pré-requisitos
 
@@ -72,7 +77,7 @@ Dentro de `apps/apae`:
 pnpm test:e2e
 ```
 
-O resultado esperado é `2 passed`. O primeiro teste é o `auth.setup.ts`, que faz login e salva a sessão em `tests/e2e/.auth/apae-geral.json`. O segundo é o `CT-PAC-01`, que reaproveita essa sessão.
+O resultado esperado é `3 passed`. O primeiro teste é o `auth.setup.ts`, que faz login e salva a sessão em `tests/e2e/.auth/apae-geral.json`. Os demais são os casos CT-PAC-01 e CT-PAC-02, que reaproveitam essa sessão.
 
 Para verificar se o teste é estável (sem falhas intermitentes), rode três vezes seguidas:
 
@@ -110,7 +115,7 @@ O arquivo fica em `test-results/<nome-do-teste>/video.webm` e também aparece no
 
 ## 5. Dados criados pelo teste
 
-O `CT-PAC-01` cria um paciente real, com CPF gerado a cada execução para não colidir com execuções anteriores. Ao final, o `afterEach` exclui esse paciente (exclusão lógica via `PATCH` na API), mesmo que alguma verificação tenha falhado depois do envio.
+Cada caso cria um paciente real, com CPF (e, no CT-PAC-01, RG) gerado a cada execução para não colidir com execuções anteriores: o RG é único no banco mesmo após a exclusão lógica. Ao final, o `afterEach` exclui esse paciente (exclusão lógica via `PATCH` na API), mesmo que alguma verificação tenha falhado depois do envio.
 
 ## 6. Estrutura dos arquivos
 
@@ -120,9 +125,9 @@ Todos os caminhos são relativos a `apps/apae`.
 |---|---|
 | `playwright.config.ts` | Configuração: URL base, projetos `setup` e `chromium`, proteção contra ambiente remoto |
 | `tests/e2e/auth.setup.ts` | Login e gravação da sessão |
-| `tests/e2e/cadastro-paciente.spec.ts` | O caso CT-PAC-01, com um `test.step` por etapa |
+| `tests/e2e/cadastro-paciente.spec.ts` | Os casos CT-PAC-01 e CT-PAC-02, com um `test.step` por etapa |
 | `tests/e2e/pages/` | Page objects, um por etapa do cadastro |
-| `tests/e2e/fixtures/` | Massa de dados, gerador de CPF, foto e PDF usados nos uploads |
+| `tests/e2e/fixtures/` | Massa de dados de cada caso, geradores de CPF e RG, foto e PDF usados nos uploads |
 | `tests/e2e/helpers/` | Login, leitura do token da sessão e exclusão do paciente criado |
 
 ## 7. Problemas comuns
