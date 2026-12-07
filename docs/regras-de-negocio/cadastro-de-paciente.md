@@ -50,9 +50,10 @@ Regras da navegação:
  
 A edição (`/patients/{id}/edit/{etapa}`) reaproveita as mesmas páginas, com estas diferenças:
  
-- Os dados vêm de `GET /patients/{id}` ao abrir a tela.
-- Não há campos de arquivo nas etapas. A foto é trocada à parte (`PUT /patients/{id}/photo`) e os documentos na tela de documentos.
-- Na etapa "Saúde e Social" só aparecem **vacinas** e **alergias**. Os demais campos dessa etapa pertencem ao registro anual e são editados no modal do registro anual.
+- Ao abrir a tela, os dados vêm de `GET /patients/{id}` e os documentos pessoais já enviados, da listagem `personals`.
+- Nas etapas "Dados Pessoais" e "Endereço", a cópia do CPF, a do RG, a da certidão de nascimento e o comprovante de residência podem ser anexados ou substituídos. Eles são enviados ao salvar em "Perfil", um por vez, depois do `PUT /patients/{id}`: o documento que já existe é substituído (`PATCH /patients/{id}/documents/{documentId}`) e o que ainda não existe é enviado (`POST /patients/{id}/documents`, categoria `PERSONAL`). Se um envio falhar, a tela mostra o erro e para, mas os dados do paciente já foram salvos.
+- A foto é trocada na etapa "Perfil" e enviada ao salvar (`PUT /patients/{id}/photo`).
+- A etapa "Saúde e Social" mostra apenas o aviso de que essas informações são gerenciadas por ano no Registro Anual, na página de detalhes do paciente.
 - O envio é `PUT /patients/{id}` (JSON). Desmarcar "Paciente" de quem tem agendamentos ativos responde `400` `Cancele os agendamentos antes de desmarcar Paciente`.
  
 ## Rascunho
@@ -81,7 +82,7 @@ Os arquivos ficam de fora porque objetos `File` não podem ser gravados no `loca
  
 O que já estava gravado no estado é restaurado, e o usuário volta para a etapa em que estava.
  
-**Na edição:** tudo o que não foi salvo. O rascunho `apae_edit_cache_<id>` é gravado, mas ao recarregar a tela busca o paciente na API e esses dados substituem o rascunho.
+**Na edição:** tudo o que não foi salvo, inclusive os arquivos escolhidos. O rascunho `apae_edit_cache_<id>` é gravado, mas ao recarregar a tela busca o paciente na API e esses dados substituem o rascunho.
  
 ### O que se perde quando a sessão expira
  
@@ -154,7 +155,7 @@ Quando a API responde 401, o front leva ao login com `?sessionExpired=true` e **
  
 ### Saúde e Social
  
-No cadastro, os campos de transtornos, atendimento, BPC, renda, doenças e medicação formam o primeiro registro anual (`annualRegistry`).
+No cadastro, todos os campos desta etapa, menos o laudo, formam o primeiro registro anual (`annualRegistry`).
  
 | Campo | JSON | Front | Back | Migration |
 |---|---|---|---|---|
@@ -165,8 +166,8 @@ No cadastro, os campos de transtornos, atendimento, BPC, renda, doenças e medic
 | Renda familiar | `annualRegistry.familyIncome` | Opcional (no mínimo R$ 200,00, se preenchida) | Opcional (positiva, se preenchida) | V21 |
 | Doenças | `annualRegistry.diseases` | Opcional | Opcional | V17 |
 | Medicação contínua | `annualRegistry.continuousMedication` | Opcional | Opcional | |
-| Vacinas | `vaccineNames` | Opcional | Opcional. Cada nome precisa existir no cadastro de vacinas. | |
-| Alergias | `allergies` | Opcional | Opcional | V19 |
+| Vacinas | `annualRegistry.vaccines` | Opcional | Opcional. Cada nome precisa existir no cadastro de vacinas. | V25 |
+| Alergias | `annualRegistry.allergies` | Opcional | Opcional (até 255 caracteres) | V25 |
 | Ano do registro | `annualRegistry.year` | Preenchido com o ano atual | Obrigatório | |
  
 ### Perfil
@@ -179,7 +180,7 @@ No cadastro, os campos de transtornos, atendimento, BPC, renda, doenças e medic
  
 ## Registro anual
  
-Os dados que mudam de um ano para outro ficam na tabela `cadastros_anuais`, com **um registro por paciente por ano** (restrição `uk_cadastros_anuais_paciente_ano`). Cada registro guarda: BPC, renda familiar, doenças, medicação contínua, transtornos e tipos de atendimento. Alergias e vacinas ficam no paciente e valem para todos os anos.
+Os dados que mudam de um ano para outro ficam na tabela `cadastros_anuais`, com **um registro por paciente por ano** (restrição `uk_cadastros_anuais_paciente_ano`). Cada registro guarda: BPC, renda familiar, doenças, medicação contínua, transtornos, tipos de atendimento, alergias e vacinas. Alergias e vacinas passaram do paciente para o registro na migration V25, que copiou para cada registro existente as que estavam no paciente.
  
 ### Endpoints (`/patients/{id}/annual-registry`)
  
@@ -199,11 +200,11 @@ O primeiro registro é criado junto com o paciente, no `POST /patients`, com o a
 No detalhe do paciente, o botão de novo ano abre o modal do registro anual ([`use-annual-registry-modal.ts`](../../apps/apae/src/domains/patients/annual-registry/use-annual-registry-modal.ts)):
  
 1. O front busca os anos com registro e carrega o **mais recente**.
-2. O formulário vem preenchido com estes dados do registro mais recente: **BPC**, **renda familiar**, **doenças**, **medicação contínua**, **transtornos** e **tipos de atendimento**.
-3. **Alergias** e **vacinas** vêm do cadastro do paciente, não do registro.
+2. O formulário vem preenchido com estes dados do registro mais recente: **BPC**, **renda familiar**, **doenças**, **medicação contínua**, **transtornos**, **tipos de atendimento**, **alergias** e **vacinas**.
+3. Cada ano guarda as próprias alergias e vacinas: mudar esses campos no ano novo não altera os anos anteriores.
 4. **Documentos não são copiados.** Laudos e exames ficam guardados por ano, e a lista do ano novo começa vazia.
 5. O ano começa no ano atual e pode ser trocado (do próximo ano até 30 anos atrás).
-6. Ao salvar, o front cria o registro (`POST`) e depois atualiza alergias e vacinas no paciente (`PUT /patients/{id}`). Por isso, mudar alergias ou vacinas no modal muda o paciente em todos os anos.
+6. Ao salvar, o front envia tudo, inclusive alergias e vacinas, no próprio `POST` do registro. O cadastro do paciente não é alterado. Na edição de um ano existente, o envio é o `PUT /{registryId}`.
  
 Se o ano escolhido já tiver registro, a API responde `409` e o modal mostra `Este ano já possui um registro cadastrado.`
  
