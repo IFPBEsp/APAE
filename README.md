@@ -139,6 +139,7 @@ ao desenvolvimento. O comando pode ser repetido sem duplicá-los.
 - [Docker local](docs/docs-docker/DOCKER_LOCAL.md)
 - [Diagrama ER do banco](docs/docs-database/ER-squema.svg)
 - [Matriz de acesso](docs/matriz-de-acesso.md)
+- [Autenticação: login, sessão e recuperação de senha](docs/regras-de-negocio/autenticacao.md)
 - [Qualidade com SonarQube](docs/docs-quality/SONARQUBE.md)
 - [Testes E2E com Playwright](docs/docs-quality/TESTES_E2E.md)
 - [Testes do upload de profissional](docs/docs-tests/TESTS_UPLOAD_PROFISSIONAL.md)
