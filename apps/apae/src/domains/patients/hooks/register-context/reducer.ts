@@ -87,12 +87,12 @@ export const initialState: MembersRegisterState = {
     cpf: "",
     cpfFile: undefined,
     phone: "",
-    rg: { number: "", issuing: { body: "", date: null } },
+    rg: { number: "", issuing: { body: "", date: null }, file: undefined },
     cns: "",
     nis: "",
     birth: {
       certificate: "",
-      date: new Date(),
+      date: null,
       place: "",
       file: undefined,
       registryOffice: undefined,
@@ -110,6 +110,7 @@ export const initialState: MembersRegisterState = {
     complement: "",
     noNumber: false,
     district: "",
+    proofOfAddress: undefined,
   },
   additionals: {
     id: undefined,
@@ -140,5 +141,6 @@ export const initialState: MembersRegisterState = {
   },
   kinships: [],
   step: MembersRegisterStep.PERSONAL,
-  profile: { role: "patient", photo: undefined },
+  profile: { isPatient: true, isStudent: false, photo: undefined },
+  existingPersonalDocuments: {},
 };

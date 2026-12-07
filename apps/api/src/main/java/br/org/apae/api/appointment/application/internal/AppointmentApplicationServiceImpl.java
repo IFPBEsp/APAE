@@ -1,5 +1,6 @@
 package br.org.apae.api.appointment.application.internal;
 
+import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -9,7 +10,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -25,6 +25,7 @@ import br.org.apae.api.appointment.application.interfaces.AppointmentApplication
 import br.org.apae.api.appointment.domain.exceptions.AnnualRegistrationNotFound;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentAlreadyCancelledException;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentConflictException;
+import br.org.apae.api.appointment.domain.exceptions.AppointmentInactiveException;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentNotFoundException;
 import br.org.apae.api.appointment.domain.exceptions.ProfessionalUnavailableException;
 import br.org.apae.api.appointment.domain.model.Absence;
@@ -42,12 +43,10 @@ import br.org.apae.api.common.dto.appointment.response.appointment.TodayAppointm
 import br.org.apae.api.common.dto.patient.response.guardian.GuardianResponseDTO;
 import br.org.apae.api.common.dto.patient.response.patient.PatientResponseDTO;
 import br.org.apae.api.patient.application.mappers.ParentMapper;
-import br.org.apae.api.patient.application.mappers.VaccineMapper;
 import br.org.apae.api.patient.domain.model.AnnualRegistry;
 import br.org.apae.api.patient.domain.model.Guardian;
 import br.org.apae.api.patient.domain.model.Parent;
 import br.org.apae.api.patient.domain.model.Patient;
-import br.org.apae.api.patient.domain.model.Vaccine;
 import br.org.apae.api.patient.domain.repository.AnnualRegistryRepository;
 import br.org.apae.api.patient.domain.repository.GuardianRepository;
 import br.org.apae.api.patient.domain.repository.ParentRepository;
@@ -64,7 +63,6 @@ import jakarta.transaction.Transactional;
 @Transactional
 public class AppointmentApplicationServiceImpl implements AppointmentApplicationService {
 
-    public static final String APPOINTMENT_NOT_FOUND = "Appointment not found";
     private static final String PATIENT_NOT_FOUND = "Paciente não encontrado para o agendamento ";
     private static final String RESPONSIBLE_NOT_FOUND = "Responsável não encontrado para o paciente ";
     private final AppointmentRepository appointmentRepo;
@@ -76,8 +74,8 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
     private final GuardianRepository guardianRepo;
     private final ParentRepository parentRepo;
     private final AppointmentMapper mapper;
-    private final VaccineMapper vaccineMapper;
     private final ParentMapper parentMapper;
+    private final Clock clock;
 
     public AppointmentApplicationServiceImpl(
             AppointmentRepository appointmentRepo,
@@ -88,7 +86,8 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
             PatientRepository patientRepo,
             GuardianRepository guardianRepo,
             ParentRepository parentRepo,
-            AppointmentMapper mapper) {
+            AppointmentMapper mapper,
+            Clock clock) {
         this.appointmentRepo = appointmentRepo;
         this.generatedRepo = generatedRepo;
         this.registryRepo = registryRepo;
@@ -98,14 +97,14 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
         this.guardianRepo = guardianRepo;
         this.parentRepo = parentRepo;
         this.mapper = mapper;
-        this.vaccineMapper = new VaccineMapper();
         this.parentMapper = new ParentMapper();
+        this.clock = clock;
     }
 
     @Override
     public void create(CreateAppointmentDTO dto) {
-        LocalDate today = LocalDate.now();
-        LocalTime now = LocalTime.now();
+        LocalDate today = LocalDate.now(clock);
+        LocalTime now = LocalTime.now(clock);
 
         if (dto.initialDate().isBefore(today)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -116,8 +115,16 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
                     "O horário selecionado já passou.");
         }
 
+        patientRepo.findById(dto.patientId())
+                .filter(patient -> !patient.isPatient())
+                .ifPresent(patient -> {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "Esta pessoa está cadastrada apenas como aluno e não pode ser agendada. "
+                                    + "Edite o cadastro e marque \"Paciente\" para agendar.");
+                });
+
         AnnualRegistry annualRegistry = this.registryRepo
-                .findByPatientIdAndYear(dto.patientId(), Year.now().getValue())
+                .findByPatientIdAndYear(dto.patientId(), Year.now(clock).getValue())
                 .orElseThrow(AnnualRegistrationNotFound::new);
 
         HealthProfessional professional = this.professionalRepo
@@ -165,13 +172,12 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
 
             List<Parent> pais = parentRepo.findAllByPatientId(patient.getId());
             AddressResponseDTO adto = new AddressResponseDTO(patient.getAddress());
-            Set<Vaccine> vaccines = patient.getVaccines();
 
             PatientResponseDTO pdto = new PatientResponseDTO(
                     patient, adto,
                     new GuardianResponseDTO(guardian, adto),
                     pais.stream().map(parentMapper::toResponseDTO).toList(),
-                    vaccines.stream().map(vaccineMapper::toResponseDTO).collect(Collectors.toSet()), null);
+                    null);
 
             return mapper.toResponse(appointment, pdto);
         });
@@ -191,13 +197,12 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
 
             List<Parent> pais = parentRepo.findAllByPatientId(patient.getId());
             AddressResponseDTO adto = new AddressResponseDTO(patient.getAddress());
-            Set<Vaccine> vaccines = patient.getVaccines();
 
             PatientResponseDTO pdto = new PatientResponseDTO(
                     patient, adto,
                     new GuardianResponseDTO(guardian, adto),
                     pais.stream().map(parentMapper::toResponseDTO).collect(Collectors.toList()),
-                    vaccines.stream().map(vaccineMapper::toResponseDTO).collect(Collectors.toSet()), null);
+                    null);
 
             return mapper.toResponse(appointment, pdto);
         });
@@ -217,13 +222,12 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
 
             List<Parent> pais = parentRepo.findAllByPatientId(patient.getId());
             AddressResponseDTO adto = new AddressResponseDTO(patient.getAddress());
-            Set<Vaccine> vaccines = patient.getVaccines();
 
             PatientResponseDTO pdto = new PatientResponseDTO(
                     patient, adto,
                     new GuardianResponseDTO(guardian, adto),
                     pais.stream().map(parentMapper::toResponseDTO).collect(Collectors.toList()),
-                    vaccines.stream().map(vaccineMapper::toResponseDTO).collect(Collectors.toSet()), null);
+                    null);
 
             return mapper.toResponse(appointment, pdto);
         });
@@ -255,13 +259,12 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
 
         List<Parent> pais = parentRepo.findAllByPatientId(patient.getId());
         AddressResponseDTO adto = new AddressResponseDTO(patient.getAddress());
-        Set<Vaccine> vaccines = patient.getVaccines();
 
         PatientResponseDTO pdto = new PatientResponseDTO(
                 patient, adto,
                 new GuardianResponseDTO(guardian, adto),
                 pais.stream().map(parentMapper::toResponseDTO).collect(Collectors.toList()),
-                vaccines.stream().map(vaccineMapper::toResponseDTO).collect(Collectors.toSet()), null);
+                null);
 
         return mapper.toResponse(appointment, pdto);
     }
@@ -311,7 +314,7 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
 
     @Override
     public Page<TodayAppointmentsResponseDTO> listAppointmentForToday(LocalDate date, Pageable pageable) {
-        LocalDate target = (date != null) ? date : LocalDate.now();
+        LocalDate target = (date != null) ? date : LocalDate.now(clock);
         LocalDateTime start = target.atStartOfDay();
         LocalDateTime end = target.atTime(23, 59, 59);
 
@@ -325,7 +328,6 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
 
                 List<Parent> pais = parentRepo.findAllByPatientId(patient.getId());
                 AddressResponseDTO adto = new AddressResponseDTO(patient.getAddress());
-                Set<Vaccine> vaccines = patient.getVaccines();
 
                 boolean hasAbsence = this.absenceRepo.findByGeneratedAppointmentId(appointment.getId()).isPresent();
 
@@ -333,7 +335,7 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
                         patient, adto,
                         new GuardianResponseDTO(guardian, adto),
                         pais.stream().map(parentMapper::toResponseDTO).toList(),
-                        vaccines.stream().map(vaccineMapper::toResponseDTO).collect(Collectors.toSet()), null);
+                        null);
 
                 return mapper.toTodayResponseDTO(appointment, pdto, hasAbsence);
             } catch (Exception e) {
@@ -347,17 +349,41 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
             LocalDate queryStart, LocalDate queryEnd) {
 
         List<LocalDateTime> result = new ArrayList<>();
-        LocalDate date = ruleStart.isBefore(queryStart) ? queryStart : ruleStart;
+        LocalDate baseDate = ruleStart.isBefore(queryStart) ? queryStart : ruleStart;
+        LocalDate date = baseDate;
+        int step = 0;
 
         while (!date.isAfter(queryEnd)) {
             result.add(date.atTime(time));
+            step++;
             if (frequencyDays == 30) {
-                date = date.plusMonths(1);
+                date = baseDate.plusMonths(step);
             } else {
-                date = date.plusDays(frequencyDays);
+                date = baseDate.plusDays((long) frequencyDays * step);
             }
         }
         return result;
+    }
+
+    private LocalDate findNextOccurrenceOnOrAfter(LocalDate ruleStart, int frequencyDays, LocalDate referenceDate) {
+        if (!ruleStart.isBefore(referenceDate)) {
+            return ruleStart;
+        }
+        if (frequencyDays <= 0) {
+            return referenceDate;
+        }
+        if (frequencyDays == 30) {
+            int step = 0;
+            LocalDate date = ruleStart;
+            while (date.isBefore(referenceDate)) {
+                step++;
+                date = ruleStart.plusMonths(step);
+            }
+            return date;
+        }
+        long daysBetween = ChronoUnit.DAYS.between(ruleStart, referenceDate);
+        long steps = (daysBetween + frequencyDays - 1) / frequencyDays;
+        return ruleStart.plusDays(steps * frequencyDays);
     }
 
     public AppointmentResponseDTO update(UUID appointmentId, UpdateAppointmentDTO dto) {
@@ -370,18 +396,18 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
         }
 
         Appointment current = appointmentRepo.findById(appointmentId)
-                .orElseThrow(() -> new IllegalArgumentException("Rule not found"));
+                .orElseThrow(AppointmentNotFoundException::new);
 
         if (!current.isActive()) {
-            throw new IllegalStateException("Apenas agendamentos ativos podem ser editados");
+            throw new AppointmentInactiveException();
         }
 
         LocalDate startDate = dto.initialDate() != null ? dto.initialDate() : current.getInitialDate();
         Integer frequencyDays = dto.frequencyDays() != null ? dto.frequencyDays() : current.getFrequencyDays();
         LocalTime appointmentHour = dto.hour() != null ? dto.hour() : current.getHour();
 
-        LocalDate today = LocalDate.now();
-        LocalTime now = LocalTime.now();
+        LocalDate today = LocalDate.now(clock);
+        LocalTime now = LocalTime.now(clock);
 
         boolean dateChanged = dto.initialDate() != null && !dto.initialDate().isEqual(current.getInitialDate());
         boolean timeChanged = dto.hour() != null && !dto.hour().equals(current.getHour());
@@ -391,30 +417,39 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
                     "A nova data do agendamento não pode ser no passado.");
         }
 
-        if (startDate.isEqual(today) && appointmentHour.isBefore(now) && (dateChanged || timeChanged)) {
+        LocalDate cutoffDate = startDate.isBefore(today)
+                ? findNextOccurrenceOnOrAfter(current.getInitialDate(), current.getFrequencyDays(), today)
+                : startDate;
+
+        if (cutoffDate.isEqual(today) && appointmentHour.isBefore(now) && (dateChanged || timeChanged)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "O novo horário selecionado já passou.");
         }
 
-        validateProfessionalAvailability(current.getProfessional(), startDate, appointmentHour);
+        validateProfessionalAvailability(current.getProfessional(), cutoffDate, appointmentHour);
 
-        LocalDate end = startDate.plusYears(1);
-        List<LocalDateTime> projectedDates = calculateRecurrence(startDate, frequencyDays, appointmentHour, startDate, end);
+        LocalDate end = cutoffDate.plusYears(1);
+        List<LocalDateTime> projectedDates = calculateRecurrence(cutoffDate, frequencyDays, appointmentHour, cutoffDate, end);
         validateNoDuplicateAppointments(current.getAnnualRegistration().getPatientId(),
                 current.getProfessional().getId(), projectedDates, current.getId());
 
+        LocalDate previousEndDate = cutoffDate.minusDays(1);
+        if (previousEndDate.isBefore(current.getInitialDate())) {
+            previousEndDate = current.getInitialDate();
+        }
+
         current.setActive(false);
-        current.setEndDate(startDate.minusDays(1));
+        current.setEndDate(previousEndDate);
         appointmentRepo.save(current);
 
-        generatedRepo.deleteFutureByAppointmentId(current.getId(), startDate.atStartOfDay());
+        generatedRepo.deleteFutureByAppointmentId(current.getId(), cutoffDate.atStartOfDay());
 
         Appointment newRule = new Appointment(
                 current.getProfessional(),
                 current.getAnnualRegistration(),
                 frequencyDays,
                 appointmentHour,
-                startDate,
+                cutoffDate,
                 null);
         newRule = appointmentRepo.save(newRule);
 
@@ -423,7 +458,7 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
         appointmentRepo.save(current);
         appointmentRepo.save(newRule);
 
-        generateAppointments(newRule.getId(), startDate, end);
+        generateAppointments(newRule.getId(), cutoffDate, end);
 
         Patient patient = patientRepo.findByIdIncludingDeleted(newRule.getAnnualRegistration().getPatientId()).orElseThrow();
         Guardian guardian = guardianRepo.findByPatientId(patient.getId()).orElseThrow();
@@ -434,28 +469,28 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
                 patient, addressDTO,
                 new GuardianResponseDTO(guardian, addressDTO),
                 parents.stream().map(parentMapper::toResponseDTO).toList(),
-                patient.getVaccines().stream().map(vaccineMapper::toResponseDTO).collect(Collectors.toSet()), null);
+                null);
 
         return mapper.toResponse(newRule, patientDTO);
     }
 
     public GeneratedAppointmentResponseDTO reschedule(UUID generatedId, LocalDateTime newDateTime) {
         GeneratedAppointment appt = generatedRepo.findById(generatedId)
-                .orElseThrow(() -> new IllegalArgumentException(APPOINTMENT_NOT_FOUND));
+                .orElseThrow(AppointmentNotFoundException::new);
         appt.setOverriddenDateTime(newDateTime);
         return mapper.toGeneratedResponse(generatedRepo.save(appt));
     }
 
     public GeneratedAppointmentResponseDTO markAsPerformed(UUID generatedId) {
         GeneratedAppointment appt = generatedRepo.findById(generatedId)
-                .orElseThrow(() -> new IllegalArgumentException(APPOINTMENT_NOT_FOUND));
+                .orElseThrow(AppointmentNotFoundException::new);
         appt.setPerformed(true);
         return mapper.toGeneratedResponse(generatedRepo.save(appt));
     }
 
     public GeneratedAppointmentResponseDTO cancel(UUID generatedId, String reason) {
         GeneratedAppointment appt = generatedRepo.findById(generatedId)
-                .orElseThrow(() -> new IllegalArgumentException(APPOINTMENT_NOT_FOUND));
+                .orElseThrow(AppointmentNotFoundException::new);
         if (Boolean.TRUE.equals(appt.getCancelled())) throw new AppointmentAlreadyCancelledException();
         appt.setCancelled(true);
         appt.setCancellationReason(reason);
@@ -473,7 +508,7 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
     @Override
     public TodayAppointmentsResponseDTO findGeneratedAppointmentById(UUID id) {
         GeneratedAppointment appointment = generatedRepo.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Generated appointment not found with id: " + id));
+                .orElseThrow(AppointmentNotFoundException::new);
 
         Patient patient = patientRepo.findByIdIncludingDeleted(appointment.getPatientId())
                 .orElseThrow(() -> new EntityNotFoundException(
@@ -485,7 +520,6 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
 
         List<Parent> pais = parentRepo.findAllByPatientId(patient.getId());
         AddressResponseDTO adto = new AddressResponseDTO(patient.getAddress());
-        Set<Vaccine> vaccines = patient.getVaccines();
 
         Optional<Absence> absence = this.absenceRepo.findByGeneratedAppointmentId(id);
         Boolean hasAbsence = absence.isPresent();
@@ -494,7 +528,7 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
                 patient, adto,
                 new GuardianResponseDTO(guardian, adto),
                 pais.stream().map(parentMapper::toResponseDTO).toList(),
-                vaccines.stream().map(vaccineMapper::toResponseDTO).collect(Collectors.toSet()), null);
+                null);
 
         return mapper.toTodayResponseDTO(appointment, pdto, hasAbsence);
     }
@@ -548,7 +582,12 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
     @Override
     @Transactional
     public void deactivateAndRemoveFutureAppointments(UUID patientId) {
-        appointmentRepo.deactivateAllByPatientId(patientId, LocalDate.now());
-        generatedRepo.deleteFutureByPatientId(patientId, LocalDateTime.now());
+        appointmentRepo.deactivateAllByPatientId(patientId, LocalDate.now(clock));
+        generatedRepo.deleteFutureByPatientId(patientId, LocalDateTime.now(clock));
+    }
+
+    @Override
+    public boolean hasActiveAppointments(UUID patientId) {
+        return appointmentRepo.existsActiveByPatientId(patientId);
     }
 }

@@ -4,6 +4,7 @@
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import DocumentCategoriesCard from "@/domains/documents/shared/document-categories-card";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -19,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { bffFetchJson } from "@/lib/bff-client";
 import { calculateAge } from "@/lib/date";
 import { normalizeStateToUF } from "@/lib/states";
+import { getPatientRoleLabel } from "@/domains/patients/shared/patient.utils";
 
 const statusLabels: Record<PatientStatus, string> = {
   active: "Ativo",
@@ -40,7 +42,7 @@ const InfoRow: React.FC<InfoRowProps> = ({ label, value }) => {
 
   if (value === null || value === undefined || value === "") {
     displayValue = "Não informado";
-  } else if (label === "Recebe BPC?") {
+  } else if (label === "Possui BPC?") {
     displayValue = (value === true || String(value).toLowerCase() === 'true') ? "Sim" : "Não";
   } else if (label === "Renda Familiar" && typeof value === 'number') {
     displayValue = value.toLocaleString('pt-BR', {
@@ -74,9 +76,11 @@ export default function PersonDetailsPage() {
     bpc: boolean;
     familyIncome: number | null;
     diseases: string | null;
+    allergies?: string | null;
     continuousMedication: string | null;
     disorders?: { id?: string; name: string }[];
     serviceAreas?: { id?: string; area: string }[];
+    vaccines?: { id?: string; name: string }[];
   }
 
   const [person, setPerson] = useState<PatientResponse | null>(null);
@@ -177,7 +181,11 @@ export default function PersonDetailsPage() {
       setIsModalOpen(false);
       if (savedYear) {
           fetchYears().then(() => {
-              setSelectedYear(savedYear);
+              if (savedYear === selectedYear) {
+                  fetchRecord();
+              } else {
+                  setSelectedYear(savedYear);
+              }
               fetchPerson(true); 
           });
       } else {
@@ -202,6 +210,7 @@ export default function PersonDetailsPage() {
   }
 
   const hasRegistry = !!annualRegistry;
+  const years = existingYears.length > 0 ? existingYears : [new Date().getFullYear().toString()];
 
   return (
     <main className="container mx-auto p-4 md:p-6">
@@ -243,8 +252,7 @@ export default function PersonDetailsPage() {
             <InfoRow label="Idade" value={calculateAge(person.birthDate)} />
             <InfoRow label="Naturalidade" value={person.birthplace} />
             <InfoRow label="Contato" value={person.contact || "Não informado"} />
-            <InfoRow label="Alergias" value={person.allergies} />
-            <InfoRow label="Estudante?" value={person.isStudent} />
+            <InfoRow label="Vínculo" value={getPatientRoleLabel(person)} />
             <InfoRow label="Data de Cadastro" value={person.registrationDate} />
           </CardContent>
         </Card>
@@ -255,7 +263,7 @@ export default function PersonDetailsPage() {
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-4">
             <InfoRow label="CPF" value={person.cpf} />
             <InfoRow label="RG" value={person.rg} />
-            <InfoRow label="Orgão Emissor" value={person.issuingAgency} />
+            <InfoRow label="Órgão Emissor" value={person.issuingAgency} />
             <InfoRow label="Data de Emissão" value={person.issueDate} />
             <InfoRow label="CNS" value={person.cns} />
             <InfoRow label="NIS" value={person.nis} />
@@ -299,10 +307,11 @@ export default function PersonDetailsPage() {
                 <InfoRow label="Complemento" value={person.guardian.address?.complement} />
               </div>
             )}
+            {!!person.parents?.length && <p className="mb-2 px-2 font-bold text-base">Parentes</p>}
             {person.parents?.map((parent) => (
               <div key={parent.id} className="mb-2 p-2 border-t border-gray-200">
-                <p className="font-bold text-base">Parentes</p>
                 <InfoRow label="Nome" value={parent.name} />
+                <InfoRow label="RG" value={parent.rg} />
                 <InfoRow label="CPF" value={parent.cpf} />
                 <InfoRow label="Parentesco" value={parent.kinship}/>
                 <InfoRow label="Profissão" value={parent.profession?.trim() || null} />
@@ -314,7 +323,7 @@ export default function PersonDetailsPage() {
 
         {/* --- CARD DE SAÚDE DINÂMICO --- */}
         <Card className="w-full relative font-nunito">
-          <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <CardHeader className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <CardTitle className="text-[#0D4F97]">Informações de Saúde</CardTitle>
             <div className="flex flex-wrap items-center gap-2">
               <TooltipProvider>
@@ -345,47 +354,46 @@ export default function PersonDetailsPage() {
                     {!hasRegistry && !loadingRegistry && (<TooltipContent><p>Não existe registro para este ano.</p></TooltipContent>)}
                 </Tooltip>
               </TooltipProvider>
-              <div className="flex items-center gap-1 border border-gray-300 rounded-md px-2 py-1 h-8">
-                 <label htmlFor="year-select" className="text-sm font-semibold text-gray-600">Ano:</label>
-                <select
-                    id="year-select"
-                    value={selectedYear}
-                    onChange={(e) => setSelectedYear(e.target.value)}
-                    className="text-sm focus:outline-none bg-transparent"
-                >
-                    {existingYears.length > 0 ? (
-                        existingYears.map((year) => <option key={year} value={year}>{year}</option>)
-                    ) : (
-                        <option value={new Date().getFullYear()}>{new Date().getFullYear()}</option>
-                    )}
-                </select>
+              <div className="flex items-center gap-2">
+                <label htmlFor="year-select" className="text-sm font-medium text-gray-600">Ano:</label>
+                <Select value={selectedYear} onValueChange={setSelectedYear}>
+                  <SelectTrigger id="year-select" size="sm" className="w-20 bg-white border-gray-300 sm:w-24">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {years.map((year) => (
+                      <SelectItem key={year} value={year}>
+                        {year}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
           </CardHeader>
           
           <CardContent>
-            <InfoRow label="Alergias" value={person.allergies} />
-            <InfoRow
-              label="Vacinas"
-              value={
-                person.vaccineNames
-                  ?.map((v) => v.name?.trim())
-                  .filter(Boolean)
-                  .join(", ") || null
-              }
-            />
-            
-            <h3 className="font-bold text-base mt-4 pt-4 border-t text-[#0D4F97]">Registro Anual ({selectedYear})</h3>
+            <h3 className="font-bold text-base text-[#0D4F97]">Registro Anual ({selectedYear})</h3>
 
             {loadingRegistry ? (
               <div className="py-4 flex justify-center"><Loader2 className="h-6 w-6 animate-spin text-[#0D4F97]" /></div>
             ) : annualRegistry  ? (
               <div className="mt-2 animate-in fade-in slide-in-from-bottom-2">
-                <InfoRow label="Recebe BPC?" value={annualRegistry .bpc} />
-                <InfoRow label="Renda Familiar" value={annualRegistry .familyIncome} />
-                <InfoRow label="Tipo de Atendimento" value={annualRegistry .serviceAreas?.map((atendimento) => atendimento.area).join(", ")} />
-                <InfoRow label="Doenças" value={annualRegistry.diseases?.trim() || null} />
-                <InfoRow label="Medicamentos Contínuos" value={annualRegistry .continuousMedication} />
+                <InfoRow label="Possui BPC?" value={annualRegistry.bpc} />
+                <InfoRow label="Renda Familiar" value={annualRegistry.familyIncome} />
+                <InfoRow label="Tipo de Atendimento" value={annualRegistry.serviceAreas?.map((atendimento) => atendimento.area).join(", ")} />
+                <InfoRow label="Doenças (atuais e anteriores)" value={annualRegistry.diseases?.trim() || null} />
+                <InfoRow label="Alergias" value={annualRegistry.allergies?.trim() || null} />
+                <InfoRow label="Medicação" value={annualRegistry.continuousMedication} />
+                <InfoRow
+                  label="Vacinas"
+                  value={
+                    annualRegistry.vaccines
+                      ?.map((v) => v.name?.trim())
+                      .filter(Boolean)
+                      .join(", ") || null
+                  }
+                />
                 <InfoRow label="Transtornos" value={annualRegistry.disorders?.map((d) => d.name).join(", ")} />
               </div>
             ) : (

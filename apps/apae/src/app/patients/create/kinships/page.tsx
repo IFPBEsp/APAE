@@ -166,7 +166,7 @@ export default function MembersRegisterKinshipsPage() {
                   <FormLabel>RG do parente</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="12.345.678-9"
+                      placeholder="1234567"
                       maxLength={15}
                       value={field.value}
                       onChange={(e) => field.onChange(formatRG(e.target.value))}
@@ -201,7 +201,7 @@ export default function MembersRegisterKinshipsPage() {
               name={`kinships.${index}.cpf`}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>CPF do parente *</FormLabel>
+                  <FormLabel>CPF do parente</FormLabel>
                   <FormControl>
                     <Input
                       placeholder="000.000.000-00"

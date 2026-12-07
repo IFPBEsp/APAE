@@ -1,3 +1,5 @@
+import type { ProfileData } from "../hooks/register-context/types";
+
 const REGISTER_KEY = "apae_register_cache";
 const EDIT_PREFIX = "apae_edit_cache_";
 
@@ -34,6 +36,24 @@ export function loadDraft<T>(key: string, ownerId: string): T | null {
     localStorage.removeItem(key);
     return null;
   }
+}
+
+export function loadPatientDraft<T extends object>(key: string, ownerId: string) {
+  const draft = loadDraft<T & { profile?: Partial<ProfileData> & { role?: string } }>(
+    key,
+    ownerId,
+  );
+  if (!draft) return null;
+
+  const { isPatient, isStudent, role, photo } = draft.profile ?? {};
+  return {
+    ...draft,
+    profile: {
+      isPatient: isPatient ?? true,
+      isStudent: isStudent ?? (role === "student"),
+      photo,
+    },
+  };
 }
 
 function patientDraftKeys(): string[] {

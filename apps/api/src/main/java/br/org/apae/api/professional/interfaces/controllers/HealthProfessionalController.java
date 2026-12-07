@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import br.org.apae.api.documents.interfaces.validations.NotEmptyFiles;
-import br.org.apae.api.documents.interfaces.validations.ValidFileFormat;
 import br.org.apae.api.documents.interfaces.validations.ValidFileSize;
 import br.org.apae.api.documents.interfaces.validations.ValidImageFormat;
 
@@ -75,26 +74,6 @@ public interface HealthProfessionalController {
         @RequestParam(required = false) Boolean ativo,
         @PageableDefault(sort = "user.fullName", direction = Sort.Direction.ASC) Pageable pageable
     );
-
- /*  @Operation(summary = "Excluir profissional de saúde", description = "Remove um profissional de saúde pelo seu identificador (UUID).", responses = {
-      @ApiResponse(responseCode = "204", description = "Profissional excluído com sucesso", content = @Content),
-      @ApiResponse(responseCode = "404", description = "Profissional não encontrado", content = @Content),
-      @ApiResponse(responseCode = "500", description = "Erro interno no servidor", content = @Content)
-  })
-  
-  @DeleteMapping("/{id}")
-  ResponseEntity<Void> deleteHealthProfessional(@PathVariable UUID id);*/
-
-  @Operation(
-    summary = "Reativar profissional de saúde",
-    description = "Reativa um profissional previamente inativado.",
-    responses = {
-        @ApiResponse(responseCode = "204", description = "Profissional reativado com sucesso"),
-        @ApiResponse(responseCode = "404", description = "Profissional não encontrado")
-    })
-
-  @PatchMapping("/{id}/reactivate")
-  ResponseEntity<Void> reactivateHealthProfessional(@PathVariable UUID id);
 
   @Operation(summary = "Buscar profissional de saúde por ID", description = "Obtém os dados de um profissional de saúde específico através do seu identificador (UUID).", responses = {
       @ApiResponse(responseCode = "200", description = "Profissional encontrado", content = @Content(schema = @Schema(implementation = HealthProfessionalResponseDTO.class))),
@@ -150,7 +129,7 @@ public interface HealthProfessionalController {
   )
   ResponseEntity<Void> uploadProfessionalPhoto(
       @PathVariable UUID id,
-      @NotEmptyFiles @ValidFileSize @ValidFileFormat @RequestPart("file") MultipartFile file
+      @NotEmptyFiles @ValidFileSize @ValidImageFormat @RequestPart("file") MultipartFile file
   );
 
   @GetMapping("/{id}/available-times")

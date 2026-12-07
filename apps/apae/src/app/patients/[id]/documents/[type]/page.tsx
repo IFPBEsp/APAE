@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/select";
 
 const documentTypeTranslations: Record<string, string> = {
-  MEDICAL_REPORT: "Laudo Médico",
+  MEDICAL_REPORT: "Laudo",
   BIRTH_CERTIFICATE: "Certidão de Nascimento",
   CPF: "CPF",
   PRESCRIPTION: "Receita Médica",
@@ -27,6 +27,8 @@ const documentTypeTranslations: Record<string, string> = {
   SCHOOL_DOCUMENT: "Documento Escolar",
   PHOTO: "Foto",
   EXAMINATION: "Exame",
+  PROOF_OF_ADDRESS: "Comprovante de Residência",
+  RG: "RG",
   OTHER: "Outro",
 };
 
@@ -72,7 +74,6 @@ export default function DocumentTypePage() {
   const [replaceFile, setReplaceFile] = React.useState<File | null>(null);
   const [replaceLoading, setReplaceLoading] = React.useState(false);
 
-  // Generate a list of years (last 5 years + current year + next year)
   const availableYears = React.useMemo(() => {
     const currentYear = new Date().getFullYear();
     const years = [];
@@ -114,8 +115,11 @@ export default function DocumentTypePage() {
   const brandColor = "text-[#0d4f97]";
   const pageTitle = documentCategory[category] || "Documentos";
   const isReplaceableDocument = (file: FileItem) =>
-    file.category === "MEDICAL" &&
-    ["MEDICAL_REPORT"].includes(file.type);
+    (file.category === "MEDICAL" && file.type === "MEDICAL_REPORT") ||
+    (file.category === "PERSONAL" &&
+      ["RG", "CPF", "BIRTH_CERTIFICATE", "PROOF_OF_ADDRESS"].includes(
+        file.type,
+      ));
 
   const openReplaceModal = (file: FileItem) => {
     setReplaceTarget(file);

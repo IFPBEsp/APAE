@@ -41,10 +41,11 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { ProfessionalListAvatar } from "@/domains/professional/components/ProfessionalListAvatar";
 
-import { useFetchProfessionals } from "@/domains/professional/hooks/use-fetch-profissional";
-import { useInactivateProfessional } from "@/domains/professional/hooks/use-inactivate-profissional";
-import { useActivateProfessional } from "@/domains/professional/hooks/use-activate-profissional";
+import { useFetchProfessionals } from "@/domains/professional/hooks/use-fetch-professionals";
+import { useInactivateProfessional } from "@/domains/professional/hooks/use-inactivate-professional";
+import { useActivateProfessional } from "@/domains/professional/hooks/use-activate-professional";
 import { toast } from "react-toastify";
 import {
   filterProfessionals,
@@ -163,7 +164,12 @@ export default function VisualizationProfessionalPage() {
                 {displayList.length > 0 ? (
                   displayList.map((prof) => (
                     <TableRow key={prof.id}>
-                      <TableCell className="font-medium">{prof.name}</TableCell>
+                      <TableCell className="font-medium">
+                        <div className="flex items-center gap-3">
+                          <ProfessionalListAvatar name={prof.name} profilePhotoUrl={prof.profilePhotoUrl} />
+                          <span className="min-w-0 truncate">{prof.name}</span>
+                        </div>
+                      </TableCell>
                       <TableCell>{prof.professionalDocument}</TableCell>
                       <TableCell>{prof.serviceArea.area}</TableCell>
                       <TableCell className="hidden md:table-cell">

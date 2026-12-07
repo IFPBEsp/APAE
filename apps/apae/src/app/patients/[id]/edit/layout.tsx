@@ -18,10 +18,11 @@ import { bffFetchJson } from "@/lib/bff-client";
 import { normalizeStateToUF } from "@/lib/states";
 import { formatBirthCertificate } from "@/lib/formats";
 import { mapParentProfessionToForm } from "@/domains/patients/shared/patient.utils";
+import { fetchPatientPersonalDocuments } from "@/domains/patients/shared/personal-documents";
 
 interface ParentData {
   name?: string;
-  cpf?: string;
+  cpf?: string | null;
   rg?: string | null;
   profession?: string | null;
   isAlive?: boolean;
@@ -55,10 +56,9 @@ interface EditPatientData {
   birthDate?: string;
   birthplace?: string;
   nationality?: string;
-  allergies?: string;
   isStudent?: boolean;
+  isPatient?: boolean;
   address?: EditPatientAddress;
-  vaccineNames?: { name?: string }[];
   guardian?: {
     name?: string;
     contact?: string | null;
@@ -79,10 +79,19 @@ function EditPatientDataLoader({ children }: { children: React.ReactNode }) {
 
     async function load() {
       try {
-        const data = await bffFetchJson<EditPatientData>(
-          `/apae-geral/api/patients/${id}`,
-          { cache: "no-store" },
-        );
+        const [data, existingPersonalDocuments] = await Promise.all([
+          bffFetchJson<EditPatientData>(
+            `/apae-geral/api/patients/${id}`,
+            { cache: "no-store" },
+          ),
+          fetchPatientPersonalDocuments(String(id)).catch((error) => {
+            console.error(
+              "Erro ao buscar documentos pessoais do paciente:",
+              error,
+            );
+            return {};
+          }),
+        ]);
 
         const mappedData: MembersRegisterState = {
           personal: {
@@ -105,7 +114,7 @@ function EditPatientDataLoader({ children }: { children: React.ReactNode }) {
               certificate: formatBirthCertificate(
                 data.birthCertificateNumber || "",
               ),
-              date: parseCivilDate(data.birthDate) || new Date(),
+              date: parseCivilDate(data.birthDate) ?? null,
               place: data.birthplace || data.nationality || "",
               registryOffice: data.registryOffice || "",
               book: data.book || "",
@@ -126,12 +135,8 @@ function EditPatientDataLoader({ children }: { children: React.ReactNode }) {
           additionals: {
             diseases: "",
             medications: "",
-            vaccines:
-              data.vaccineNames
-                ?.map((v: { name?: string }) => v.name?.trim() || "")
-                .filter((name) => name !== "" && name !== "Não informado") ||
-              [],
-            allergies: data.allergies || "",
+            vaccines: [],
+            allergies: "",
             disability: { types: [], report: undefined },
             care: { types: [] },
             bpc: false,
@@ -169,9 +174,11 @@ function EditPatientDataLoader({ children }: { children: React.ReactNode }) {
                 p.kinship === data.guardian?.kinship,
             })) || [],
           profile: {
-            role: data.isStudent ? "student" : "patient",
+            isPatient: data.isPatient ?? true,
+            isStudent: data.isStudent ?? false,
             photo: undefined,
           },
+          existingPersonalDocuments,
           step: pathname.split("/").pop() as MembersRegisterStep,
         };
 

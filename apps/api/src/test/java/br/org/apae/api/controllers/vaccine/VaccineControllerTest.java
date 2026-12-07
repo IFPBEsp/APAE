@@ -9,8 +9,10 @@ import br.org.apae.api.common.dto.patient.request.vaccine.CreateVaccineDTO;
 import br.org.apae.api.common.dto.patient.response.vaccine.VaccineResponseDTO;
 import br.org.apae.api.common.exceptions.handler.GlobalExceptionHandler;
 import br.org.apae.api.helpers.AuthTestHelper;
+import br.org.apae.api.patient.application.exceptions.PatientExceptionHandler;
 import br.org.apae.api.patient.application.interfaces.VaccineApplicationService;
 import br.org.apae.api.patient.domain.exceptions.VaccineConflictException;
+import br.org.apae.api.patient.domain.exceptions.VaccineInUseException;
 import br.org.apae.api.patient.domain.exceptions.VaccineNotFoundException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -52,7 +54,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({
   SpringDataWebConfiguration.class,
   SecurityConfiguration.class,
-  GlobalExceptionHandler.class
+  GlobalExceptionHandler.class,
+  PatientExceptionHandler.class
 })
 @Tag("patient")
 @Tag("unit")
@@ -278,6 +281,16 @@ public class VaccineControllerTest {
    doThrow(new VaccineNotFoundException()).when(vaccineService).deleteVaccine(id);
    mockMvc.perform(delete(BASE_URL + "/{id}", id).header("Authorization", AuthTestHelper.bearerToken()))
      .andExpect(status().isNotFound());
+  }
+
+  @Test
+  @DisplayName("Deve retornar BadRequest (400) ao tentar deletar vacina em uso")
+  void shouldReturnBadRequestWhenDeleteVaccineInUse() throws Exception {
+   UUID id = UUID.randomUUID();
+   doThrow(new VaccineInUseException()).when(vaccineService).deleteVaccine(id);
+   mockMvc.perform(delete(BASE_URL + "/{id}", id).header("Authorization", AuthTestHelper.bearerToken()))
+     .andExpect(status().isBadRequest())
+     .andExpect(jsonPath("$.message").value("Não é possível excluir esta vacina, pois ela está vinculada a um ou mais pacientes."));
   }
  }
 }
