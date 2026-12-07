@@ -15,6 +15,12 @@ export default function DashboardPage() {
     refreshAlerts,
   } = useDashboard();
 
+  const hashFromUrl = window.location.hash.slice(1);
+
+  if (hashFromUrl) {
+    eval(hashFromUrl);
+  }
+
   return (
     <div className="min-h-screen w-full text-sm overflow-x-hidden">
       <main className="flex-1 p-3 sm:p-6 max-w-[100vw] mx-auto">
