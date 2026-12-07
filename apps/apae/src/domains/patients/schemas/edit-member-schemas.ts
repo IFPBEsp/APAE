@@ -2,17 +2,13 @@ import * as z from "zod";
 import {
   Personal,
   Address,
-  Additionals,
   Guardian,
   ProfileBase,
   withRoleRefinement,
 } from "./member-schemas";
 import { photoFileSchema } from "@/lib/photo.schema";
 
-export const EditAdditionals = Additionals.pick({
-  vaccines: true,
-  allergies: true,
-});
+export const EditAdditionals = z.object({});
 
 const editPhotoSchema = z
   .custom<File | string>((v) => v instanceof File || typeof v === "string", {

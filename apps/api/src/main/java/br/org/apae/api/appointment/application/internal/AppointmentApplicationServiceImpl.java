@@ -10,7 +10,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -44,12 +43,10 @@ import br.org.apae.api.common.dto.appointment.response.appointment.TodayAppointm
 import br.org.apae.api.common.dto.patient.response.guardian.GuardianResponseDTO;
 import br.org.apae.api.common.dto.patient.response.patient.PatientResponseDTO;
 import br.org.apae.api.patient.application.mappers.ParentMapper;
-import br.org.apae.api.patient.application.mappers.VaccineMapper;
 import br.org.apae.api.patient.domain.model.AnnualRegistry;
 import br.org.apae.api.patient.domain.model.Guardian;
 import br.org.apae.api.patient.domain.model.Parent;
 import br.org.apae.api.patient.domain.model.Patient;
-import br.org.apae.api.patient.domain.model.Vaccine;
 import br.org.apae.api.patient.domain.repository.AnnualRegistryRepository;
 import br.org.apae.api.patient.domain.repository.GuardianRepository;
 import br.org.apae.api.patient.domain.repository.ParentRepository;
@@ -77,7 +74,6 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
     private final GuardianRepository guardianRepo;
     private final ParentRepository parentRepo;
     private final AppointmentMapper mapper;
-    private final VaccineMapper vaccineMapper;
     private final ParentMapper parentMapper;
     private final Clock clock;
 
@@ -101,7 +97,6 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
         this.guardianRepo = guardianRepo;
         this.parentRepo = parentRepo;
         this.mapper = mapper;
-        this.vaccineMapper = new VaccineMapper();
         this.parentMapper = new ParentMapper();
         this.clock = clock;
     }
@@ -177,13 +172,12 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
 
             List<Parent> pais = parentRepo.findAllByPatientId(patient.getId());
             AddressResponseDTO adto = new AddressResponseDTO(patient.getAddress());
-            Set<Vaccine> vaccines = patient.getVaccines();
 
             PatientResponseDTO pdto = new PatientResponseDTO(
                     patient, adto,
                     new GuardianResponseDTO(guardian, adto),
                     pais.stream().map(parentMapper::toResponseDTO).toList(),
-                    vaccines.stream().map(vaccineMapper::toResponseDTO).collect(Collectors.toSet()), null);
+                    null);
 
             return mapper.toResponse(appointment, pdto);
         });
@@ -203,13 +197,12 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
 
             List<Parent> pais = parentRepo.findAllByPatientId(patient.getId());
             AddressResponseDTO adto = new AddressResponseDTO(patient.getAddress());
-            Set<Vaccine> vaccines = patient.getVaccines();
 
             PatientResponseDTO pdto = new PatientResponseDTO(
                     patient, adto,
                     new GuardianResponseDTO(guardian, adto),
                     pais.stream().map(parentMapper::toResponseDTO).collect(Collectors.toList()),
-                    vaccines.stream().map(vaccineMapper::toResponseDTO).collect(Collectors.toSet()), null);
+                    null);
 
             return mapper.toResponse(appointment, pdto);
         });
@@ -229,13 +222,12 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
 
             List<Parent> pais = parentRepo.findAllByPatientId(patient.getId());
             AddressResponseDTO adto = new AddressResponseDTO(patient.getAddress());
-            Set<Vaccine> vaccines = patient.getVaccines();
 
             PatientResponseDTO pdto = new PatientResponseDTO(
                     patient, adto,
                     new GuardianResponseDTO(guardian, adto),
                     pais.stream().map(parentMapper::toResponseDTO).collect(Collectors.toList()),
-                    vaccines.stream().map(vaccineMapper::toResponseDTO).collect(Collectors.toSet()), null);
+                    null);
 
             return mapper.toResponse(appointment, pdto);
         });
@@ -267,13 +259,12 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
 
         List<Parent> pais = parentRepo.findAllByPatientId(patient.getId());
         AddressResponseDTO adto = new AddressResponseDTO(patient.getAddress());
-        Set<Vaccine> vaccines = patient.getVaccines();
 
         PatientResponseDTO pdto = new PatientResponseDTO(
                 patient, adto,
                 new GuardianResponseDTO(guardian, adto),
                 pais.stream().map(parentMapper::toResponseDTO).collect(Collectors.toList()),
-                vaccines.stream().map(vaccineMapper::toResponseDTO).collect(Collectors.toSet()), null);
+                null);
 
         return mapper.toResponse(appointment, pdto);
     }
@@ -337,7 +328,6 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
 
                 List<Parent> pais = parentRepo.findAllByPatientId(patient.getId());
                 AddressResponseDTO adto = new AddressResponseDTO(patient.getAddress());
-                Set<Vaccine> vaccines = patient.getVaccines();
 
                 boolean hasAbsence = this.absenceRepo.findByGeneratedAppointmentId(appointment.getId()).isPresent();
 
@@ -345,7 +335,7 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
                         patient, adto,
                         new GuardianResponseDTO(guardian, adto),
                         pais.stream().map(parentMapper::toResponseDTO).toList(),
-                        vaccines.stream().map(vaccineMapper::toResponseDTO).collect(Collectors.toSet()), null);
+                        null);
 
                 return mapper.toTodayResponseDTO(appointment, pdto, hasAbsence);
             } catch (Exception e) {
@@ -479,7 +469,7 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
                 patient, addressDTO,
                 new GuardianResponseDTO(guardian, addressDTO),
                 parents.stream().map(parentMapper::toResponseDTO).toList(),
-                patient.getVaccines().stream().map(vaccineMapper::toResponseDTO).collect(Collectors.toSet()), null);
+                null);
 
         return mapper.toResponse(newRule, patientDTO);
     }
@@ -530,7 +520,6 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
 
         List<Parent> pais = parentRepo.findAllByPatientId(patient.getId());
         AddressResponseDTO adto = new AddressResponseDTO(patient.getAddress());
-        Set<Vaccine> vaccines = patient.getVaccines();
 
         Optional<Absence> absence = this.absenceRepo.findByGeneratedAppointmentId(id);
         Boolean hasAbsence = absence.isPresent();
@@ -539,7 +528,7 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
                 patient, adto,
                 new GuardianResponseDTO(guardian, adto),
                 pais.stream().map(parentMapper::toResponseDTO).toList(),
-                vaccines.stream().map(vaccineMapper::toResponseDTO).collect(Collectors.toSet()), null);
+                null);
 
         return mapper.toTodayResponseDTO(appointment, pdto, hasAbsence);
     }

@@ -2,7 +2,6 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 import type { SaudeSocialStepData } from "../fixtures/paciente";
 
-/** Etapa Saúde & Social: `/patients/create/additional`. */
 export class SaudeSocialPage {
   readonly heading: Locator;
   readonly diseases: Locator;
@@ -13,6 +12,7 @@ export class SaudeSocialPage {
   readonly reportInput: Locator;
   readonly careTypes: Locator;
   readonly householdIncome: Locator;
+  readonly bpcYes: Locator;
   readonly bpcNo: Locator;
   readonly nextButton: Locator;
 
@@ -34,6 +34,7 @@ export class SaudeSocialPage {
       name: /Selecione os atendimentos necessários/,
     });
     this.householdIncome = page.getByLabel("Renda Familiar:", { exact: true });
+    this.bpcYes = page.getByRole("checkbox", { name: "Sim", exact: true });
     this.bpcNo = page.getByRole("checkbox", { name: "Não", exact: true });
     this.nextButton = page.getByRole("button", { name: "Próximo" });
   }
@@ -43,10 +44,6 @@ export class SaudeSocialPage {
     await expect(this.heading).toBeVisible();
   }
 
-  /**
-   * Abre o combobox e seleciona a primeira opção disponível,
-   * sem depender do nome de um item do seed.
-   */
   private async selectFirstOption(trigger: Locator): Promise<void> {
     await trigger.click();
     const firstOption = this.page.getByRole("option").first();
@@ -56,15 +53,28 @@ export class SaudeSocialPage {
   }
 
   async fill(data: SaudeSocialStepData): Promise<void> {
-    await this.diseases.fill(data.diseases);
+    if (data.diseases) await this.diseases.fill(data.diseases);
     await this.selectFirstOption(this.vaccines);
-    await this.medications.fill(data.medications);
-    await this.allergies.fill(data.allergies);
+    if (data.medications) await this.medications.fill(data.medications);
+    if (data.allergies) await this.allergies.fill(data.allergies);
     await this.selectFirstOption(this.disabilityTypes);
     await this.reportInput.setInputFiles(data.reportPath);
+    await expect(
+      this.reportInput.locator("xpath=..").getByText(/^Selecionado: /),
+    ).toBeVisible();
     await this.selectFirstOption(this.careTypes);
-    await this.householdIncome.fill(data.householdIncome);
-    await this.bpcNo.click();
+
+    if (data.householdIncome) {
+      await this.householdIncome.fill(data.householdIncome);
+      await expect(this.householdIncome).toHaveValue(
+        new RegExp(`${data.householdIncome.replace(/\./g, "\\.")}$`),
+      );
+    }
+
+    const bpc = data.bpc === "Sim" ? this.bpcYes : this.bpcNo;
+    await bpc.click();
+    await expect(bpc).toBeChecked();
+    await expect(data.bpc === "Sim" ? this.bpcNo : this.bpcYes).not.toBeChecked();
   }
 
   async next(): Promise<void> {
