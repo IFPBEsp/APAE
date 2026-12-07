@@ -55,11 +55,9 @@ interface EditPatientData {
   birthDate?: string;
   birthplace?: string;
   nationality?: string;
-  allergies?: string;
   isStudent?: boolean;
   isPatient?: boolean;
   address?: EditPatientAddress;
-  vaccineNames?: { name?: string }[];
   guardian?: {
     name?: string;
     contact?: string | null;
@@ -127,12 +125,8 @@ function EditPatientDataLoader({ children }: { children: React.ReactNode }) {
           additionals: {
             diseases: "",
             medications: "",
-            vaccines:
-              data.vaccineNames
-                ?.map((v: { name?: string }) => v.name?.trim() || "")
-                .filter((name) => name !== "" && name !== "Não informado") ||
-              [],
-            allergies: data.allergies || "",
+            vaccines: [],
+            allergies: "",
             disability: { types: [], report: undefined },
             care: { types: [] },
             bpc: false,
