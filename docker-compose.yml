@@ -138,6 +138,7 @@ services:
       - "3000:3000"
     environment:
       - NODE_ENV=production
+      - API_URL=http://apae-geral-backend:8080/apae-geral/api
       - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-/apae-geral/api}
     depends_on:
       - apae-geral-backend
