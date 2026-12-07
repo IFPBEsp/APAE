@@ -2,32 +2,64 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 import type { KinshipStepData } from "../fixtures/paciente";
 
-/** Etapa Parentesco: `/patients/create/kinships`. Preenche um único parente. */
+
 export class ParentescoPage {
   readonly heading: Locator;
   readonly addKinshipButton: Locator;
-  readonly name: Locator;
-  readonly cpf: Locator;
-  readonly occupation: Locator;
-  readonly type: Locator;
-  readonly aliveYes: Locator;
-  readonly aliveNo: Locator;
-  readonly legalGuardian: Locator;
+  readonly residesWithPatient: Locator;
   readonly nextButton: Locator;
 
   constructor(private readonly page: Page) {
     this.heading = page.getByRole("heading", { name: "Dados dos Parentes" });
     this.addKinshipButton = page.getByRole("button", { name: "Adicionar Parente" });
-    this.name = page.getByLabel("Nome Completo *", { exact: true });
-    this.cpf = page.getByLabel("CPF do parente", { exact: true });
-    this.occupation = page.getByLabel("Profissão?", { exact: true });
-    this.type = page.getByLabel("Parentesco *", { exact: true });
-    this.aliveYes = page.getByRole("checkbox", { name: "Sim", exact: true });
-    this.aliveNo = page.getByRole("checkbox", { name: "Não", exact: true });
-    this.legalGuardian = page.getByRole("checkbox", {
-      name: "Este parente é o Responsável Legal do paciente?",
+    this.residesWithPatient = page.getByRole("checkbox", {
+      name: "Esse Responsável Legal reside junto com o Paciente?",
     });
     this.nextButton = page.getByRole("button", { name: "Próximo" });
+  }
+
+  get names(): Locator {
+    return this.page.getByLabel("Nome Completo *", { exact: true });
+  }
+
+  name(index: number): Locator {
+    return this.names.nth(index);
+  }
+
+  rg(index: number): Locator {
+    return this.page.getByLabel("RG do parente", { exact: true }).nth(index);
+  }
+
+  cpf(index: number): Locator {
+    return this.page.getByLabel("CPF do parente", { exact: true }).nth(index);
+  }
+
+  occupation(index: number): Locator {
+    return this.page.getByLabel("Profissão?", { exact: true }).nth(index);
+  }
+
+  type(index: number): Locator {
+    return this.page.getByLabel("Parentesco *", { exact: true }).nth(index);
+  }
+
+  aliveYes(index: number): Locator {
+    return this.page.getByRole("checkbox", { name: "Sim", exact: true }).nth(index);
+  }
+
+  aliveNo(index: number): Locator {
+    return this.page.getByRole("checkbox", { name: "Não", exact: true }).nth(index);
+  }
+
+  legalGuardian(index: number): Locator {
+    return this.page
+      .getByRole("checkbox", {
+        name: "Este parente é o Responsável Legal do paciente?",
+      })
+      .nth(index);
+  }
+
+  removeButton(index: number): Locator {
+    return this.page.getByRole("button", { name: "Remover parente" }).nth(index);
   }
 
   async expectLoaded(): Promise<void> {
@@ -35,20 +67,53 @@ export class ParentescoPage {
     await expect(this.heading).toBeVisible();
   }
 
-  async fill(data: KinshipStepData): Promise<void> {
-    // O rascunho foi limpo, então a lista de parentes começa vazia.
+  async addKinship(): Promise<number> {
+    const index = await this.names.count();
     await this.addKinshipButton.click();
+    await expect(this.names).toHaveCount(index + 1);
+    return index;
+  }
 
-    await this.name.fill(data.name);
-    await this.cpf.fill(data.cpf);
-    await this.occupation.fill(data.occupation);
-    await this.type.fill(data.type);
+  async removeKinship(index: number): Promise<void> {
+    const count = await this.names.count();
+    await this.removeButton(index).click();
+    await expect(this.names).toHaveCount(count - 1);
+  }
 
-    await (data.alive ? this.aliveYes : this.aliveNo).click();
-    await expect(data.alive ? this.aliveYes : this.aliveNo).toBeChecked();
+  async fillKinship(index: number, data: KinshipStepData): Promise<void> {
+    await this.name(index).fill(data.name);
+    if (data.rg) await this.rg(index).fill(data.rg);
+    if (data.cpf) await this.cpf(index).fill(data.cpf);
+    if (data.occupation) await this.occupation(index).fill(data.occupation);
+    await this.type(index).fill(data.type);
+
+    const alive = data.alive ? this.aliveYes(index) : this.aliveNo(index);
+    await alive.click();
+    await expect(alive).toBeChecked();
+    await expect(data.alive ? this.aliveNo(index) : this.aliveYes(index)).not.toBeChecked();
+
+    if (!data.alive) {
+      await expect(this.legalGuardian(index)).toBeDisabled();
+      return;
+    }
 
     if (data.isLegalGuardian) {
-      await this.legalGuardian.check();
+      await this.legalGuardian(index).check();
+      await expect(this.residesWithPatient).toBeVisible();
+
+      if (data.residesWithPatient) {
+        await this.residesWithPatient.check();
+        await expect(this.residesWithPatient).toBeChecked();
+      }
+    }
+  }
+
+  async fill(kinships: KinshipStepData[]): Promise<void> {
+    await expect(this.names).toHaveCount(0);
+
+    for (const kinship of kinships) {
+      const index = await this.addKinship();
+      await this.fillKinship(index, kinship);
     }
   }
 
