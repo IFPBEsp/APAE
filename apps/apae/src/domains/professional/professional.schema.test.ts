@@ -223,6 +223,19 @@ describe("Critério: upload de documentos do profissional usa documentFileSchema
     ).toBe(true);
   });
 
+  it.each([undefined, null])(
+    "aceita cadastro sem currículo e sem termo do voluntário (%s)",
+    (empty) => {
+      const result = registerSchema.safeParse({
+        ...makeRegisterValues(""),
+        volunteerAgreement: empty,
+        curriculum: empty,
+      });
+
+      expect(result.success).toBe(true);
+    },
+  );
+
   it("aceita arquivo .docx válido em volunteerAgreement, curriculum e attachmentAny", () => {
     const docx = makeFile("documento.docx", docxMime);
     const result = registerSchema.safeParse({
