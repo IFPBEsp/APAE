@@ -2,6 +2,7 @@ package br.org.apae.api.common.dto.patient.request.patient;
 
 import java.time.LocalDate;
 import java.util.List;
+import jakarta.validation.constraints.AssertTrue;
 
 import br.org.apae.api.common.dto.address.CreateAddressDTO;
 import br.org.apae.api.common.dto.patient.request.annualregistry.CreateAnnualRegistryDTO;
@@ -46,7 +47,7 @@ public record CreatePatientDTO(
 
     @NotNull(message = "A data de cadastro não pode ser nula") LocalDate registrationDate,
 
-    @NotNull(message = "O campo 'é estudante' não pode ser nulo") boolean isStudent,
+    boolean isStudent,
 
     Boolean isPatient,
 
@@ -57,4 +58,9 @@ public record CreatePatientDTO(
     @NotEmpty(message = "É necessário fornecer os dados de pelo menos um parente ou responsável legal") @Valid List<CreateParentDTO> parents,
 
     @NotNull(message = "Cadastro anual é obrigatório") @Valid CreateAnnualRegistryDTO annualRegistry) {
+
+    @AssertTrue(message = "É necessário marcar paciente, aluno ou ambos")
+    public boolean isPatientOrStudent() {
+        return isStudent || Boolean.TRUE.equals(isPatient);
+    }
 }

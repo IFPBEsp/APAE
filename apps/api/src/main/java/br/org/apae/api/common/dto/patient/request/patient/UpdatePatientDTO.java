@@ -2,6 +2,7 @@ package br.org.apae.api.common.dto.patient.request.patient;
 
 import java.time.LocalDate;
 import java.util.List;
+import jakarta.validation.constraints.AssertTrue;
 
 import br.org.apae.api.common.dto.address.CreateAddressDTO;
 import br.org.apae.api.common.dto.patient.request.guardian.UpdateGuardianDTO;
@@ -43,7 +44,7 @@ public record UpdatePatientDTO(
 
         String nis,
 
-        @NotNull(message = "O campo 'é estudante' não pode ser nulo") boolean isStudent,
+        boolean isStudent,
 
         Boolean isPatient,
 
@@ -52,4 +53,9 @@ public record UpdatePatientDTO(
         @NotNull(message = "Os dados do responsável são obrigatórios") @Valid UpdateGuardianDTO guardian,
 
         @NotEmpty(message = "É necessário fornecer os dados de pelo menos um parente ou responsável legal") @Valid List<UpdateParentDTO> parents) {
+
+    @AssertTrue(message = "É necessário marcar paciente, aluno ou ambos")
+    public boolean isPatientOrStudent() {
+        return isStudent || Boolean.TRUE.equals(isPatient);
+    }
 }

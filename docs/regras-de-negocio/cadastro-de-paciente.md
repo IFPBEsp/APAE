@@ -159,9 +159,9 @@ No cadastro, todos os campos desta etapa, menos o laudo, formam o primeiro regis
  
 | Campo | JSON | Front | Back | Migration |
 |---|---|---|---|---|
-| Transtornos / deficiência | `annualRegistry.disorders` | Obrigatório (pelo menos um) | Não exige quantidade mínima. Cada nome precisa existir no cadastro de transtornos. | |
+| Transtornos / deficiência | `annualRegistry.disorders` | Obrigatório (pelo menos um) | Obrigatório (pelo menos um). Cada nome precisa existir no cadastro de transtornos. | |
 | Laudo | arquivo `reports` | **Obrigatório** | **Obrigatório** (pelo menos um arquivo não vazio) | |
-| Tipos de atendimento | `annualRegistry.serviceArea` | Obrigatório (pelo menos um) | A lista é obrigatória, mas pode vir vazia. Cada área precisa existir. | |
+| Tipos de atendimento | `annualRegistry.serviceArea` | Obrigatório (pelo menos um) | Obrigatório (pelo menos um). Cada área precisa existir. | |
 | BPC | `annualRegistry.bpc` | Sempre enviado (sim ou não) | Obrigatório | |
 | Renda familiar | `annualRegistry.familyIncome` | Opcional (no mínimo R$ 200,00, se preenchida) | Opcional (positiva, se preenchida) | V21 |
 | Doenças | `annualRegistry.diseases` | Opcional | Opcional | V17 |
@@ -174,7 +174,7 @@ No cadastro, todos os campos desta etapa, menos o laudo, formam o primeiro regis
  
 | Campo | JSON | Front | Back |
 |---|---|---|---|
-| Paciente / Aluno | `isPatient`, `isStudent` | Pelo menos uma das duas opções | `isStudent` obrigatório. `isPatient` opcional: no cadastro, ausente vale `true`. O back não exige que uma das duas seja verdadeira. |
+| Paciente / Aluno | `isPatient`, `isStudent` | Pelo menos uma das duas opções | Pelo menos uma das opções deve ser verdadeira no cadastro e na edição. `isPatient` ausente no cadastro continua valendo `true`. |
 | Foto | arquivo `photo` | Opcional (só imagem) | Opcional (só imagem) |
 | Data de cadastro | `registrationDate` | Preenchida com a data atual | Obrigatória no cadastro |
  

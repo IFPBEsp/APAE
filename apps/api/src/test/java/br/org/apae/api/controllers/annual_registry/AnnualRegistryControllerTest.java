@@ -8,7 +8,9 @@ import br.org.apae.api.auth.infrastructure.security.SecurityConfiguration;
 import br.org.apae.api.common.dto.patient.request.annualregistry.CreateAnnualRegistryDTO;
 import br.org.apae.api.common.dto.patient.request.annualregistry.ReplaceAnnualRegistryDTO;
 import br.org.apae.api.common.dto.patient.request.annualregistry.UpdateAnnualRegistryDTO;
+import br.org.apae.api.common.dto.patient.request.disorder.CreateDisorderDTO;
 import br.org.apae.api.common.dto.patient.request.vaccine.CreateVaccineDTO;
+import br.org.apae.api.common.dto.servicearea.request.CreateServiceAreaDTO;
 import br.org.apae.api.common.dto.patient.response.annualregistry.AnnualRegistryResponseDTO;
 import br.org.apae.api.common.dto.patient.response.vaccine.VaccineResponseDTO;
 import br.org.apae.api.common.exceptions.handler.GlobalExceptionHandler;
@@ -105,7 +107,7 @@ public class AnnualRegistryControllerTest {
  }
 
  private CreateAnnualRegistryDTO createValidCreateDTO() {
-  return new CreateAnnualRegistryDTO("123456", "Doença Teste", "Poeira", "Nenhum", BigDecimal.valueOf(2000.00), Year.of(2024), Collections.emptySet(), Collections.emptySet(), Set.of(new CreateVaccineDTO("BCG")));
+  return new CreateAnnualRegistryDTO("123456", "Doença Teste", "Poeira", "Nenhum", BigDecimal.valueOf(2000.00), Year.of(2024), Set.of(new CreateDisorderDTO("TEA")), Set.of(new CreateServiceAreaDTO("Psicologia")), Set.of(new CreateVaccineDTO("BCG")));
  }
 
  private ReplaceAnnualRegistryDTO createValidReplaceDTO() {
@@ -141,7 +143,7 @@ public class AnnualRegistryControllerTest {
   @DisplayName("Deve criar registro com sucesso quando doenças é nulo (201)")
   void shouldCreateRegistryWithNullDiseasesSuccess() throws Exception {
    UUID patientId = UUID.randomUUID();
-   CreateAnnualRegistryDTO requestDto = new CreateAnnualRegistryDTO("123456", null, null, "Nenhum", BigDecimal.valueOf(2000.00), Year.of(2024), Collections.emptySet(), Collections.emptySet(), Collections.emptySet());
+   CreateAnnualRegistryDTO requestDto = new CreateAnnualRegistryDTO("123456", null, null, "Nenhum", BigDecimal.valueOf(2000.00), Year.of(2024), Set.of(new CreateDisorderDTO("TEA")), Set.of(new CreateServiceAreaDTO("Psicologia")), Collections.emptySet());
    AnnualRegistryResponseDTO responseDto = new AnnualRegistryResponseDTO(UUID.randomUUID(), "123456", null, null, "Nenhum", BigDecimal.valueOf(2000.00), 2024, patientId, new HashSet<>(), new HashSet<>(), new HashSet<>());
 
    when(annualRegistryService.createRegistry(any(), eq(patientId))).thenReturn(responseDto);
@@ -150,6 +152,34 @@ public class AnnualRegistryControllerTest {
        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(requestDto)).accept(MediaType.APPLICATION_JSON))
      .andExpect(status().isCreated())
      .andExpect(jsonPath("$.diseases").isEmpty());
+  }
+
+  @Test
+  @DisplayName("Deve retornar 400 quando transtornos estiver vazio ou ausente")
+  void shouldRejectEmptyOrMissingDisorders() throws Exception {
+   UUID patientId = UUID.randomUUID();
+   for (CreateAnnualRegistryDTO request : List.of(
+       new CreateAnnualRegistryDTO("123456", null, null, null, null, Year.of(2024), Collections.emptySet(), Set.of(new CreateServiceAreaDTO("Psicologia")), Set.of()),
+       new CreateAnnualRegistryDTO("123456", null, null, null, null, Year.of(2024), null, Set.of(new CreateServiceAreaDTO("Psicologia")), Set.of()))) {
+    mockMvc.perform(post(BASE_URL, patientId).header("Authorization", AuthTestHelper.bearerToken())
+        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(request)))
+      .andExpect(status().isBadRequest())
+      .andExpect(jsonPath("$.fields[0].field").value("disorders"));
+   }
+  }
+
+  @Test
+  @DisplayName("Deve retornar 400 quando tipos de atendimento estiver vazio ou ausente")
+  void shouldRejectEmptyOrMissingServiceAreas() throws Exception {
+   UUID patientId = UUID.randomUUID();
+   for (CreateAnnualRegistryDTO request : List.of(
+       new CreateAnnualRegistryDTO("123456", null, null, null, null, Year.of(2024), Set.of(new CreateDisorderDTO("TEA")), Collections.emptySet(), Set.of()),
+       new CreateAnnualRegistryDTO("123456", null, null, null, null, Year.of(2024), Set.of(new CreateDisorderDTO("TEA")), null, Set.of()))) {
+    mockMvc.perform(post(BASE_URL, patientId).header("Authorization", AuthTestHelper.bearerToken())
+        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(request)))
+      .andExpect(status().isBadRequest())
+      .andExpect(jsonPath("$.fields[0].field").value("serviceArea"));
+   }
   }
 
   @Test
