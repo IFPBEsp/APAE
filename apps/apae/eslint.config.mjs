@@ -1,19 +1,19 @@
+import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTypeScript from "eslint-config-next/typescript";
 
-const eslintConfig = [
-  {
-    ignores: [".next/**", "node_modules/**"],
-  },
+export default defineConfig([
   ...nextVitals,
+  ...nextTypeScript,
   {
+    // Report existing React Compiler findings without blocking publication.
     rules: {
-      "react-hooks/set-state-in-effect": "warn",
-      "react-hooks/refs": "warn",
       "react-hooks/globals": "warn",
       "react-hooks/immutability": "warn",
       "react-hooks/purity": "warn",
+      "react-hooks/refs": "warn",
+      "react-hooks/set-state-in-effect": "warn",
     },
   },
-];
-
-export default eslintConfig;
+  globalIgnores([".next/**", "node_modules/**"]),
+]);
