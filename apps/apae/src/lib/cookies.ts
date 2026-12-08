@@ -1,12 +1,22 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { SESSION_COOKIE_NAME, SESSION_COOKIE_PATH } from "./session-cookie";
+
+function sessionCookieOptions() {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    path: SESSION_COOKIE_PATH,
+  };
+}
 
 export async function getTokenFromCookie(): Promise<string | null> {
   try {
     const cookieStore = await cookies();
 
-    const sessionCookie = cookieStore.get("session");
+    const sessionCookie = cookieStore.get(SESSION_COOKIE_NAME);
 
     if (sessionCookie?.value) {
       const sessionData = JSON.parse(sessionCookie.value);
@@ -24,7 +34,7 @@ export async function getRoleFromCookie(): Promise<string | null> {
   try {
     const cookieStore = await cookies();
 
-    const sessionCookie = cookieStore.get("session");
+    const sessionCookie = cookieStore.get(SESSION_COOKIE_NAME);
 
     if (!sessionCookie?.value) {
       return null;
@@ -45,7 +55,10 @@ export async function getRoleFromCookie(): Promise<string | null> {
 export async function removeSessionCookie(): Promise<void> {
   try {
     const cookieStore = await cookies();
-    cookieStore.delete("session");
+    cookieStore.set(SESSION_COOKIE_NAME, "", {
+      ...sessionCookieOptions(),
+      maxAge: 0,
+    });
   } catch (error) {
     console.error("Erro ao remover cookie de sessão:", error);
   }
@@ -57,19 +70,10 @@ export async function setSessionCookie(payload: {
   try {
     const cookieStore = await cookies();
 
-    const options: {
-      httpOnly: boolean;
-      secure: boolean;
-      sameSite: "lax";
-      path: string;
+    const options: ReturnType<typeof sessionCookieOptions> & {
       maxAge?: number;
       expires?: Date;
-    } = {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-    };
+    } = sessionCookieOptions();
 
     if (expiresAtSec) {
       const now = Math.floor(Date.now() / 1000);
@@ -80,7 +84,7 @@ export async function setSessionCookie(payload: {
       }
     }
 
-    cookieStore.set("session", JSON.stringify(payload), options);
+    cookieStore.set(SESSION_COOKIE_NAME, JSON.stringify(payload), options);
   } catch (error) {
     console.error("Erro ao definir cookie de sessão:", error);
   }

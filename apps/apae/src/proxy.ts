@@ -1,3 +1,4 @@
+import { SESSION_COOKIE_NAME } from "@/lib/session-cookie";
 import { NextRequest, NextResponse } from "next/server";
 
 const PUBLIC_PATHS = ["/auth/login", "/auth/recovery", "/auth/reset-password"];
@@ -18,7 +19,7 @@ function getRoleFromSession(session: string): string | null {
 }
 
 export function proxy(req: NextRequest) {
-  const session = req.cookies.get("session")?.value;
+  const session = req.cookies.get(SESSION_COOKIE_NAME)?.value;
   const isPublic = PUBLIC_PATHS.includes(req.nextUrl.pathname);
 
   if (!session && !isPublic) {
