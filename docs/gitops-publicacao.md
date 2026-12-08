@@ -1,16 +1,14 @@
 # Publicacao e notificacao GitOps
 
 O caller `.github/workflows/ghcr-publish.yml` publica somente em pushes e execucoes
-manuais na `main`. PRs que alteram o caller executam as validacoes, sem publicar
-imagens nem acessar o App de notificacao.
+manuais na `main`. PRs que alteram o caller ou os arquivos de build executam
+as validacoes, sem publicar imagens nem acessar o App de notificacao.
 
 A publicacao depende de lint, build, verificacao de tipos e dos testes
 existentes do frontend, alem de `mvnw verify` no backend.
 Os testes sao bloqueantes e nao usam `continue-on-error`.
-O workflow reutilizavel de publicacao usa `@main` do APAE-INFRA, que precisa
-receber as correcoes da issue #106 antes do merge deste caller na `main` do
-produto. Essa referencia seleciona a automacao; o codigo publicado tambem
-precisa vir da `main` do produto.
+O workflow reutilizavel usa `@main` do APAE-INFRA, que ja inclui as mudancas
+dos PRs #133 e #147. O codigo publicado vem da `main` do produto.
 
 As permissoes de pacotes, OIDC e atestacoes ficam somente nos jobs de
 publicacao. A notificacao usa o environment `gitops-dispatch`, com a variavel

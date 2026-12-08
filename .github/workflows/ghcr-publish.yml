@@ -9,6 +9,12 @@ on:
     branches: [dev, main]
     paths:
       - '.github/workflows/ghcr-publish.yml'
+      - '.dockerignore'
+      - 'apps/api/**'
+      - 'apps/apae/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
 
 permissions:
   contents: read
