@@ -5,6 +5,7 @@ import java.time.Year;
 import java.util.Set;
 
 import br.org.apae.api.common.dto.patient.request.disorder.CreateDisorderDTO;
+import br.org.apae.api.common.dto.patient.request.vaccine.CreateVaccineDTO;
 import br.org.apae.api.common.dto.servicearea.request.CreateServiceAreaDTO;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -15,6 +16,8 @@ public record CreateAnnualRegistryDTO(
 
                 String diseases,
 
+                @Size(max = 255) String allergies,
+
                 String continuousMedication,
 
                 @Positive BigDecimal familyIncome,
@@ -24,5 +27,7 @@ public record CreateAnnualRegistryDTO(
                 Set<CreateDisorderDTO> disorders,
 
                 @NotNull
-                Set<CreateServiceAreaDTO> serviceArea) {
+                Set<CreateServiceAreaDTO> serviceArea,
+
+                Set<CreateVaccineDTO> vaccines) {
 }

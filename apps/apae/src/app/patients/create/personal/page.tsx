@@ -43,7 +43,7 @@ const documentFields = ["cpfFile", "rg.file", "birth.file"] as const;
 
 export default function MembersRegisterPersonalPage() {
   const {
-    state: { personal },
+    state: { personal, existingPersonalDocuments },
     setters: { setPersonalData, setStep },
   } = useMembersRegisterContext();
 
@@ -115,7 +115,6 @@ export default function MembersRegisterPersonalPage() {
         title={isEditing ? "Editar Dados Pessoais" : "Dados Pessoais"}
         onSubmit={(event) => {
           if (
-            !isEditing &&
             documentFields.some(
               (name) => form.getFieldState(name).error?.type === "manual",
             )
@@ -182,18 +181,17 @@ export default function MembersRegisterPersonalPage() {
             )}
           />
 
-          {!isEditing && (
-            <OptionalDocumentField
-              control={form.control}
-              name="cpfFile"
-              label="Cópia do CPF (opcional)"
-              onRemove={() => {
-                if (!personal.cpfFile) return;
-                skipPersonalReset.current = true;
-                setPersonalData({ cpfFile: undefined });
-              }}
-            />
-          )}
+          <OptionalDocumentField
+            control={form.control}
+            name="cpfFile"
+            label="Cópia do CPF (opcional)"
+            existingDocument={isEditing ? existingPersonalDocuments?.CPF : undefined}
+            onRemove={() => {
+              if (!personal.cpfFile) return;
+              skipPersonalReset.current = true;
+              setPersonalData({ cpfFile: undefined });
+            }}
+          />
 
           <FormField
             control={form.control}
@@ -310,19 +308,17 @@ export default function MembersRegisterPersonalPage() {
             )}
           />
 
-          {}
-          {!isEditing && (
-            <OptionalDocumentField
-              control={form.control}
-              name="rg.file"
-              label="Cópia do RG (opcional)"
-              onRemove={() => {
-                if (!personal.rg.file) return;
-                skipPersonalReset.current = true;
-                setPersonalData({ rg: { ...personal.rg, file: undefined } });
-              }}
-            />
-          )}
+          <OptionalDocumentField
+            control={form.control}
+            name="rg.file"
+            label="Cópia do RG (opcional)"
+            existingDocument={isEditing ? existingPersonalDocuments?.RG : undefined}
+            onRemove={() => {
+              if (!personal.rg.file) return;
+              skipPersonalReset.current = true;
+              setPersonalData({ rg: { ...personal.rg, file: undefined } });
+            }}
+          />
 
           <FormField
             control={form.control}
@@ -345,18 +341,19 @@ export default function MembersRegisterPersonalPage() {
             )}
           />
 
-          {!isEditing && (
-            <OptionalDocumentField
-              control={form.control}
-              name="birth.file"
-              label="Cópia da Certidão de Nascimento (opcional)"
-              onRemove={() => {
-                if (!personal.birth.file) return;
-                skipPersonalReset.current = true;
-                setPersonalData({ birth: { ...personal.birth, file: undefined } });
-              }}
-            />
-          )}
+          <OptionalDocumentField
+            control={form.control}
+            name="birth.file"
+            label="Cópia da Certidão de Nascimento (opcional)"
+            existingDocument={
+              isEditing ? existingPersonalDocuments?.BIRTH_CERTIFICATE : undefined
+            }
+            onRemove={() => {
+              if (!personal.birth.file) return;
+              skipPersonalReset.current = true;
+              setPersonalData({ birth: { ...personal.birth, file: undefined } });
+            }}
+          />
 
           {showOldCertificateFields && (
             <>

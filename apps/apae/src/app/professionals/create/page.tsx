@@ -69,8 +69,10 @@ export default function ProfessionalRegister(): JSX.Element {
     if (values.photo) {
       formData.append("profilePhoto", values.photo);
     }
-    formData.append("volunteerAgreement", values.volunteerAgreement);
-    formData.append("curriculum", values.curriculum);
+    if (values.volunteerAgreement) {
+      formData.append("volunteerAgreement", values.volunteerAgreement);
+    }
+    if (values.curriculum) formData.append("curriculum", values.curriculum);
     if (values.attachmentAny) formData.append("attachmentAny", values.attachmentAny);
     await create(formData);
   };
@@ -102,7 +104,7 @@ export default function ProfessionalRegister(): JSX.Element {
                 <FormControl>
                   <DocumentUpload
                     id={field.name}
-                    label="Termo do Voluntário *"
+                    label="Termo do Voluntário"
                     file={field.value instanceof File ? field.value : null}
                     externalError={fieldState.error?.message ?? null}
                     onFileChange={(file) => {
@@ -132,7 +134,7 @@ export default function ProfessionalRegister(): JSX.Element {
                 <FormControl>
                   <DocumentUpload
                     id={field.name}
-                    label="Currículo *"
+                    label="Currículo"
                     file={field.value instanceof File ? field.value : null}
                     externalError={fieldState.error?.message ?? null}
                     onFileChange={(file) => {

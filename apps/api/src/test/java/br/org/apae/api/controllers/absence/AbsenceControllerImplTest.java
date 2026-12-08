@@ -1,6 +1,7 @@
 package br.org.apae.api.controllers.absence;
 
 import br.org.apae.api.appointment.application.interfaces.AbsenceApplicationService;
+import br.org.apae.api.appointment.domain.exceptions.AbsenceAlreadyRegisteredException;
 import br.org.apae.api.appointment.domain.exceptions.AbsenceNotFoundException;
 import br.org.apae.api.auth.application.internal.UserService;
 import br.org.apae.api.auth.infrastructure.security.JwtProvider;
@@ -14,10 +15,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -140,6 +144,31 @@ class AbsenceControllerImplTest {
                     .andReturn();
 
             assertEquals(400, result.getResponse().getStatus());
+        }
+
+        @Test
+        @ExtendWith(OutputCaptureExtension.class)
+        @DisplayName("Deve retornar Conflict (409) sem registrar erro interno no log quando já existir falta para o agendamento")
+        void shouldReturnConflictWhenAbsenceIsAlreadyRegistered(CapturedOutput output) throws Exception {
+            UUID generatedId = UUID.randomUUID();
+            CreateAbsenceDTO request = new CreateAbsenceDTO(generatedId, LocalDate.now(), false, null, null);
+
+            when(service.register(any(CreateAbsenceDTO.class)))
+                    .thenThrow(new AbsenceAlreadyRegisteredException(generatedId));
+
+            var result = mockMvc.perform(post("/absences")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(request)))
+                    .andReturn();
+
+            assertEquals(409, result.getResponse().getStatus());
+            var body = objectMapper.readTree(result.getResponse().getContentAsString());
+            assertEquals(409, body.get("status").asInt());
+            assertEquals("Conflict", body.get("error").asText());
+            assertEquals("Já existe uma falta registrada para o agendamento gerado de ID: " + generatedId,
+                    body.get("message").asText());
+            assertEquals("/absences", body.get("path").asText());
+            assertFalse(output.getAll().contains("Erro interno"));
         }
     }
 

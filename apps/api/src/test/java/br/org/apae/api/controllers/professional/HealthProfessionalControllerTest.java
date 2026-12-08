@@ -151,6 +151,25 @@ class HealthProfessionalControllerTest {
   }
 
   @Test
+  @DisplayName("Deve criar profissional sem termo do voluntário e sem currículo com sucesso (201)")
+  void shouldCreateProfessionalWithoutVolunteerAgreementAndCurriculumSuccessfully() throws Exception {
+   Mockito.when(service.createProfessional(
+           any(CreateHealthProfessionalDTO.class),
+           any(CreateProfessionalDocumentsDTO.class),
+           isNull()
+   )).thenReturn(HealthProfessionalMockDto.createProfessionalResponse1());
+
+   mockMvc.perform(createProfessionalRequest())
+           .andExpect(status().isCreated());
+
+   ArgumentCaptor<CreateProfessionalDocumentsDTO> documentsCaptor =
+           ArgumentCaptor.forClass(CreateProfessionalDocumentsDTO.class);
+   Mockito.verify(service).createProfessional(any(), documentsCaptor.capture(), isNull());
+   assertNull(documentsCaptor.getValue().volunteerAgreement());
+   assertNull(documentsCaptor.getValue().curriculum());
+  }
+
+  @Test
   @DisplayName("Deve criar profissional sem RG com sucesso (201)")
   void shouldCreateProfessionalWithoutIdentityDocumentSuccessfully() throws Exception {
    var base = HealthProfessionalMockDto.createHealthProfessionalRequest();

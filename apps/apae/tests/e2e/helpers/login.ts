@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { extractSessionToken } from "./session-token";
 
 export type LoginCredentials = {
   username: string;
@@ -26,25 +27,5 @@ export async function login(page: Page, baseURL: string): Promise<void> {
 }
 
 export async function getSessionToken(page: Page): Promise<string> {
-  const session = (await page.context().cookies()).find(
-    (cookie) => cookie.name === "session",
-  );
-
-  if (!session) {
-    throw new Error("Cookie de sessão não encontrado para a limpeza E2E.");
-  }
-
-  try {
-    const { accessToken } = JSON.parse(decodeURIComponent(session.value)) as {
-      accessToken?: unknown;
-    };
-
-    if (typeof accessToken !== "string" || !accessToken) {
-      throw new Error("accessToken ausente");
-    }
-
-    return accessToken;
-  } catch {
-    throw new Error("Não foi possível extrair o accessToken do cookie de sessão E2E.");
-  }
+  return extractSessionToken(await page.context().cookies());
 }

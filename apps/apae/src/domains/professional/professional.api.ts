@@ -3,18 +3,66 @@ import type { Page } from "@/lib/pagination";
 import type { Professional } from "./professional.types";
 
 const PROFESSIONALS_PATH = "/apae-geral/api/professionals";
+const PAGE_SIZE = 100;
 
 function fetchProfessionals<T>(query = "") {
   return bffFetchJson<T>(`${PROFESSIONALS_PATH}${query}`);
 }
 
-export async function getAllProfessionals<T>(active?: boolean) {
-  return fetchProfessionals<T>(active === undefined ? "" : `?ativo=${active}`);
+type GetHealthProfessionalsOptions = {
+  active?: boolean;
+};
+
+async function fetchAllProfessionals(active?: boolean): Promise<Professional[]> {
+  const all: Professional[] = [];
+
+  for (let page = 0; ; page++) {
+    const params = new URLSearchParams({
+      page: String(page),
+      size: String(PAGE_SIZE),
+    });
+    if (active !== undefined) {
+      params.set("ativo", String(active));
+    }
+
+    const data = await fetchProfessionals<Page<Professional>>(
+      `?${params.toString()}`,
+    );
+
+    all.push(...(data.content ?? []));
+
+    if (
+      data.last ||
+      data.empty ||
+      !data.content?.length ||
+      (typeof data.totalPages === "number" && page + 1 >= data.totalPages)
+    ) {
+      break;
+    }
+  }
+
+  return all;
 }
 
-export async function getHealthProfessionals(): Promise<Professional[]> {
-  const data = await fetchProfessionals<Page<Professional>>("?page=0&size=100");
-  return data.content || [];
+export async function getAllProfessionals<T>(active?: boolean): Promise<T> {
+  const content = await fetchAllProfessionals(active);
+
+  return {
+    content,
+    totalElements: content.length,
+    totalPages: 1,
+    size: content.length,
+    number: 0,
+    first: true,
+    last: true,
+    empty: content.length === 0,
+  } as T;
+}
+
+export async function getHealthProfessionals(
+  options: GetHealthProfessionalsOptions = {},
+): Promise<Professional[]> {
+  return fetchAllProfessionals(options.active);
 }
 
 export async function getHealthProfessional(

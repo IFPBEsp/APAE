@@ -58,8 +58,13 @@ public interface PatientRepository extends JpaRepository<Patient, UUID>, JpaSpec
     """)
     List<UUID> findPatientIdsWithMinAbsences(@Param("minAbsences") Integer minAbsences);
 
-    @Query("SELECT COUNT(p) > 0 FROM Patient p JOIN p.vaccines v WHERE v.id = :vaccineId")
-    boolean isVaccineInUse(UUID vaccineId);
+    @Query("""
+      SELECT (
+        EXISTS (SELECT 1 FROM AnnualRegistry ar JOIN ar.vaccines v WHERE v.id = :vaccineId)
+        OR EXISTS (SELECT 1 FROM Patient p JOIN p.vaccines v WHERE v.id = :vaccineId)
+      )
+    """)
+    boolean isVaccineInUse(@Param("vaccineId") UUID vaccineId);
 
     @Query("SELECT DISTINCT v.id FROM Patient p JOIN p.vaccines v WHERE p.id = :patientId")
     List<UUID> findVaccineIdsByPatientId(UUID patientId);

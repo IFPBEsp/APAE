@@ -2,12 +2,10 @@ package br.org.apae.api.common.dto.patient.request.patient;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Set;
 
 import br.org.apae.api.common.dto.address.CreateAddressDTO;
 import br.org.apae.api.common.dto.patient.request.guardian.UpdateGuardianDTO;
 import br.org.apae.api.common.dto.patient.request.parent.UpdateParentDTO;
-import br.org.apae.api.common.dto.patient.request.vaccine.CreateVaccineDTO;
 import br.org.apae.api.common.validations.CPF;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -45,8 +43,6 @@ public record UpdatePatientDTO(
 
         String nis,
 
-        String allergies,
-
         @NotNull(message = "O campo 'é estudante' não pode ser nulo") boolean isStudent,
 
         Boolean isPatient,
@@ -55,7 +51,5 @@ public record UpdatePatientDTO(
 
         @NotNull(message = "Os dados do responsável são obrigatórios") @Valid UpdateGuardianDTO guardian,
 
-        @NotEmpty(message = "É necessário fornecer os dados de pelo menos um parente ou responsável legal") @Valid List<UpdateParentDTO> parents,
-
-        Set<CreateVaccineDTO> vaccineNames) {
+        @NotEmpty(message = "É necessário fornecer os dados de pelo menos um parente ou responsável legal") @Valid List<UpdateParentDTO> parents) {
 }
