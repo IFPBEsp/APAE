@@ -37,6 +37,7 @@ import br.org.apae.api.appointment.domain.repository.GeneratedAppointmentReposit
 import br.org.apae.api.appointment.mapper.AppointmentMapper;
 import br.org.apae.api.common.dto.address.AddressResponseDTO;
 import br.org.apae.api.common.dto.appointment.request.appointment.CreateAppointmentDTO;
+import br.org.apae.api.common.dto.appointment.response.appointment.AppointmentCountsResponseDTO;
 import br.org.apae.api.common.dto.appointment.response.appointment.AppointmentResponseDTO;
 import br.org.apae.api.common.dto.appointment.response.appointment.GeneratedAppointmentResponseDTO;
 import br.org.apae.api.common.dto.appointment.response.appointment.TodayAppointmentsResponseDTO;
@@ -241,6 +242,14 @@ public class AppointmentApplicationServiceImpl implements AppointmentApplication
             return findAllByDateAndTime(date, time, pageable);
         }
         return findAll(pageable);
+    }
+
+    @Override
+    public AppointmentCountsResponseDTO getCounts() {
+        long total = appointmentRepo.count();
+        long active = appointmentRepo.countByIsActiveTrue();
+        long inactive = appointmentRepo.countByIsActiveFalse();
+        return new AppointmentCountsResponseDTO(total, active, inactive);
     }
 
     @Override
