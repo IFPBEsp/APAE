@@ -124,6 +124,37 @@ pnpm test:api
 
 ---
 
+## Atualização do Diagrama ER
+
+O modelo entidade-relacionamento do schema `apae_geral` é mantido em dois arquivos versionados no repositório:
+
+- `docs/docs-database/ER-squema.puml`: definição fonte em PlantUML;
+- `docs/docs-database/ER-squema.svg`: imagem SVG gerada a partir do `.puml` e referenciada no `README.md`.
+
+### Quando atualizar
+
+Atualize o diagrama sempre que uma nova migration em `apps/api/src/main/resources/db/migration/` criar, remover ou alterar tabelas, colunas, tipos SQL, nulabilidade (`NOT NULL` / nullable), chaves (`PK`, `FK`, `UK`) ou relacionamentos no schema `apae_geral`.
+
+### Como atualizar
+
+1. Edite `docs/docs-database/ER-squema.puml` para refletir o estado consolidado do schema `apae_geral`:
+   - Declare cada entidade a partir da coluna 0 (`entity "nome_tabela" as nome_tabela {`) usando os nomes reais de tabelas e colunas em `snake_case`;
+   - Marque colunas obrigatórias (`NOT NULL`) com `*` e colunas opcionais (nullable) com `<<opcional>>`;
+   - Atualize o comentário de cabeçalho e o `title` do diagrama com o nome da última migration considerada.
+2. Regere `docs/docs-database/ER-squema.svg` executando o PlantUML via Docker (pré-requisito já utilizado no projeto):
+   ```bash
+   MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd)/docs/docs-database:/data" plantuml/plantuml -tsvg /data/ER-squema.puml
+   ```
+   No Git Bash (Windows), a variável `MSYS_NO_PATHCONV=1` impede que os caminhos `/data` sejam convertidos para caminhos do Windows; em Linux/macOS ela é ignorada.
+
+   Caso possua a CLI local do PlantUML instalada, você também pode gerar o SVG diretamente com:
+   ```bash
+   plantuml -tsvg docs/docs-database/ER-squema.puml
+   ```
+3. Valide se a quantidade de entidades declaradas no `.puml` corresponde às tabelas criadas pelas migrations e garanta que `ER-squema.puml` e `ER-squema.svg` sejam enviados juntos no mesmo Pull Request.
+
+---
+
 ## Documentação Oficial e Referências
 
 - **Documentação Apache Maven:** https://maven.apache.org/guides/
