@@ -7,7 +7,7 @@
 
 O status ativo/inativo mostrado no **filtro da listagem de pacientes não é um campo gravado** no banco. Ele é **calculado a partir das faltas não justificadas** do paciente, no momento da consulta.
 
-Existem **duas noções diferentes de "inativo"** no sistema (veja a [seção 7](#7-duas-noções-de-inativo)). Não confunda as duas.
+Não confunda o paciente **inativo por faltas** (esse status calculado) com o paciente **excluído** (`deletePatient`). São coisas diferentes, comparadas na [seção 7](#7-paciente-excluído-e-paciente-inativo-por-faltas). Não existe endpoint para inativar ou reativar um paciente.
 
 ## 2. Registro da falta
 
@@ -26,7 +26,7 @@ Uma falta pode estar em dois estados:
 |---|---|
 | Constante | `PatientSpecification.INACTIVE_ABSENCE_THRESHOLD` |
 | Valor | `3` |
-| Arquivo | `PatientSpecification.java` (linha 22) |
+| Arquivo | `PatientSpecification.java` |
 
 **Regra:** paciente com **3 ou mais faltas não justificadas** aparece como **inativo** no filtro de status. Com menos de 3, aparece como **ativo**.
 
@@ -43,7 +43,7 @@ O limite é uma constante fixa no código. Não é configurável por ambiente ne
 
 ### Janela de tempo
 
-**Não existe janela de tempo.** São contadas **todas as faltas não justificadas, de qualquer ano** (`PatientSpecification`, linhas 84 a 89).
+**Não existe janela de tempo.** São contadas **todas as faltas não justificadas, de qualquer ano** (método `filterBy` de `PatientSpecification`, caso `status`).
 
 > **Decisão pendente:** validar com a APAE se o limite deve considerar apenas o ano corrente. Enquanto isso não for decidido, vale o comportamento atual (todas as faltas, de qualquer ano). Veja a [seção 8](#8-decisão-sobre-a-janela-de-tempo).
 
@@ -63,10 +63,10 @@ Detalhe importante: justificar uma falta pode **devolver** o paciente para "ativ
 
 Os dois endpoints são declarados na interface `PatientController` e têm o **mesmo nome de parâmetro (`minAbsences`), mas padrões diferentes**.
 
-| Endpoint | Linha | Padrão de `minAbsences` | Restrição |
-|---|---|---|---|
-| `GET /patients/absence-alert-ids` | 145 | `3` (usa o limite) | Precisa ser **maior ou igual a 1** |
-| `GET /patients/with-absences` | 120 | `1` | Precisa ser **maior ou igual a 1** |
+| Endpoint | Padrão de `minAbsences` | Restrição |
+|---|---|---|
+| `GET /patients/absence-alert-ids` | `3` (usa o limite) | Precisa ser **maior ou igual a 1** |
+| `GET /patients/with-absences` | `1` | Precisa ser **maior ou igual a 1** |
 
 Os dois validam `minAbsences >= 1` (`@Min(1)`). O que muda é o valor padrão e o formato da resposta:
 
@@ -75,7 +75,7 @@ Os dois validam `minAbsences >= 1` (`@Min(1)`). O que muda é o valor padrão e 
 | Retorno | Lista de ids (`List<UUID>`), **sem paginação** | Página de `PatientWithAbsencesResponseDTO` (paginado) |
 | Filtro extra | Nenhum | `name` (texto de busca, opcional) |
 | Padrão de `minAbsences` | `3`, o mesmo valor de `INACTIVE_ABSENCE_THRESHOLD` | `1` |
-| Conta só faltas não justificadas? | Sim (descrição do endpoint) | _a confirmar no service_ |
+| Conta só faltas não justificadas? | Sim | Sim (as consultas em `PatientRepository` filtram `isJustified = false`) |
 
 ### Por que os padrões são diferentes?
 
@@ -90,22 +90,24 @@ Se o front-end chamar os dois endpoints sem informar `minAbsences`, os resultado
 
 | Item | Detalhe |
 |---|---|
-| Método | `AbsenceApplicationServiceImpl.justify` (linha 73) |
+| Método | `AbsenceApplicationServiceImpl.justify` |
 | O que grava | O texto da justificativa e, opcionalmente, um documento (`justificationDocumentId`) |
 | Efeito | A falta **sai da contagem** do limite |
 | Desfazer | **Não há como desfazer** a justificativa |
 | Justificar de novo | **Sobrescreve** a justificativa anterior |
 
-## 7. Duas noções de "inativo"
+## 7. Paciente excluído e paciente inativo por faltas
 
-| | Paciente **inativado** (manual) | Paciente **inativo por faltas** (filtro) |
+O sistema não tem endpoint para inativar ou reativar um paciente. O que existe são duas situações diferentes:
+
+| | Paciente **excluído** | Paciente **inativo por faltas** (filtro) |
 |---|---|---|
-| Como acontece | Alguém inativa o paciente manualmente | Calculado a partir das faltas não justificadas |
-| Fica gravado? | Sim | Não, é calculado na hora |
+| Como acontece | `deletePatient` (`PATCH /patients/{id}`) marca `deleted = true` | Calculado a partir das faltas não justificadas |
+| Fica gravado? | Sim (`deleted = true`) | Não, é calculado na hora |
 | Efeito nos atendimentos futuros | **Remove** os atendimentos futuros (`GeneratedAppointmentRepository.deleteFutureByPatientId`) | **Nenhum**: não apaga nada |
-| Reversível? | Depende da reativação manual | Muda sozinho conforme as faltas mudam (ex.: ao justificar) |
+| Reversível? | Não há endpoint de reativação | Muda sozinho conforme as faltas mudam (ex.: ao justificar uma falta) |
 
-Resumo: a inativação manual **mexe na agenda**; o "inativo por faltas" **só muda o que aparece no filtro**.
+Resumo: a exclusão **mexe na agenda**; o "inativo por faltas" **só muda o que aparece no filtro**.
 
 ## 8. Decisão sobre a janela de tempo
 
@@ -125,4 +127,4 @@ grep -rn "INACTIVE_ABSENCE_THRESHOLD" apps/api/src/main
 grep -n "with-absences\|absence-alert-ids" apps/api/src/main/java/br/org/apae/api/patient/interfaces/controllers/PatientController.java
 ```
 
-> As linhas citadas neste documento podem mudar com novas alterações no código. Em caso de dúvida, use os comandos acima.
+> Este documento não cita números de linha, porque eles mudam com o código. Use os comandos acima para localizar cada ponto.
