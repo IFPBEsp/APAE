@@ -1,4 +1,4 @@
-import Image from "@/assets/background_image.jpg";
+import { LogoPanel } from "@/components/shared/LogoPanel";
 import { Nunito } from "next/font/google";
 
 const nunito = Nunito({
@@ -12,28 +12,16 @@ export default function Layout({
   readonly children: React.ReactNode;
 }) {
   return (
-    <div className="m-5 rounded-lg mx-6 relative grid grid-cols-1 md:grid-cols-[1fr_2fr] gap-x-4 antialiased overflow-hidden">
+    <div className="relative m-2 rounded-lg mx-6 md:h-[calc(100dvh-8.5rem)] grid grid-cols-1 md:grid-cols-[1fr_2fr] bg-white antialiased overflow-hidden">
       <div
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat grayscale-90"
-        style={{
-          backgroundImage: `url(${Image.src})`,
-          backgroundAttachment: "fixed",
-        }}
-      />
-
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            "linear-gradient(180deg, rgba(13, 79, 151, 0.7) 54.32%, rgba(255, 255, 255, 0.6) 110.28%)",
-        }}
-      />
-
-      <div
-        className={`relative flex flex-col w-full h-full justify-center text-center text-white font-bold ${nunito.className}`}
+        className={`flex flex-col w-full h-full justify-center text-center text-[#0D4F97] font-bold px-8 py-8 border-b md:border-b-0 md:border-r border-gray-200 md:overflow-y-auto ${nunito.className}`}
       >
-        <h1 className="text-4xl">BEM-VINDO</h1>
-        <p className="text-3xl px-28 py-12">
+        <LogoPanel
+          className="mb-8"
+          logoClassName="h-[clamp(88px,20vh,200px)] w-auto max-w-none"
+        />
+        <h1 className="text-3xl lg:text-4xl">BEM-VINDO</h1>
+        <p className="text-xl lg:text-2xl mt-6 max-w-md mx-auto">
           Atualize os dados ao lado para manter o cadastro do profissional
           sempre correto.
         </p>
