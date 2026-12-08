@@ -44,7 +44,7 @@ import {
 import { formatDatePTBR } from '@/lib/utils';
 import { ptBR } from 'date-fns/locale';
 import Link from "next/link";
-import { getAppointments } from "@/domains/appointments/appointments.api";
+import { getAllAppointments } from "@/domains/appointments/appointments.api";
 import { useFetchServiceTypes } from '@/domains/service-types/hooks/use-fetch-service-types';
 import type { Appointment } from "@/domains/appointments/types/appointments.types";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@radix-ui/react-tooltip";
@@ -87,7 +87,7 @@ useEffect(() => {
     try {
       initialized.current = true;
 
-      const response = await getAppointments(undefined, undefined, 0, 100);
+      const response = await getAllAppointments();
 
       setAppointments(response.content as Appointment[])
     } catch (error) {
