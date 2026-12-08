@@ -147,10 +147,12 @@ Implementado em `HealthProfessionalApplicationServiceImpl.getAvailableTimes`.
 - De segunda a sexta, os horários são gerados de 30 em 30 minutos, conforme as disponibilidades do profissional naquele dia:
   - **manhã:** de 8h a 11h30;
   - **tarde:** de 13h a 16h30.
-- São excluídos os horários já ocupados do profissional na data (`HealthProfessionalRepository.findOccupiedHours`).
+- São excluídos os horários das regras ativas do profissional cuja **data inicial** é a data consultada (`HealthProfessionalRepository.findOccupiedHours`, que filtra por `a.initialDate = :date` e `a.isActive = true`).
 - Se a data for hoje, são excluídos os horários que já passaram.
  
 Ponto de atenção: este método usa o relógio do servidor (`LocalDate.now()` e `LocalTime.now()`), enquanto o serviço de agendamentos usa o `Clock` injetado. Se os dois estiverem em fusos diferentes, "hoje" pode não ser o mesmo dia para os dois.
+
+Ponto de atenção: a consulta olha as regras, não os atendimentos gerados. Por isso, as ocorrências de regras que começaram em outra data não bloqueiam o horário: uma regra semanal iniciada em 02/03 às 14h não tira as 14h da lista em 09/03. Pelo mesmo motivo, remarcações (`overriddenDateTime`) não são consideradas, e um atendimento cancelado na data inicial da regra continua bloqueando o horário.
  
 ## Ações no atendimento gerado
  
