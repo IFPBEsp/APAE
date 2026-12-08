@@ -35,7 +35,8 @@ describe("GET /api/patients/[id]/annual-registry/years-list", () => {
 
     const response = await GET(new Request(url), routeParams);
 
-    expect(getMock).toHaveBeenCalledExactlyOnceWith("/patients/patient-1/annual-registry/years");
+    expect(getMock).toHaveBeenCalledTimes(1);
+    expect(getMock).toHaveBeenCalledWith("/patients/patient-1/annual-registry/years");
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual(years);
   });

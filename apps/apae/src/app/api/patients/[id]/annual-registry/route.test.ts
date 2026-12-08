@@ -45,7 +45,8 @@ describe("POST /api/patients/[id]/annual-registry", () => {
 
     const response = await POST(buildRequest(), routeParams);
 
-    expect(postMock).toHaveBeenCalledExactlyOnceWith("/patients/patient-1/annual-registry", payload);
+    expect(postMock).toHaveBeenCalledTimes(1);
+    expect(postMock).toHaveBeenCalledWith("/patients/patient-1/annual-registry", payload);
     expect(response.status).toBe(201);
     await expect(response.json()).resolves.toEqual(registry);
   });

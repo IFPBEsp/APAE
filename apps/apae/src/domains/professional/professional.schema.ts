@@ -8,7 +8,6 @@ import {
 import { optionalPhotoSchema, photoFileSchema } from "@/lib/photo.schema";
 import { addressSchema } from "@/schemas/shared/address.schema";
 import {
-  documentFileSchema,
   optionalDocumentFileSchema,
   validateDocumentFile,
 } from "@/schemas/shared/document.schema";
@@ -50,8 +49,8 @@ const baseSchema = z.object({
 
 export const registerSchema = baseSchema.extend({
   photo: photoFileSchema,
-  volunteerAgreement: documentFileSchema,
-  curriculum: documentFileSchema,
+  volunteerAgreement: optionalDocumentFileSchema,
+  curriculum: optionalDocumentFileSchema,
   attachmentAny: optionalDocumentFileSchema,
 });
 
