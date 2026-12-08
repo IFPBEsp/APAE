@@ -141,6 +141,7 @@ ao desenvolvimento. O comando pode ser repetido sem duplicá-los.
 - [Matriz de acesso](docs/matriz-de-acesso.md)
 - [Autenticação: login, sessão e recuperação de senha](docs/regras-de-negocio/autenticacao.md)
 - [Qualidade com SonarQube](docs/docs-quality/SONARQUBE.md)
+- [Regras de negócio de agendamentos](docs/regras-de-negocio/agendamentos.md)
 - [Cadastro de paciente: etapas, rascunho, campos, registro anual, documentos e uploads](docs/regras-de-negocio/cadastro-de-paciente.md)
 - [Testes E2E com Playwright](docs/docs-quality/TESTES_E2E.md)
 - [Relatório da Tríade 2026.2](docs/relatorio-triade-2026.2/relatorio-triade-2026.2.md)
