@@ -1,9 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import { usePathname } from "next/navigation";
-import BackgroundImage from "@/assets/background_image.jpg";
-import Logo from "@/assets/logo.png";
+import { LogoPanel } from "@/components/shared/LogoPanel";
+
+const AUTH_GRADIENT =
+  "linear-gradient(180deg, #0D4F97 0%, #2A67AD 55%, #EDF3FB 100%)";
 
 export default function AuthLayout({
   children,
@@ -16,39 +17,19 @@ export default function AuthLayout({
   }
 
   return (
-    <div className="h-screen w-screen relative flex items-center justify-center overflow-hidden">
-      <div
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat grayscale-90"
-        style={{
-          backgroundImage: `url(${BackgroundImage.src})`,
-          backgroundAttachment: "fixed",
-        }}
+    <div className="min-h-screen md:h-screen w-full grid grid-cols-1 grid-rows-[auto_1fr] md:grid-cols-2 md:grid-rows-1 overflow-x-hidden">
+      <LogoPanel
+        className="py-6 md:py-0"
+        logoClassName="max-w-[140px] sm:max-w-[180px] md:max-w-[300px] lg:max-w-[360px]"
       />
 
       <div
-        className="absolute inset-0"
-        style={{
-          background:
-            "linear-gradient(180deg, rgba(13, 79, 151, 0.5) 24.32%, rgba(255, 255, 255, 0.5) 99.28%)",
-        }}
-      />
-
-      <div className="relative z-10 flex items-center justify-center p-4">
-        <div
-          className="absolute top-[-2vh] left-1/2 transform -translate-x-1/2 z-10
-                w-18 sm:w-18 md:w-20 lg:w-22
-                bg-white rounded-t-full flex items-center justify-center overflow-hidden"
-        >
-          <div className="relative w-full">
-            <Image
-              src={Logo}
-              alt="Logo"
-              priority
-              className="w-full h-auto object-contain"
-            />
-          </div>
+        className="flex items-center justify-center p-4 py-10 md:py-4"
+        style={{ background: AUTH_GRADIENT }}
+      >
+        <div className="relative flex items-center justify-center">
+          {children}
         </div>
-        {children}
       </div>
     </div>
   );
