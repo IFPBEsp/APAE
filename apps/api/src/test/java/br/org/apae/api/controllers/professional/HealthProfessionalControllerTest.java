@@ -151,6 +151,25 @@ class HealthProfessionalControllerTest {
   }
 
   @Test
+  @DisplayName("Deve criar profissional sem termo do voluntário e sem currículo com sucesso (201)")
+  void shouldCreateProfessionalWithoutVolunteerAgreementAndCurriculumSuccessfully() throws Exception {
+   Mockito.when(service.createProfessional(
+           any(CreateHealthProfessionalDTO.class),
+           any(CreateProfessionalDocumentsDTO.class),
+           isNull()
+   )).thenReturn(HealthProfessionalMockDto.createProfessionalResponse1());
+
+   mockMvc.perform(createProfessionalRequest())
+           .andExpect(status().isCreated());
+
+   ArgumentCaptor<CreateProfessionalDocumentsDTO> documentsCaptor =
+           ArgumentCaptor.forClass(CreateProfessionalDocumentsDTO.class);
+   Mockito.verify(service).createProfessional(any(), documentsCaptor.capture(), isNull());
+   assertNull(documentsCaptor.getValue().volunteerAgreement());
+   assertNull(documentsCaptor.getValue().curriculum());
+  }
+
+  @Test
   @DisplayName("Deve criar profissional sem RG com sucesso (201)")
   void shouldCreateProfessionalWithoutIdentityDocumentSuccessfully() throws Exception {
    var base = HealthProfessionalMockDto.createHealthProfessionalRequest();
@@ -453,15 +472,6 @@ class HealthProfessionalControllerTest {
    UUID id = HealthProfessionalMockDto.PROFESSIONAL_ID_1;
    Mockito.doNothing().when(service).activateProfessional(id);
    mockMvc.perform(put("/professionals/{id}/activate", id).header("Authorization", AuthTestHelper.bearerToken()))
-     .andExpect(status().isNoContent());
-  }
-
-  @Test
-  @DisplayName("Deve reativar profissional com sucesso (204) usando PATCH")
-  void shouldReactivateProfessionalSuccessfully() throws Exception {
-   UUID id = HealthProfessionalMockDto.PROFESSIONAL_ID_1;
-   Mockito.doNothing().when(service).reactivateProfessional(id);
-   mockMvc.perform(patch("/professionals/{id}/reactivate", id).header("Authorization", AuthTestHelper.bearerToken()))
      .andExpect(status().isNoContent());
   }
  }

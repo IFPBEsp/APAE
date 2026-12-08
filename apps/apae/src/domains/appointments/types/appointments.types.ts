@@ -1,8 +1,8 @@
 import type { Patient } from '@/domains/patients/types/patient';
 export type { Patient } from '@/domains/patients/types/patient';
 
-import type { Professional, Address } from '@/domains/professional/profissional.types';
-export type { Professional, Address } from '@/domains/professional/profissional.types';
+import type { Professional, Address } from '@/domains/professional/professional.types';
+export type { Professional, Address } from '@/domains/professional/professional.types';
 
 import type { Disorder } from '@/domains/disorders/disorders.types';
 export type { Disorder } from '@/domains/disorders/disorders.types';

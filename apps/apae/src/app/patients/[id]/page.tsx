@@ -76,9 +76,11 @@ export default function PersonDetailsPage() {
     bpc: boolean;
     familyIncome: number | null;
     diseases: string | null;
+    allergies?: string | null;
     continuousMedication: string | null;
     disorders?: { id?: string; name: string }[];
     serviceAreas?: { id?: string; area: string }[];
+    vaccines?: { id?: string; name: string }[];
   }
 
   const [person, setPerson] = useState<PatientResponse | null>(null);
@@ -179,7 +181,11 @@ export default function PersonDetailsPage() {
       setIsModalOpen(false);
       if (savedYear) {
           fetchYears().then(() => {
-              setSelectedYear(savedYear);
+              if (savedYear === selectedYear) {
+                  fetchRecord();
+              } else {
+                  setSelectedYear(savedYear);
+              }
               fetchPerson(true); 
           });
       } else {
@@ -246,7 +252,6 @@ export default function PersonDetailsPage() {
             <InfoRow label="Idade" value={calculateAge(person.birthDate)} />
             <InfoRow label="Naturalidade" value={person.birthplace} />
             <InfoRow label="Contato" value={person.contact || "Não informado"} />
-            <InfoRow label="Alergias" value={person.allergies} />
             <InfoRow label="Vínculo" value={getPatientRoleLabel(person)} />
             <InfoRow label="Data de Cadastro" value={person.registrationDate} />
           </CardContent>
@@ -368,28 +373,27 @@ export default function PersonDetailsPage() {
           </CardHeader>
           
           <CardContent>
-            <InfoRow label="Alergias" value={person.allergies} />
-            <InfoRow
-              label="Vacinas"
-              value={
-                person.vaccineNames
-                  ?.map((v) => v.name?.trim())
-                  .filter(Boolean)
-                  .join(", ") || null
-              }
-            />
-            
-            <h3 className="font-bold text-base mt-4 pt-4 border-t text-[#0D4F97]">Registro Anual ({selectedYear})</h3>
+            <h3 className="font-bold text-base text-[#0D4F97]">Registro Anual ({selectedYear})</h3>
 
             {loadingRegistry ? (
               <div className="py-4 flex justify-center"><Loader2 className="h-6 w-6 animate-spin text-[#0D4F97]" /></div>
             ) : annualRegistry  ? (
               <div className="mt-2 animate-in fade-in slide-in-from-bottom-2">
-                <InfoRow label="Possui BPC?" value={annualRegistry .bpc} />
-                <InfoRow label="Renda Familiar" value={annualRegistry .familyIncome} />
-                <InfoRow label="Tipo de Atendimento" value={annualRegistry .serviceAreas?.map((atendimento) => atendimento.area).join(", ")} />
+                <InfoRow label="Possui BPC?" value={annualRegistry.bpc} />
+                <InfoRow label="Renda Familiar" value={annualRegistry.familyIncome} />
+                <InfoRow label="Tipo de Atendimento" value={annualRegistry.serviceAreas?.map((atendimento) => atendimento.area).join(", ")} />
                 <InfoRow label="Doenças (atuais e anteriores)" value={annualRegistry.diseases?.trim() || null} />
-                <InfoRow label="Medicação" value={annualRegistry .continuousMedication} />
+                <InfoRow label="Alergias" value={annualRegistry.allergies?.trim() || null} />
+                <InfoRow label="Medicação" value={annualRegistry.continuousMedication} />
+                <InfoRow
+                  label="Vacinas"
+                  value={
+                    annualRegistry.vaccines
+                      ?.map((v) => v.name?.trim())
+                      .filter(Boolean)
+                      .join(", ") || null
+                  }
+                />
                 <InfoRow label="Transtornos" value={annualRegistry.disorders?.map((d) => d.name).join(", ")} />
               </div>
             ) : (

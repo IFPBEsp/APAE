@@ -31,6 +31,8 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
+import br.org.apae.api.appointment.domain.exceptions.AbsenceAlreadyRegisteredException;
+import br.org.apae.api.appointment.domain.exceptions.AbsenceNotFoundException;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentNotFoundException;
 import br.org.apae.api.appointment.domain.model.Absence;
 import br.org.apae.api.appointment.domain.model.GeneratedAppointment;
@@ -40,7 +42,6 @@ import br.org.apae.api.appointment.mapper.AbsenceMapper;
 import br.org.apae.api.common.dto.appointment.request.absence.CreateAbsenceDTO;
 import br.org.apae.api.common.dto.appointment.response.absence.AbsenceResponseDTO;
 import br.org.apae.api.common.dto.appointment.response.absence.JustifyAbsenceDTO;
-import jakarta.persistence.EntityNotFoundException;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("AbsenceApplicationServiceImpl - Registro, consulta e justificativa de faltas")
@@ -181,8 +182,8 @@ class AbsenceApplicationServiceImplTest {
         }
 
         @Test
-        @DisplayName("Deve lançar IllegalStateException sem salvar quando já existir falta para o agendamento gerado")
-        void shouldThrowIllegalStateExceptionWhenAbsenceIsAlreadyRegisteredForGeneratedAppointment() {
+        @DisplayName("Deve lançar AbsenceAlreadyRegisteredException sem salvar quando já existir falta para o agendamento gerado")
+        void shouldThrowAbsenceAlreadyRegisteredExceptionWhenAbsenceIsAlreadyRegisteredForGeneratedAppointment() {
             GeneratedAppointment generatedAppointment = createGeneratedAppointment(SCHEDULED_DATE_TIME, null);
             Absence existingAbsence = createAbsence(ABSENCE_ID, generatedAppointment, ABSENCE_DATE, false,
                     REGISTER_JUSTIFICATION, REGISTER_DOCUMENT_ID);
@@ -192,7 +193,7 @@ class AbsenceApplicationServiceImplTest {
             when(absenceRepo.findByGeneratedAppointmentId(GENERATED_APPOINTMENT_ID))
                     .thenReturn(Optional.of(existingAbsence));
 
-            IllegalStateException exception = assertThrows(IllegalStateException.class,
+            AbsenceAlreadyRegisteredException exception = assertThrows(AbsenceAlreadyRegisteredException.class,
                     () -> absenceApplicationService.register(dto));
 
             assertEquals("Já existe uma falta registrada para o agendamento gerado de ID: "
@@ -298,15 +299,15 @@ class AbsenceApplicationServiceImplTest {
         }
 
         @Test
-        @DisplayName("Deve lançar EntityNotFoundException sem salvar quando a falta não existir")
-        void shouldThrowEntityNotFoundExceptionWhenAbsenceDoesNotExist() {
+        @DisplayName("Deve lançar AbsenceNotFoundException sem salvar quando a falta não existir")
+        void shouldThrowAbsenceNotFoundExceptionWhenAbsenceDoesNotExist() {
             JustifyAbsenceDTO dto = new JustifyAbsenceDTO(JUSTIFY_TEXT, JUSTIFY_DOCUMENT_ID);
             when(absenceRepo.findById(ABSENCE_ID)).thenReturn(Optional.empty());
 
-            EntityNotFoundException exception = assertThrows(EntityNotFoundException.class,
+            AbsenceNotFoundException exception = assertThrows(AbsenceNotFoundException.class,
                     () -> absenceApplicationService.justify(ABSENCE_ID, dto));
 
-            assertEquals("Falta não encontrada", exception.getMessage());
+            assertEquals("Falta não encontrada.", exception.getMessage());
             verify(absenceRepo).findById(ABSENCE_ID);
             verify(absenceRepo, never()).save(any(Absence.class));
             verifyNoInteractions(absenceMapper);

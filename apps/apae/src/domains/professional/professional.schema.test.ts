@@ -3,7 +3,7 @@ import { MAX_FILE_SIZE_BYTES } from "@/lib/constants";
 import {
   registerSchema,
   updateProfessionalSchema,
-} from "./profissional.schema";
+} from "./professional.schema";
 
 const makePdfFile = (name = "doc.pdf") =>
   new File([new Uint8Array(1024)], name, { type: "application/pdf" });
@@ -35,7 +35,7 @@ const validRegisterData = {
   curriculum: makePdfFile("curriculo.pdf"),
 };
 
-describe("profissional.schema - professionalDocument", () => {
+describe("professional.schema - professionalDocument", () => {
   describe("campo vazio ou ausente (opcional)", () => {
     it.each([
       ["string vazia", ""],
@@ -83,78 +83,30 @@ describe("profissional.schema - professionalDocument", () => {
     );
   });
 
-  describe("valor curto demais (menos de 3 caracteres)", () => {
-    it.each(["A", "AB", " AB "])(
-      "rejeita documento profissional curto demais ('%s') no cadastro e na edição",
-      (professionalDocument) => {
-        const registerResult = registerSchema.safeParse({
-          ...validRegisterData,
-          professionalDocument,
+  const minimumLengthMessage = "O documento profissional deve ter no mínimo 3 caracteres";
+
+  it.each([
+    ["A", minimumLengthMessage],
+    ["AB", minimumLengthMessage],
+    [" AB ", minimumLengthMessage],
+    ["A".repeat(51), "O documento profissional deve ter no máximo 50 caracteres"],
+  ])(
+    "rejeita documento profissional com tamanho inválido ('%s') no cadastro e na edição",
+    (professionalDocument, message) => {
+      const results = [
+        registerSchema.safeParse({ ...validRegisterData, professionalDocument }),
+        updateProfessionalSchema.safeParse({ ...baseValidData, professionalDocument }),
+      ];
+
+      for (const result of results) {
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]).toMatchObject({
+          path: ["professionalDocument"],
+          message,
         });
-        const updateResult = updateProfessionalSchema.safeParse({
-          ...baseValidData,
-          professionalDocument,
-        });
-
-        expect(registerResult.success).toBe(false);
-        expect(updateResult.success).toBe(false);
-
-        if (!registerResult.success) {
-          expect(registerResult.error.issues[0].path).toEqual([
-            "professionalDocument",
-          ]);
-          expect(registerResult.error.issues[0].message).toBe(
-            "O documento profissional deve ter no mínimo 3 caracteres",
-          );
-        }
-
-        if (!updateResult.success) {
-          expect(updateResult.error.issues[0].path).toEqual([
-            "professionalDocument",
-          ]);
-          expect(updateResult.error.issues[0].message).toBe(
-            "O documento profissional deve ter no mínimo 3 caracteres",
-          );
-        }
-      },
-    );
-  });
-
-  describe("valor longo demais (mais de 50 caracteres)", () => {
-    it("rejeita documento profissional com 51 caracteres no cadastro e na edição", () => {
-      const professionalDocument = "A".repeat(51);
-
-      const registerResult = registerSchema.safeParse({
-        ...validRegisterData,
-        professionalDocument,
-      });
-      const updateResult = updateProfessionalSchema.safeParse({
-        ...baseValidData,
-        professionalDocument,
-      });
-
-      expect(registerResult.success).toBe(false);
-      expect(updateResult.success).toBe(false);
-
-      if (!registerResult.success) {
-        expect(registerResult.error.issues[0].path).toEqual([
-          "professionalDocument",
-        ]);
-        expect(registerResult.error.issues[0].message).toBe(
-          "O documento profissional deve ter no máximo 50 caracteres",
-        );
       }
-
-      if (!updateResult.success) {
-        expect(updateResult.error.issues[0].path).toEqual([
-          "professionalDocument",
-        ]);
-        expect(updateResult.error.issues[0].message).toBe(
-          "O documento profissional deve ter no máximo 50 caracteres",
-        );
-      }
-    });
-  });
+    },
+  );
 });
 
 const makeFile = (name: string, type: string, size = 1024) =>
@@ -270,6 +222,19 @@ describe("Critério: upload de documentos do profissional usa documentFileSchema
         .success,
     ).toBe(true);
   });
+
+  it.each([undefined, null])(
+    "aceita cadastro sem currículo e sem termo do voluntário (%s)",
+    (empty) => {
+      const result = registerSchema.safeParse({
+        ...makeRegisterValues(""),
+        volunteerAgreement: empty,
+        curriculum: empty,
+      });
+
+      expect(result.success).toBe(true);
+    },
+  );
 
   it("aceita arquivo .docx válido em volunteerAgreement, curriculum e attachmentAny", () => {
     const docx = makeFile("documento.docx", docxMime);

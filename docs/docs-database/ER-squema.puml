@@ -1,153 +1,260 @@
-## Conceptual Data Model
-
-### Version (Person/Professional)
-```plantuml-svg
 @startuml
+' Schema: apae_geral
+' Atualizado ate a migration: V25__move_vaccines_and_allergies_to_annual_registry.sql
+' Fonte: apps/api/src/main/resources/db/migration/V1..V25 (19 tabelas, 25 FKs)
 
-left to right direction
-skinparam ClassBorderThickness 1 
-skinparam MinClassWidth 200 
-skinparam RoundCorner 20 
-skinparam nodesep 100 
-skinparam ranksep 150 
-skinparam linetype ortho 
+title Diagrama ER — Schema apae_geral\nAtualizado até a migration V25__move_vaccines_and_allergies_to_annual_registry.sql
+
 hide circle
+skinparam backgroundColor #FFFFFF
+skinparam linetype polyline
+skinparam RoundCorner 8
+skinparam ClassBorderThickness 1
+skinparam ClassBorderColor #334155
+skinparam ClassBackgroundColor #F8FAFC
+skinparam ClassHeaderBackgroundColor #E2E8F0
+skinparam ClassFontColor #0F172A
+skinparam ClassAttributeFontColor #1E293B
+skinparam ArrowColor #475569
+skinparam ArrowFontColor #334155
+skinparam ArrowFontSize 11
+skinparam nodesep 60
+skinparam ranksep 75
 
-
-entity "Endereço" as Address {
-	id
-	--
-	cidade
-	cep
-	estado
-	bairro
-	rua
-	numero
-	complemento
+entity "usuarios" as usuarios {
+  * id : UUID <<PK>> [default gen_random_uuid()]
+  --
+  * email : VARCHAR(255) <<UK>>
+  cpf : VARCHAR(255) <<UK, opcional>>
+  senha : VARCHAR(255) <<opcional>>
+  nome_completo : VARCHAR(255) <<opcional>>
+  * cargo : VARCHAR(255) [ADMIN | GESTAO_ESCOLAR | APAE_GERAL | ATENDIMENTO]
+  contato : VARCHAR(255) <<opcional>>
+  rg : VARCHAR(255) <<UK, opcional>>
+  endereco_id : UUID <<FK, UK, opcional>>
+  * primeiro_acesso : BOOLEAN [default FALSE]
+  * ativo : BOOLEAN [default TRUE]
 }
 
-entity "Paciente" as Person {
-	id
-	--
-	nome completo
-	naturalidade
-	data de nascimento
-	contato
-	numero registro de nascimento
-	cartorio
-	FLs
-	livro
-	rg
-	data de emissao
-	orgao emissor
-	cpf
-	cns
-	nis
-	data de cadastro
-	alergias
-	isAluno
+entity "password_recovery_token" as password_recovery_token {
+  * id : UUID <<PK>> [default gen_random_uuid()]
+  --
+  * token_hash : VARCHAR(255) <<UK>>
+  * user_id : UUID <<FK>>
+  * expires_at : TIMESTAMP(6)
+  * used : BOOLEAN [default FALSE]
+  * created_at : TIMESTAMP(6)
+  used_at : TIMESTAMP(6) <<opcional>>
 }
 
-entity "Vacina" as Vaccine {
-	nome
+entity "enderecos" as enderecos {
+  * id : UUID <<PK>> [default gen_random_uuid()]
+  --
+  * cidade : VARCHAR(255)
+  * cep : VARCHAR(255)
+  * estado : VARCHAR(255) <<UF, V12>>
+  * bairro : VARCHAR(255)
+  * rua : VARCHAR(255)
+  * numero : VARCHAR(255)
+  complemento : VARCHAR(255) <<opcional>>
 }
 
-entity "Pais" as Parent {
-	id
-	--
-	nome
-	rg
-	cpf
-	vivo
-	profissao
-	parentesco 'pai ou mãe
+entity "areas_de_atendimento" as areas_de_atendimento {
+  * id : INTEGER <<PK>> [IDENTITY]
+  --
+  * area : VARCHAR(255) <<UK>>
 }
 
-entity "Cadastro anual" as Historic {
-	id
-	--
-	bpc
-	doencas
-	renda familiar
-	ano
+entity "profissionais_da_saude" as profissionais_da_saude {
+  * id : UUID <<PK>> [default gen_random_uuid()]
+  --
+  * usuario_id : UUID <<FK, UK>>
+  area_de_atendimento : VARCHAR(255) <<FK, opcional>>
+  documento_profissional : VARCHAR(255) <<UK, opcional>>
+  * ativo : BOOLEAN [default TRUE]
+  foto_perfil : VARCHAR(255) <<opcional>>
+  foto_perfil_nome : VARCHAR(512) <<opcional>>
+  foto_perfil_ano : INTEGER <<opcional>>
 }
 
-entity "Responsável" as Guardian {
-	id
-	--
-	nome
-	contato
-	parentesco
+entity "disponibilidades" as disponibilidades {
+  * id : UUID <<PK>> [default gen_random_uuid()]
+  --
+  * day : VARCHAR(255) [SEGUNDA..DOMINGO]
+  * shift : VARCHAR(255) [MANHA | TARDE]
+  * professional_id : UUID <<FK>>
 }
 
-entity "Atendimento" as Service {
-	nome
-	--
-	descricao
+entity "pacientes" as pacientes {
+  * id : UUID <<PK>> [default gen_random_uuid()]
+  --
+  * nome_completo : VARCHAR(255)
+  * naturalidade : VARCHAR(255)
+  * data_de_nascimento : DATE
+  contato : VARCHAR(255) <<opcional>>
+  * numero_registro_de_nascimento : VARCHAR(255)
+  cartorio : VARCHAR(255) <<opcional>>
+  fls : VARCHAR(255) <<opcional>>
+  livro : VARCHAR(255) <<opcional>>
+  rg : VARCHAR(255) <<UK, opcional>>
+  data_de_emissao : DATE <<opcional>>
+  orgao_emissor : VARCHAR(255) <<opcional>>
+  * cpf : VARCHAR(255) <<UK>>
+  * cns : VARCHAR(255)
+  nis : VARCHAR(255) <<opcional>>
+  * data_de_cadastro : DATE
+  alergias : VARCHAR(255) <<opcional>>
+  * is_aluno : BOOLEAN
+  * is_paciente : BOOLEAN [default TRUE]
+  * is_apagado : BOOLEAN [default FALSE]
+  endereco_id : UUID <<FK, UK, opcional>>
 }
 
-entity "Trasntorno" as Deficiency {
-	nome
-	--
-	descricao
+entity "parentes" as parentes {
+  * id : UUID <<PK>> [default gen_random_uuid()]
+  --
+  * nome : VARCHAR(255)
+  rg : VARCHAR(255) <<opcional>>
+  cpf : VARCHAR(255) <<opcional>>
+  * vivo : BOOLEAN
+  profissao : VARCHAR(255) <<opcional>>
+  * parentesco : VARCHAR(255)
+  * paciente_id : UUID <<FK>>
 }
 
-entity "Agendamento" as Schedule {
-	id
-	--
-	frequencia de dias
-	proxima consulta
-	data_criacao
+entity "responsaveis" as responsaveis {
+  * id : UUID <<PK>> [default gen_random_uuid()]
+  --
+  * nome : VARCHAR(255)
+  contato : VARCHAR(255) <<opcional>>
+  * parentesco : VARCHAR(255)
+  endereco_id : UUID <<FK, UK, opcional>>
+  * paciente_id : UUID <<FK>>
 }
 
-entity "Profissional da saúde" as HealthProfessional {
-	id
-	--
-	nome completo
-	email
-	contato
-	CRM
-	rg
+entity "transtornos" as transtornos {
+  * id : UUID <<PK>> [default gen_random_uuid()]
+  --
+  * nome : VARCHAR(150) <<UK>>
 }
 
-entity "Histórico de agendamento" as Appointment {
-	id
-	--
-	fk_consulta
-	justificativa
-	foi_realizada
+entity "vacinas" as vacinas {
+  * id : UUID <<PK>> [default gen_random_uuid()]
+  --
+  * nome : VARCHAR(255) <<UK>>
 }
 
-entity "Disponibilidade" as Availability {
-	dia_da_semana
-	turno
+entity "paciente_vacina" as paciente_vacina {
+  * paciente_id : UUID <<PK, FK>>
+  * vacina_id : UUID <<PK, FK>>
+  --
 }
 
-'Relacionamentos de pessoa
-Person "1" -RIGHT- "1" Address
-Person "1" -UP- "N" Guardian
-Person "N" -UP- "N" Vaccine
-Person "1" -DOWN- "N" Historic
-Person "1" -UP- "N" Parent
+entity "cadastros_anuais" as cadastros_anuais {
+  * id : UUID <<PK>> [default gen_random_uuid()]
+  --
+  * bpc : VARCHAR(255)
+  doencas : VARCHAR(255) <<opcional>>
+  medicamentos_continuos : VARCHAR(255) <<opcional>>
+  renda_familiar : NUMERIC(38,2) <<opcional>>
+  * ano : INTEGER <<UK (paciente_id, ano)>>
+  * paciente_id : UUID <<FK, UK (paciente_id, ano)>>
+  alergias : VARCHAR(255) <<opcional>>
+}
 
-'Relacionamentos de Cadastro anual
-Historic "1" -- "N" Schedule
-Historic "N" -LEFT- "N" Deficiency
-Historic "N" -RIGHT- "N" Service
+entity "cadastro_anual_transtorno" as cadastro_anual_transtorno {
+  * cadastro_anual_id : UUID <<PK, FK>>
+  * transtorno_id : UUID <<PK, FK>>
+  --
+}
 
-'Relacionamentos de Profissional
-HealthProfessional "1" -UP- "1" Address
-HealthProfessional "N" -LEFT- "1" Service
-HealthProfessional "1" -DOWN- "N" Schedule
+entity "cadastro_anual_areas_de_atendimento" as cadastro_anual_areas_de_atendimento {
+  * cadastro_anual_id : UUID <<PK, FK>>
+  * areas_de_atendimento_id : INTEGER <<PK, FK>>
+  --
+}
 
-'Relacionamentos de Schedule
-Schedule "1" -RIGHT- "N" Appointment
+entity "cadastro_anual_vacina" as cadastro_anual_vacina {
+  * cadastro_anual_id : UUID <<PK, FK>> [ON DELETE CASCADE]
+  * vacina_id : UUID <<PK, FK>>
+  --
+}
 
-'Relacionamentos de Endereço
-Address "1" -left- "1" Guardian
+entity "agendamentos" as agendamentos {
+  * id : UUID <<PK>> [default gen_random_uuid()]
+  --
+  * profissional_id : UUID <<FK>>
+  * cadastro_anual_id : UUID <<FK>>
+  * frequencia_dias : INTEGER
+  * hora : TIME(6)
+  * data_inicial : DATE
+  data_final : DATE <<opcional>>
+  ativo : BOOLEAN <<opcional>> [default TRUE]
+  data_criacao : TIMESTAMP(6) <<opcional>>
+  substituido_por_id : UUID <<FK, opcional>>
+  atualizado_de_id : UUID <<FK, opcional>>
+}
 
-'Relaciomaneto de disponibilidade
-HealthProfessional "1" -right- "N" Availability
+entity "agendamento_gerado" as agendamento_gerado {
+  * id : UUID <<PK>> [default gen_random_uuid()]
+  --
+  * agendamento_id : UUID <<FK>>
+  * data_hora_agendada : TIMESTAMP(6)
+  data_hora_sobrescrita : TIMESTAMP(6) <<opcional>>
+  * realizada : BOOLEAN [default FALSE]
+  * cancelada : BOOLEAN [default FALSE]
+  motivo_cancelamento : VARCHAR(500) <<opcional>>
+  * paciente_id : UUID <<FK>>
+}
 
+entity "falta" as falta {
+  * id : UUID <<PK>> [default gen_random_uuid()]
+  --
+  * agendamento_gerado_id : UUID <<FK>>
+  * data_falta : DATE
+  justificativa : VARCHAR(500) <<opcional>>
+  * notificado : BOOLEAN [default FALSE]
+  * is_justificada : BOOLEAN [default FALSE]
+  documento_justificativa_id : VARCHAR(255) <<UK, opcional>>
+}
+
+' Relacionamentos (25 FKs)
+enderecos |o--o| usuarios : endereco_id
+usuarios ||--o{ password_recovery_token : user_id
+usuarios ||--o| profissionais_da_saude : usuario_id
+areas_de_atendimento |o--o{ profissionais_da_saude : area_de_atendimento -> area
+profissionais_da_saude ||--o{ disponibilidades : professional_id
+
+enderecos |o--o| pacientes : endereco_id
+enderecos |o--o| responsaveis : endereco_id
+pacientes ||--o{ responsaveis : paciente_id
+pacientes ||--o{ parentes : paciente_id
+pacientes ||--o{ paciente_vacina : paciente_id
+vacinas ||--o{ paciente_vacina : vacina_id
+pacientes ||--o{ cadastros_anuais : paciente_id
+
+cadastros_anuais ||--o{ cadastro_anual_transtorno : cadastro_anual_id
+transtornos ||--o{ cadastro_anual_transtorno : transtorno_id
+cadastros_anuais ||--o{ cadastro_anual_areas_de_atendimento : cadastro_anual_id
+areas_de_atendimento ||--o{ cadastro_anual_areas_de_atendimento : areas_de_atendimento_id
+cadastros_anuais ||--o{ cadastro_anual_vacina : cadastro_anual_id
+vacinas ||--o{ cadastro_anual_vacina : vacina_id
+
+profissionais_da_saude ||--o{ agendamentos : profissional_id
+cadastros_anuais ||--o{ agendamentos : cadastro_anual_id
+agendamentos |o--o{ agendamentos : substituido_por_id
+agendamentos |o--o{ agendamentos : atualizado_de_id
+agendamentos ||--o{ agendamento_gerado : agendamento_id
+pacientes ||--o{ agendamento_gerado : paciente_id
+agendamento_gerado ||--o{ falta : agendamento_gerado_id
+
+legend right
+  |= Símbolo / Marcador |= Significado |
+  | ● (""*"" no .puml) | Coluna obrigatória (NOT NULL) |
+  | «opcional» | Coluna opcional (NULL permitido) |
+  | «PK» | Chave primária |
+  | «FK» | Chave estrangeira |
+  | «UK» | Restrição de unicidade (UNIQUE) |
+  | «UF, V12» | enderecos.estado normalizado para sigla UF de 2 letras na V12 |
+endlegend
 @enduml
-```

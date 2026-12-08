@@ -64,9 +64,11 @@ function OptionalDocumentField<
   control,
   label,
   onRemove,
+  existingDocument,
 }: Pick<ControllerProps<TFieldValues, TName, TTransformedValues>, "name" | "control"> & {
   label: string;
   onRemove: () => void;
+  existingDocument?: { url: string; name?: string } | null;
 }) {
   const { setError, clearErrors } = useFormContext<TFieldValues>();
   const [inputKey, setInputKey] = React.useState(0);
@@ -101,6 +103,26 @@ function OptionalDocumentField<
                 }}
               />
             </FormControl>
+            {existingDocument?.url && (
+              <div className="flex items-center justify-between gap-2 text-sm bg-gray-50 p-2 rounded border">
+                <span
+                  className="text-xs text-gray-600 truncate"
+                  title={existingDocument.name}
+                >
+                  {file
+                    ? "Arquivo atual será substituído ao salvar"
+                    : "Arquivo atual anexado"}
+                </span>
+                <a
+                  href={existingDocument.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-medium text-[#0D4F97] hover:underline shrink-0"
+                >
+                  Visualizar
+                </a>
+              </div>
+            )}
             {fieldState.error?.type === "manual" && !file && (
               <Button
                 type="button"

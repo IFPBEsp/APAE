@@ -12,13 +12,13 @@ import {
   FormField,
   FormItem,
 } from "@/components/ui/form";
-import { useCreateProfessional } from "@/domains/professional/hooks/use-create-profissional";
+import { useCreateProfessional } from "@/domains/professional/hooks/use-create-professional";
 import {
   registerSchema,
   type RegisterProfessionalFormValues,
-} from "@/domains/professional/profissional.schema";
+} from "@/domains/professional/professional.schema";
 import { ProfessionalFormFields } from "@/domains/professional/components/ProfessionalFormFields";
-import { generateAvailabilityMatrix } from "@/domains/professional/shared/disponibilidade.utils";
+import { generateAvailabilityMatrix } from "@/domains/professional/shared/availability.utils";
 import { buildProfessionalPayload } from "@/domains/professional/shared/professional.utils";
 import { usePhotoUpload } from "@/lib/use-photo-upload";
 import { PhotoUpload } from "@/components/shared/PhotoUpload";
@@ -69,8 +69,10 @@ export default function ProfessionalRegister(): JSX.Element {
     if (values.photo) {
       formData.append("profilePhoto", values.photo);
     }
-    formData.append("volunteerAgreement", values.volunteerAgreement);
-    formData.append("curriculum", values.curriculum);
+    if (values.volunteerAgreement) {
+      formData.append("volunteerAgreement", values.volunteerAgreement);
+    }
+    if (values.curriculum) formData.append("curriculum", values.curriculum);
     if (values.attachmentAny) formData.append("attachmentAny", values.attachmentAny);
     await create(formData);
   };
@@ -102,7 +104,7 @@ export default function ProfessionalRegister(): JSX.Element {
                 <FormControl>
                   <DocumentUpload
                     id={field.name}
-                    label="Termo do Voluntário *"
+                    label="Termo do Voluntário"
                     file={field.value instanceof File ? field.value : null}
                     externalError={fieldState.error?.message ?? null}
                     onFileChange={(file) => {
@@ -132,7 +134,7 @@ export default function ProfessionalRegister(): JSX.Element {
                 <FormControl>
                   <DocumentUpload
                     id={field.name}
-                    label="Currículo *"
+                    label="Currículo"
                     file={field.value instanceof File ? field.value : null}
                     externalError={fieldState.error?.message ?? null}
                     onFileChange={(file) => {
