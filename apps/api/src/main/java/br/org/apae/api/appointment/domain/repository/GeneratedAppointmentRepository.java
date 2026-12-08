@@ -59,6 +59,17 @@ public interface GeneratedAppointmentRepository extends JpaRepository<GeneratedA
         @Param("excludeAppointmentId") UUID excludeAppointmentId
     );
 
+    @Query("SELECT CASE WHEN COUNT(g) > 0 THEN true ELSE false END FROM GeneratedAppointment g " +
+        "WHERE g.appointment.professional.id = :professionalId " +
+        "AND COALESCE(g.overriddenDateTime, g.scheduledDateTime) = :dateTime " +
+        "AND (g.cancelled IS NULL OR g.cancelled = false) " +
+        "AND g.id <> :generatedAppointmentId")
+    boolean existsConflictForProfessionalAtDateTime(
+        @Param("professionalId") UUID professionalId,
+        @Param("dateTime") LocalDateTime dateTime,
+        @Param("generatedAppointmentId") UUID generatedAppointmentId
+    );
+
     List<GeneratedAppointment> findByAppointmentProfessionalId(UUID professionalId);
 
     @Modifying
