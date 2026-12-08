@@ -7,16 +7,13 @@ import br.org.apae.api.documents.domain.enums.DocumentType;
 import br.org.apae.api.documents.interfaces.dto.DocumentDTO;
 import br.org.apae.api.documents.interfaces.dto.ListDocumentsArgsDTO;
 import br.org.apae.api.documents.interfaces.dto.PutDocumentArgsDTO;
-import br.org.apae.api.documents.interfaces.dto.RemoveDocumentArgsDTO;
+import br.org.apae.api.patient.application.internal.PatientDocumentsService;
 import br.org.apae.api.patient.application.internal.PatientDomainService;
 import br.org.apae.api.patient.interfaces.controllers.PatientDocumentsController;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
 import java.time.Year;
@@ -29,15 +26,16 @@ import java.util.stream.StreamSupport;
 @RestController
 public class PatientDocumentsControllerImpl implements PatientDocumentsController {
 
-    private static final Logger log = LoggerFactory.getLogger(PatientDocumentsControllerImpl.class);
-
     private final DocumentApplicationService documentService;
     private final PatientDomainService patientDomainService;
+    private final PatientDocumentsService patientDocumentsService;
 
     public PatientDocumentsControllerImpl(DocumentApplicationService documentService,
-                                          PatientDomainService patientDomainService) {
+                                          PatientDomainService patientDomainService,
+                                          PatientDocumentsService patientDocumentsService) {
         this.documentService = documentService;
         this.patientDomainService = patientDomainService;
+        this.patientDocumentsService = patientDocumentsService;
     }
 
     @Override
@@ -88,87 +86,7 @@ public class PatientDocumentsControllerImpl implements PatientDocumentsControlle
     @Override
     public ResponseEntity<DocumentWithUrlResponseDTO> replaceDocument(UUID id, UUID documentId, MultipartFile file) {
         this.patientDomainService.getByIdOrThrow(id);
-
-        try {
-            DocumentDTO target = null;
-            for (DocumentCategory category : List.of(DocumentCategory.MEDICAL, DocumentCategory.PERSONAL)) {
-                Iterable<DocumentDTO> documents = this.documentService.listDocuments(
-                        ListDocumentsArgsDTO.builder()
-                                .owner(id.toString())
-                                .category(category)
-                                .build()
-                );
-
-                for (DocumentDTO document : documents) {
-                    if (document != null && Objects.equals(document.id(), documentId)) {
-                        target = document;
-                        break;
-                    }
-                }
-                if (target != null) break;
-            }
-
-            if (target == null) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Documento não encontrado");
-            }
-
-            boolean replaceableDocument =
-                    (target.category() == DocumentCategory.MEDICAL
-                            && target.type() == DocumentType.MEDICAL_REPORT)
-                    || (target.category() == DocumentCategory.PERSONAL
-                            && List.of(DocumentType.RG, DocumentType.CPF,
-                                    DocumentType.BIRTH_CERTIFICATE, DocumentType.PROOF_OF_ADDRESS)
-                                    .contains(target.type()));
-            if (!replaceableDocument) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tipo de documento não permitido para substituição");
-            }
-
-            DocumentDTO uploadedDocument = this.documentService.putDocument(
-                    PutDocumentArgsDTO.builder()
-                            .owner(id.toString())
-                            .category(target.category())
-                            .type(target.type())
-                            .year(target.year())
-                            .contentType(file.getContentType())
-                            .stream(file.getInputStream())
-                            .size(file.getSize())
-                            .build()
-            );
-
-            try {
-                this.documentService.removeDocument(
-                        RemoveDocumentArgsDTO.builder()
-                                .id(target.id())
-                                .owner(target.owner())
-                                .category(target.category())
-                                .type(target.type())
-                                .year(target.year())
-                                .build()
-                );
-            } catch (Exception removalError) {
-                try {
-                    this.documentService.removeDocument(
-                            RemoveDocumentArgsDTO.builder()
-                                    .id(uploadedDocument.id())
-                                    .owner(uploadedDocument.owner())
-                                    .category(uploadedDocument.category())
-                                    .type(uploadedDocument.type())
-                                    .year(uploadedDocument.year())
-                                    .build()
-                    );
-                } catch (Exception rollbackError) {
-                    log.error("Falha ao desfazer upload após erro de remoção", rollbackError);
-                }
-
-                throw new RuntimeException("Erro ao substituir o documento", removalError);
-            }
-
-            return ResponseEntity.ok(this.documentService.generatePresignedUrl(uploadedDocument, Duration.ofHours(1)));
-        } catch (ResponseStatusException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new RuntimeException("Erro ao substituir o documento", e);
-        }
+        return ResponseEntity.ok(this.patientDocumentsService.replaceDocument(id, documentId, file));
     }
 
 
@@ -185,10 +103,10 @@ public class PatientDocumentsControllerImpl implements PatientDocumentsControlle
             );
 
             return StreamSupport.stream(documents.spliterator(), false)
-                    .map(dto -> {
-                        return this.documentService.generatePresignedUrl(dto, Duration.ofHours(1));
-                    })
+                    .map(dto -> this.documentService.generatePresignedUrl(dto, Duration.ofHours(1)))
                     .filter(Objects::nonNull)
+                    .map(doc -> doc.withReplaceable(
+                            PatientDocumentsService.isReplaceable(doc.category(), doc.type())))
                     .toList();
         } catch (Exception e) {
             throw new RuntimeException("Erro ao buscar documentos: " + e.getClass().getSimpleName() + " - " + e.getMessage(), e);
