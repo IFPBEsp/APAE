@@ -140,6 +140,7 @@ ao desenvolvimento. O comando pode ser repetido sem duplicá-los.
 - [Diagrama ER do banco](docs/docs-database/ER-squema.svg)
 - [Matriz de acesso](docs/matriz-de-acesso.md)
 - [Autenticação: login, sessão e recuperação de senha](docs/regras-de-negocio/autenticacao.md)
+- [Faltas e status ativo/inativo do paciente](docs/regras-de-negocio/faltas-e-status.md)
 - [Qualidade com SonarQube](docs/docs-quality/SONARQUBE.md)
 - [Regras de negócio de agendamentos](docs/regras-de-negocio/agendamentos.md)
 - [Cadastro de paciente: etapas, rascunho, campos, registro anual, documentos e uploads](docs/regras-de-negocio/cadastro-de-paciente.md)
