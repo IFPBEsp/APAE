@@ -6,6 +6,7 @@ export type DocumentWithUrl = {
   owner: string;
   year: number;
   url: string;
+  replaceable?: boolean;
 };
 
 export type DocumentWithOutUrl = {

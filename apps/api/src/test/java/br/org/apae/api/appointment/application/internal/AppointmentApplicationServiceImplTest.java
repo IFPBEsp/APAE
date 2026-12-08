@@ -67,6 +67,7 @@ import br.org.apae.api.auth.domain.model.User;
 import br.org.apae.api.auth.domain.model.UserRole;
 import br.org.apae.api.common.dto.appointment.request.appointment.CreateAppointmentDTO;
 import br.org.apae.api.common.dto.appointment.request.appointment.UpdateAppointmentDTO;
+import br.org.apae.api.common.dto.appointment.response.appointment.AppointmentCountsResponseDTO;
 import br.org.apae.api.common.dto.appointment.response.appointment.AppointmentResponseDTO;
 import br.org.apae.api.common.dto.appointment.response.appointment.GeneratedAppointmentResponseDTO;
 import br.org.apae.api.common.dto.appointment.response.appointment.TodayAppointmentsResponseDTO;
@@ -909,6 +910,38 @@ class AppointmentApplicationServiceImplTest {
             );
 
             verify(generatedRepo, never()).deleteFutureByPatientId(any(), any());
+        }
+    }
+
+    @Nested
+    @DisplayName("getCounts")
+    class GetCountsTests {
+
+        @Test
+        @DisplayName("Deve retornar totais de regras de agendamento (total, ativas e inativas)")
+        void shouldReturnAppointmentCounts() {
+            when(appointmentRepo.count()).thenReturn(7L);
+            when(appointmentRepo.countByIsActiveTrue()).thenReturn(5L);
+            when(appointmentRepo.countByIsActiveFalse()).thenReturn(2L);
+
+            AppointmentCountsResponseDTO counts = service.getCounts();
+
+            assertEquals(new AppointmentCountsResponseDTO(7L, 5L, 2L), counts);
+            verify(appointmentRepo).count();
+            verify(appointmentRepo).countByIsActiveTrue();
+            verify(appointmentRepo).countByIsActiveFalse();
+        }
+
+        @Test
+        @DisplayName("Deve retornar contagens zeradas quando não houver agendamentos")
+        void shouldReturnZeroCountsWhenNoAppointmentsExist() {
+            when(appointmentRepo.count()).thenReturn(0L);
+            when(appointmentRepo.countByIsActiveTrue()).thenReturn(0L);
+            when(appointmentRepo.countByIsActiveFalse()).thenReturn(0L);
+
+            AppointmentCountsResponseDTO counts = service.getCounts();
+
+            assertEquals(new AppointmentCountsResponseDTO(0L, 0L, 0L), counts);
         }
     }
 }

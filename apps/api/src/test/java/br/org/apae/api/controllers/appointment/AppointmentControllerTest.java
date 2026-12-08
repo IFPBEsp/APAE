@@ -10,6 +10,7 @@ import br.org.apae.api.auth.infrastructure.security.RestAccessDeniedHandler;
 import br.org.apae.api.auth.infrastructure.security.RestAuthenticationEntryPoint;
 import br.org.apae.api.common.dto.appointment.request.appointment.*;
 import br.org.apae.api.common.dto.appointment.response.appointment.AnnualRegistryResponseDTO;
+import br.org.apae.api.common.dto.appointment.response.appointment.AppointmentCountsResponseDTO;
 import br.org.apae.api.common.dto.appointment.response.appointment.AppointmentResponseDTO;
 import br.org.apae.api.common.dto.appointment.response.appointment.GeneratedAppointmentResponseDTO;
 import br.org.apae.api.common.dto.appointment.response.appointment.TodayAppointmentsResponseDTO;
@@ -172,6 +173,24 @@ class AppointmentControllerTest {
     @Nested
     @DisplayName("Cenários de Buscas e Listagens (GET /appointments)")
     class BuscasEListagens {
+
+        @Test
+        @WithMockUser(username = "admin", roles = {"ADMIN"})
+        @DisplayName("Deve retornar totais de agendamentos em GET /appointments/counts sem rotear para /{id} (200)")
+        void shouldGetAppointmentCountsSuccessfully() throws Exception {
+            var counts = new AppointmentCountsResponseDTO(150L, 120L, 30L);
+
+            when(service.getCounts()).thenReturn(counts);
+
+            mockMvc.perform(get(URI + "/counts").contentType(MediaType.APPLICATION_JSON).with(csrf()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.total").value(150))
+                    .andExpect(jsonPath("$.active").value(120))
+                    .andExpect(jsonPath("$.inactive").value(30));
+
+            verify(service).getCounts();
+            verify(service, never()).findById(any());
+        }
 
         @Test
         @WithMockUser(username = "admin", roles = {"ADMIN"})

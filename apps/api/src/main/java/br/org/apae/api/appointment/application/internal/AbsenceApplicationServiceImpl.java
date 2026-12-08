@@ -1,6 +1,7 @@
 package br.org.apae.api.appointment.application.internal;
 
 import br.org.apae.api.appointment.application.interfaces.AbsenceApplicationService;
+import br.org.apae.api.appointment.domain.exceptions.AbsenceAlreadyRegisteredException;
 import br.org.apae.api.appointment.domain.exceptions.AbsenceNotFoundException;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentNotFoundException;
 import br.org.apae.api.appointment.domain.model.Absence;
@@ -43,7 +44,7 @@ public class AbsenceApplicationServiceImpl implements AbsenceApplicationService 
                 .orElseThrow(AppointmentNotFoundException::new);
 
         if (absenceRepo.findByGeneratedAppointmentId(generatedAppointment.getId()).isPresent()) {
-            throw new IllegalStateException("Já existe uma falta registrada para o agendamento gerado de ID: " + generatedAppointment.getId());
+            throw new AbsenceAlreadyRegisteredException(generatedAppointment.getId());
         }
 
         if (!dto.absenceDate().isEqual(generatedAppointment.getEffectiveDateTime().toLocalDate())) {

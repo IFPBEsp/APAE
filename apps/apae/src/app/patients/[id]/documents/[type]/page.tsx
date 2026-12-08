@@ -45,6 +45,7 @@ export interface FileItem {
   type: string;
   url: string;
   year: string;
+  replaceable?: boolean;
 }
 
 const documentCategory = {
@@ -114,12 +115,6 @@ export default function DocumentTypePage() {
 
   const brandColor = "text-[#0d4f97]";
   const pageTitle = documentCategory[category] || "Documentos";
-  const isReplaceableDocument = (file: FileItem) =>
-    (file.category === "MEDICAL" && file.type === "MEDICAL_REPORT") ||
-    (file.category === "PERSONAL" &&
-      ["RG", "CPF", "BIRTH_CERTIFICATE", "PROOF_OF_ADDRESS"].includes(
-        file.type,
-      ));
 
   const openReplaceModal = (file: FileItem) => {
     setReplaceTarget(file);
@@ -231,23 +226,25 @@ export default function DocumentTypePage() {
             Nenhum arquivo encontrado.
           </p>
         ) : (
-          files.map((file: FileItem) => (
-            <FileCard
-              key={file.id}
-              file={{
-                fileName: translateDocumentType(file.type || file.name),
-                link: file.url,
-                originalName: file.name,
-                type: file.type,
-              }}
-              canReplace={isReplaceableDocument(file)}
-              onReplace={
-                isReplaceableDocument(file)
-                  ? () => openReplaceModal(file)
-                  : undefined
-              }
-            />
-          ))
+          files.map((file: FileItem) => {
+            const canReplace = Boolean(file.replaceable);
+
+            return (
+              <FileCard
+                key={file.id}
+                file={{
+                  fileName: translateDocumentType(file.type || file.name),
+                  link: file.url,
+                  originalName: file.name,
+                  type: file.type,
+                }}
+                canReplace={canReplace}
+                onReplace={
+                  canReplace ? () => openReplaceModal(file) : undefined
+                }
+              />
+            );
+          })
         )}
       </div>
 

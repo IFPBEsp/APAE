@@ -1,17 +1,18 @@
 'use client';
 
 import { InfoCard } from '@/components/shared/InfoCard';
-import type { TodayAppointment, AppointmentResponseDTO } from '@/domains/appointments/types/appointments.types';
+import type { TodayAppointment } from '@/domains/appointments/types/appointments.types';
+import type { AppointmentCounts } from '../dashboard.types';
 import { Users, UserRoundCheck, UserRoundX } from 'lucide-react';
 
 interface DashboardSummaryCardsProps {
   todayAppointments: TodayAppointment[];
-  allAppointments: AppointmentResponseDTO[];
+  appointmentCounts: AppointmentCounts;
 }
 
 export function DashboardSummaryCards({
   todayAppointments,
-  allAppointments,
+  appointmentCounts,
 }: DashboardSummaryCardsProps) {
   return (
     <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -26,21 +27,21 @@ export function DashboardSummaryCards({
       <InfoCard
         title="Todos os agendamentos"
         icon={Users}
-        value={allAppointments.length}
+        value={appointmentCounts.total}
         titleClassName="text-[#0D4F97]"
         valueClassName="text-[#0D4F97]"
       />
       <InfoCard
         title="Ativos"
         icon={UserRoundCheck}
-        value={allAppointments.filter((a) => a.isActive).length}
+        value={appointmentCounts.active}
         titleClassName="text-[#0D4F97]"
         valueClassName="text-[#0D4F97]"
       />
       <InfoCard
         title="Inativos"
         icon={UserRoundX}
-        value={allAppointments.filter((a) => !a.isActive).length}
+        value={appointmentCounts.inactive}
         titleClassName="text-[#0D4F97]"
         valueClassName="text-[#0D4F97]"
       />

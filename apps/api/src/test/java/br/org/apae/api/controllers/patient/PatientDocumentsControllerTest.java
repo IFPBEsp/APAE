@@ -11,6 +11,7 @@ import br.org.apae.api.documents.application.interfaces.DocumentApplicationServi
 import br.org.apae.api.documents.domain.enums.DocumentCategory;
 import br.org.apae.api.documents.domain.enums.DocumentType;
 import br.org.apae.api.documents.interfaces.dto.DocumentDTO;
+import br.org.apae.api.patient.application.internal.PatientDocumentsService;
 import br.org.apae.api.patient.application.internal.PatientDomainService;
 import br.org.apae.api.patient.domain.exceptions.PatientNotFoundException;
 import br.org.apae.api.helpers.AuthTestHelper;
@@ -31,9 +32,11 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.web.config.EnableSpringDataWebSupport;
 import org.springframework.data.web.config.SpringDataWebConfiguration;
+import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Year;
 import java.util.List;
@@ -75,6 +78,9 @@ public class PatientDocumentsControllerTest {
     private PatientDomainService patientDomainService;
 
     @MockitoBean
+    private PatientDocumentsService patientDocumentsService;
+
+    @MockitoBean
     private JwtProvider jwtProvider;
 
     @MockitoBean
@@ -95,7 +101,7 @@ public class PatientDocumentsControllerTest {
 
     @AfterEach
     void tearDown() {
-        Mockito.reset(documentService, jwtProvider, userService);
+        Mockito.reset(documentService, patientDocumentsService, jwtProvider, userService);
     }
 
     private DocumentDTO document(UUID patientId, DocumentCategory category) {
@@ -201,7 +207,8 @@ public class PatientDocumentsControllerTest {
                             .header("Authorization", AuthTestHelper.bearerToken()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$", hasSize(1)))
-                    .andExpect(jsonPath("$[0].url").value("http://presigned-url"));
+                    .andExpect(jsonPath("$[0].url").value("http://presigned-url"))
+                    .andExpect(jsonPath("$[0].replaceable").value(category == DocumentCategory.MEDICAL));
             }
 
             @ParameterizedTest(name = "Deve cobrir a exceção quando a geração da URL pre-assinada falhar para o endpoint {0}")
@@ -223,20 +230,10 @@ public class PatientDocumentsControllerTest {
             void shouldReplaceDocumentSuccessfully() throws Exception {
             UUID patientId = UUID.randomUUID();
             UUID documentId = UUID.randomUUID();
-            DocumentDTO existingDoc = new DocumentDTO(
-                    documentId, "old-document.pdf", DocumentCategory.MEDICAL,
-                    DocumentType.MEDICAL_REPORT, patientId.toString(), Year.now());
-            DocumentDTO replacedDoc = new DocumentDTO(
-                    UUID.randomUUID(), "new-document.pdf", DocumentCategory.MEDICAL,
-                    DocumentType.MEDICAL_REPORT, patientId.toString(), Year.now());
-
-            when(documentService.listDocuments(any())).thenReturn(List.of(existingDoc));
-            when(documentService.putDocument(any())).thenReturn(replacedDoc);
-            doNothing().when(documentService).removeDocument(any());
             DocumentWithUrlResponseDTO urlResponse = new DocumentWithUrlResponseDTO(
-                    replacedDoc.id(), replacedDoc.name(), replacedDoc.category(),
-                    replacedDoc.type(), patientId.toString(), replacedDoc.year(), "http://presigned-url");
-            when(documentService.generatePresignedUrl(any(), any())).thenReturn(urlResponse);
+                    UUID.randomUUID(), "new-document.pdf", DocumentCategory.MEDICAL,
+                    DocumentType.MEDICAL_REPORT, patientId.toString(), Year.now(), "http://presigned-url", true);
+            when(patientDocumentsService.replaceDocument(eq(patientId), eq(documentId), any())).thenReturn(urlResponse);
 
             MockMultipartFile file = new MockMultipartFile(
                     "file", "new-document.pdf", "application/pdf", "content".getBytes());
@@ -247,7 +244,10 @@ public class PatientDocumentsControllerTest {
                             .header("Authorization", AuthTestHelper.bearerToken())
                             .with(csrf()))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.url").value("http://presigned-url"));
+                    .andExpect(jsonPath("$.url").value("http://presigned-url"))
+                    .andExpect(jsonPath("$.replaceable").value(true));
+
+            verify(patientDocumentsService).replaceDocument(eq(patientId), eq(documentId), any());
             }
 
             @Test
@@ -255,23 +255,10 @@ public class PatientDocumentsControllerTest {
             void shouldReplacePersonalDocumentSuccessfully() throws Exception {
             UUID patientId = UUID.randomUUID();
             UUID documentId = UUID.randomUUID();
-            DocumentDTO existingDoc = new DocumentDTO(
-                    documentId, "old-rg.pdf", DocumentCategory.PERSONAL,
-                    DocumentType.RG, patientId.toString(), Year.now());
-            DocumentDTO replacedDoc = new DocumentDTO(
-                    UUID.randomUUID(), "new-rg.pdf", DocumentCategory.PERSONAL,
-                    DocumentType.RG, patientId.toString(), Year.now());
-
-            when(documentService.listDocuments(argThat(args -> args != null && args.category() == DocumentCategory.MEDICAL)))
-                    .thenReturn(List.of());
-            when(documentService.listDocuments(argThat(args -> args != null && args.category() == DocumentCategory.PERSONAL)))
-                    .thenReturn(List.of(existingDoc));
-            when(documentService.putDocument(any())).thenReturn(replacedDoc);
-            doNothing().when(documentService).removeDocument(any());
-            when(documentService.generatePresignedUrl(any(), any())).thenReturn(
-                    new DocumentWithUrlResponseDTO(replacedDoc.id(), replacedDoc.name(),
-                            replacedDoc.category(), replacedDoc.type(), patientId.toString(),
-                            replacedDoc.year(), "http://presigned-url"));
+            when(patientDocumentsService.replaceDocument(eq(patientId), eq(documentId), any())).thenReturn(
+                    new DocumentWithUrlResponseDTO(UUID.randomUUID(), "new-rg.pdf",
+                            DocumentCategory.PERSONAL, DocumentType.RG, patientId.toString(),
+                            Year.now(), "http://presigned-url", true));
 
             MockMultipartFile file = new MockMultipartFile(
                     "file", "new-rg.pdf", "application/pdf", "content".getBytes());
@@ -284,10 +271,10 @@ public class PatientDocumentsControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.category").value("PERSONAL"))
                     .andExpect(jsonPath("$.type").value("RG"))
-                    .andExpect(jsonPath("$.url").value("http://presigned-url"));
+                    .andExpect(jsonPath("$.url").value("http://presigned-url"))
+                    .andExpect(jsonPath("$.replaceable").value(true));
 
-            verify(documentService).removeDocument(argThat(args ->
-                    args.id().equals(documentId) && args.category() == DocumentCategory.PERSONAL));
+            verify(patientDocumentsService).replaceDocument(eq(patientId), eq(documentId), any());
             }
 
             @Test
@@ -295,14 +282,10 @@ public class PatientDocumentsControllerTest {
             void shouldRejectReplacingPatientPhoto() throws Exception {
             UUID patientId = UUID.randomUUID();
             UUID documentId = UUID.randomUUID();
-            DocumentDTO photo = new DocumentDTO(
-                    documentId, "patient-photo.png", DocumentCategory.PERSONAL,
-                    DocumentType.PHOTO, patientId.toString(), Year.now());
 
-            when(documentService.listDocuments(argThat(args -> args != null && args.category() == DocumentCategory.MEDICAL)))
-                    .thenReturn(List.of());
-            when(documentService.listDocuments(argThat(args -> args != null && args.category() == DocumentCategory.PERSONAL)))
-                    .thenReturn(List.of(photo));
+            when(patientDocumentsService.replaceDocument(eq(patientId), eq(documentId), any()))
+                    .thenThrow(new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST, "Tipo de documento não permitido para substituição"));
 
             MockMultipartFile file = new MockMultipartFile(
                     "file", "replacement.pdf", "application/pdf", "content".getBytes());
@@ -316,9 +299,6 @@ public class PatientDocumentsControllerTest {
                     .andExpect(jsonPath("$.status").value(400))
                     .andExpect(jsonPath("$.message").value(
                             "Tipo de documento não permitido para substituição"));
-
-            verify(documentService, never()).putDocument(any());
-            verify(documentService, never()).removeDocument(any());
             }
 
             @Test
@@ -339,7 +319,7 @@ public class PatientDocumentsControllerTest {
                     .andExpect(jsonPath("$.fields[0].message").value(
                             "Formato de arquivo 'text/plain' não permitido. Formatos permitidos: PDF, JPG, PNG, DOCX, WEBP"));
 
-            verify(documentService, never()).putDocument(any());
+            verify(patientDocumentsService, never()).replaceDocument(any(), any(), any());
             }
 
             @Test
@@ -348,7 +328,8 @@ public class PatientDocumentsControllerTest {
             UUID patientId = UUID.randomUUID();
             UUID documentId = UUID.randomUUID();
 
-            when(documentService.listDocuments(any())).thenReturn(List.of());
+            when(patientDocumentsService.replaceDocument(eq(patientId), eq(documentId), any()))
+                    .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Documento não encontrado"));
 
             MockMultipartFile file = new MockMultipartFile(
                     "file", "new-document.pdf", "application/pdf", "content".getBytes());

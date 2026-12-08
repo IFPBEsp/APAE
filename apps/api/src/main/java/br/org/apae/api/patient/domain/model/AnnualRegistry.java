@@ -32,6 +32,9 @@ public class AnnualRegistry {
     @Column(name = "doencas")
     private String diseases;
 
+    @Column(name = "alergias")
+    private String allergies;
+
     @Column(name = "medicamentos_continuos")
     private String continuousMedication;
 
@@ -52,37 +55,56 @@ public class AnnualRegistry {
     @JoinTable(name = "cadastro_anual_areas_de_atendimento", joinColumns = @JoinColumn(name = "cadastro_anual_id"), inverseJoinColumns = @JoinColumn(name = "areas_de_atendimento_id"))
     private Set<ServiceArea> serviceAreas = new HashSet<>();
 
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(name = "cadastro_anual_vacina", joinColumns = @JoinColumn(name = "cadastro_anual_id"), inverseJoinColumns = @JoinColumn(name = "vacina_id"))
+    private Set<Vaccine> vaccines = new HashSet<>();
+
     protected AnnualRegistry() {
     }
 
     public AnnualRegistry(String bpc, String diseases, String continuousMedication, BigDecimal familyIncome, int year, UUID patientId,
                           Set<Disorder> disorders, Set<ServiceArea> serviceAreas) {
+        this(bpc, diseases, null, continuousMedication, familyIncome, year, patientId, disorders, serviceAreas, Set.of());
+    }
+
+    public AnnualRegistry(String bpc, String diseases, String allergies, String continuousMedication, BigDecimal familyIncome, int year, UUID patientId,
+                          Set<Disorder> disorders, Set<ServiceArea> serviceAreas, Set<Vaccine> vaccines) {
         this.bpc = bpc;
         this.diseases = normalizeOptionalText(diseases);
+        this.allergies = normalizeOptionalText(allergies);
         this.continuousMedication = continuousMedication;
         this.familyIncome = familyIncome;
         this.year = year;
         this.patientId = patientId;
         this.disorders = disorders;
         this.serviceAreas = serviceAreas;
+        this.vaccines = vaccines != null ? new HashSet<>(vaccines) : new HashSet<>();
     }
 
     public AnnualRegistry(UUID id, String bpc, String diseases, String continuousMedication, BigDecimal familyIncome, int year, UUID patientId,
                           Set<Disorder> disorders, Set<ServiceArea> serviceAreas) {
+        this(id, bpc, diseases, null, continuousMedication, familyIncome, year, patientId, disorders, serviceAreas, Set.of());
+    }
+
+    public AnnualRegistry(UUID id, String bpc, String diseases, String allergies, String continuousMedication, BigDecimal familyIncome, int year, UUID patientId,
+                          Set<Disorder> disorders, Set<ServiceArea> serviceAreas, Set<Vaccine> vaccines) {
         this.id = id;
         this.bpc = bpc;
         this.diseases = normalizeOptionalText(diseases);
+        this.allergies = normalizeOptionalText(allergies);
         this.continuousMedication = continuousMedication;
         this.familyIncome = familyIncome;
         this.year = year;
         this.patientId = patientId;
         this.disorders = disorders;
         this.serviceAreas = serviceAreas;
+        this.vaccines = vaccines != null ? new HashSet<>(vaccines) : new HashSet<>();
     }
 
     public UUID getId() { return id; }
     public String getBpc() { return bpc; }
     public String getDiseases() { return diseases; }
+    public String getAllergies() { return allergies; }
     public String getContinuousMedication() { return continuousMedication; }
     public BigDecimal getFamilyIncome() { return familyIncome; }
     public Integer getYear() { return year; }
@@ -92,6 +114,7 @@ public class AnnualRegistry {
         return serviceAreas;
     }
     public Set<Disorder> getDisorders() { return Collections.unmodifiableSet(disorders); }
+    public Set<Vaccine> getVaccines() { return Collections.unmodifiableSet(vaccines); }
 
     @Override
     public boolean equals(Object o) {
@@ -105,6 +128,7 @@ public class AnnualRegistry {
     public int hashCode() { return Objects.hash(id); }
     public void setBpc(String bpc) { this.bpc = bpc; }
     public void setDiseases(String diseases) { this.diseases = normalizeOptionalText(diseases); }
+    public void setAllergies(String allergies) { this.allergies = normalizeOptionalText(allergies); }
 
     private static String normalizeOptionalText(String value) {
         return (value == null || value.isBlank()) ? null : value;
@@ -115,5 +139,8 @@ public class AnnualRegistry {
     public void setDisorders(Set<Disorder> disorders) { this.disorders = disorders; }
     public void setServiceAreas(Set<ServiceArea> serviceAreas) {
         this.serviceAreas = serviceAreas;
+    }
+    public void setVaccines(Set<Vaccine> vaccines) {
+        this.vaccines = vaccines != null ? new HashSet<>(vaccines) : new HashSet<>();
     }
 }

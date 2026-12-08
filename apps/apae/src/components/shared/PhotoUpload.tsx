@@ -19,6 +19,7 @@ export interface PhotoUploadProps {
   photoError: string | null;
   photoSuccess: boolean;
   selectPhoto: (file: File | null) => boolean;
+  inputTestId?: string;
 }
 
 export function PhotoUpload({
@@ -31,6 +32,7 @@ export function PhotoUpload({
   photoError,
   photoSuccess,
   selectPhoto,
+  inputTestId,
 }: PhotoUploadProps) {
   const { control, setValue } = useFormContext();
 
@@ -46,6 +48,7 @@ export function PhotoUpload({
               <input
                 ref={fileInputRef}
                 type="file"
+                data-testid={inputTestId}
                 className="hidden"
                 accept={ALLOWED_IMAGE_TYPES.join(",")}
                 onChange={(e) => {

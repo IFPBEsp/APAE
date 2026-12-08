@@ -58,6 +58,7 @@ function stripFiles(state: MembersRegisterState): MembersRegisterState {
   draft.personal.cpfFile = initialState.personal.cpfFile;
   draft.profile.photo = initialState.profile.photo;
   draft.address.proofOfAddress = initialState.address.proofOfAddress;
+  draft.existingPersonalDocuments = initialState.existingPersonalDocuments;
 
   return draft;
 }
