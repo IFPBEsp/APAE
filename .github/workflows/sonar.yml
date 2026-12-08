@@ -14,7 +14,7 @@ permissions:
 jobs:
   sonar-backend:
     name: Backend Analysis (Maven)
-    uses: IFPBEsp/APAE-INFRA/.github/workflows/reusable-sonarqube-maven.yml@172-feat-configurar-o-sonarcloud-para-analise-estatica-de-codigo-nos-repositorios
+    uses: IFPBEsp/APAE-INFRA/.github/workflows/reusable-sonarqube-maven.yml@dev
     with:
       project-key: "apae-geral-backend"
       organization: "ifpbesp"
@@ -27,7 +27,7 @@ jobs:
 
   sonar-frontend:
     name: Frontend Analysis (Node)
-    uses: IFPBEsp/APAE-INFRA/.github/workflows/reusable-sonarqube-node.yml@172-feat-configurar-o-sonarcloud-para-analise-estatica-de-codigo-nos-repositorios
+    uses: IFPBEsp/APAE-INFRA/.github/workflows/reusable-sonarqube-node.yml@dev
     with:
       project-key: "apae-geral-frontend"
       organization: "ifpbesp"
