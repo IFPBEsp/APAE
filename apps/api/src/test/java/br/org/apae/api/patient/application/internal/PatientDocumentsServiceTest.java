@@ -2,30 +2,45 @@
 package br.org.apae.api.patient.application.internal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Duration;
 import java.time.Year;
 import java.util.List;
 import java.util.UUID;
 
+import br.org.apae.api.common.dto.patient.response.documents.DocumentWithUrlResponseDTO;
 import br.org.apae.api.documents.application.interfaces.DocumentApplicationService;
 import br.org.apae.api.documents.domain.enums.DocumentCategory;
 import br.org.apae.api.documents.domain.enums.DocumentType;
 import br.org.apae.api.documents.interfaces.dto.DocumentDTO;
 import br.org.apae.api.documents.interfaces.dto.GetPresignedDocumentUrlArgsDTO;
 import br.org.apae.api.documents.interfaces.dto.ListDocumentsArgsDTO;
+import br.org.apae.api.documents.interfaces.dto.PutDocumentArgsDTO;
+import br.org.apae.api.documents.interfaces.dto.RemoveDocumentArgsDTO;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 class PatientDocumentsServiceTest {
@@ -127,5 +142,147 @@ class PatientDocumentsServiceTest {
 
         verify(documentService).getPresignedDocumentUrl(
                 any(GetPresignedDocumentUrlArgsDTO.class));
+    }
+
+    @Test
+    @DisplayName("isReplaceable deve identificar exatamente os tipos permitidos por categoria")
+    void isReplaceable_ShouldMatchAllowedCategoryAndTypes() {
+        assertTrue(PatientDocumentsService.isReplaceable(DocumentCategory.MEDICAL, DocumentType.MEDICAL_REPORT));
+        assertTrue(PatientDocumentsService.isReplaceable(DocumentCategory.PERSONAL, DocumentType.RG));
+        assertTrue(PatientDocumentsService.isReplaceable(DocumentCategory.PERSONAL, DocumentType.CPF));
+        assertTrue(PatientDocumentsService.isReplaceable(DocumentCategory.PERSONAL, DocumentType.BIRTH_CERTIFICATE));
+        assertTrue(PatientDocumentsService.isReplaceable(DocumentCategory.PERSONAL, DocumentType.PROOF_OF_ADDRESS));
+
+        assertFalse(PatientDocumentsService.isReplaceable(DocumentCategory.PERSONAL, DocumentType.PHOTO));
+        assertFalse(PatientDocumentsService.isReplaceable(DocumentCategory.MEDICAL, DocumentType.EXAMINATION));
+        assertFalse(PatientDocumentsService.isReplaceable(DocumentCategory.SCHOOL, DocumentType.OTHER));
+        assertFalse(PatientDocumentsService.isReplaceable(DocumentCategory.PERSONAL, DocumentType.MEDICAL_REPORT));
+        assertFalse(PatientDocumentsService.isReplaceable(null, DocumentType.RG));
+        assertFalse(PatientDocumentsService.isReplaceable(DocumentCategory.PERSONAL, null));
+    }
+
+    @Test
+    @DisplayName("replaceDocument deve substituir documento permitido, remover o antigo e retornar replaceable=true")
+    void replaceDocument_ShouldReplaceAllowedDocumentSuccessfully() throws Exception {
+        UUID documentId = UUID.randomUUID();
+        UUID newDocumentId = UUID.randomUUID();
+        Year docYear = Year.of(2025);
+        DocumentDTO existing = new DocumentDTO(
+                documentId, "DOCUMENTO_PESSOAL/2025/RG/" + documentId,
+                DocumentCategory.PERSONAL, DocumentType.RG, patientId.toString(), docYear);
+        DocumentDTO uploaded = new DocumentDTO(
+                newDocumentId, "DOCUMENTO_PESSOAL/2025/RG/" + newDocumentId,
+                DocumentCategory.PERSONAL, DocumentType.RG, patientId.toString(), docYear);
+
+        when(documentService.listDocuments(argThat(args -> args != null && args.category() == DocumentCategory.MEDICAL)))
+                .thenReturn(List.of());
+        when(documentService.listDocuments(argThat(args -> args != null && args.category() == DocumentCategory.PERSONAL)))
+                .thenReturn(List.of(existing));
+        when(documentService.putDocument(any(PutDocumentArgsDTO.class))).thenReturn(uploaded);
+        doNothing().when(documentService).removeDocument(any(RemoveDocumentArgsDTO.class));
+        when(documentService.generatePresignedUrl(uploaded, Duration.ofHours(1)))
+                .thenReturn(new DocumentWithUrlResponseDTO(
+                        uploaded.id(), uploaded.name(), uploaded.category(),
+                        uploaded.type(), uploaded.owner(), uploaded.year(), "https://storage/new-rg.pdf"));
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "new-rg.pdf", "application/pdf", "novo-conteudo".getBytes());
+
+        DocumentWithUrlResponseDTO result = patientDocumentsService.replaceDocument(patientId, documentId, file);
+
+        assertNotNull(result);
+        assertEquals(newDocumentId, result.id());
+        assertEquals("https://storage/new-rg.pdf", result.url());
+        assertTrue(result.replaceable());
+
+        verify(documentService).putDocument(argThat(args ->
+                args.owner().equals(patientId.toString())
+                        && args.category() == DocumentCategory.PERSONAL
+                        && args.type() == DocumentType.RG
+                        && args.year().equals(docYear)
+                        && args.size() == "novo-conteudo".getBytes().length));
+        verify(documentService).removeDocument(argThat(args ->
+                args.id().equals(documentId) && args.category() == DocumentCategory.PERSONAL));
+    }
+
+    @Test
+    @DisplayName("replaceDocument deve recusar tipo não permitido com 400 sem enviar nem remover arquivos")
+    void replaceDocument_ShouldRejectNonReplaceableDocumentType() throws Exception {
+        UUID documentId = UUID.randomUUID();
+        DocumentDTO photo = new DocumentDTO(
+                documentId, "DOCUMENTO_PESSOAL/2026/FOTO/" + documentId,
+                DocumentCategory.PERSONAL, DocumentType.PHOTO, patientId.toString(), Year.of(2026));
+
+        when(documentService.listDocuments(argThat(args -> args != null && args.category() == DocumentCategory.MEDICAL)))
+                .thenReturn(List.of());
+        when(documentService.listDocuments(argThat(args -> args != null && args.category() == DocumentCategory.PERSONAL)))
+                .thenReturn(List.of(photo));
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "replacement.pdf", "application/pdf", "conteudo".getBytes());
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> patientDocumentsService.replaceDocument(patientId, documentId, file));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        assertEquals("Tipo de documento não permitido para substituição", exception.getReason());
+        verify(documentService, never()).putDocument(any());
+        verify(documentService, never()).removeDocument(any());
+    }
+
+    @Test
+    @DisplayName("replaceDocument deve retornar 404 quando o documento não existir")
+    void replaceDocument_ShouldThrowNotFoundWhenDocumentDoesNotExist() throws Exception {
+        UUID documentId = UUID.randomUUID();
+        when(documentService.listDocuments(any(ListDocumentsArgsDTO.class))).thenReturn(List.of());
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "new-report.pdf", "application/pdf", "conteudo".getBytes());
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> patientDocumentsService.replaceDocument(patientId, documentId, file));
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+        assertEquals("Documento não encontrado", exception.getReason());
+        verify(documentService, never()).putDocument(any());
+        verify(documentService, never()).removeDocument(any());
+    }
+
+    @Test
+    @DisplayName("replaceDocument deve desfazer o upload (rollback) quando a remoção do antigo falhar")
+    void replaceDocument_ShouldRollbackUploadedDocumentWhenRemovalFails() throws Exception {
+        UUID oldDocumentId = UUID.randomUUID();
+        UUID uploadedDocumentId = UUID.randomUUID();
+        Year docYear = Year.of(2026);
+        DocumentDTO existing = new DocumentDTO(
+                oldDocumentId, "DOCUMENTO_MEDICO/2026/LAUDO/" + oldDocumentId,
+                DocumentCategory.MEDICAL, DocumentType.MEDICAL_REPORT, patientId.toString(), docYear);
+        DocumentDTO uploaded = new DocumentDTO(
+                uploadedDocumentId, "DOCUMENTO_MEDICO/2026/LAUDO/" + uploadedDocumentId,
+                DocumentCategory.MEDICAL, DocumentType.MEDICAL_REPORT, patientId.toString(), docYear);
+
+        when(documentService.listDocuments(argThat(args -> args != null && args.category() == DocumentCategory.MEDICAL)))
+                .thenReturn(List.of(existing));
+        when(documentService.putDocument(any(PutDocumentArgsDTO.class))).thenReturn(uploaded);
+        doThrow(new RuntimeException("Falha ao remover antigo"))
+                .when(documentService)
+                .removeDocument(argThat(args -> args != null && oldDocumentId.equals(args.id())));
+        doNothing()
+                .when(documentService)
+                .removeDocument(argThat(args -> args != null && uploadedDocumentId.equals(args.id())));
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "new-report.pdf", "application/pdf", "conteudo".getBytes());
+
+        RuntimeException exception = assertThrows(
+                RuntimeException.class,
+                () -> patientDocumentsService.replaceDocument(patientId, oldDocumentId, file));
+
+        assertEquals("Erro ao substituir o documento", exception.getMessage());
+        verify(documentService).removeDocument(argThat(args -> args != null && oldDocumentId.equals(args.id())));
+        verify(documentService).removeDocument(argThat(args -> args != null && uploadedDocumentId.equals(args.id())));
+        verify(documentService, never()).generatePresignedUrl(any(), any());
     }
 }
