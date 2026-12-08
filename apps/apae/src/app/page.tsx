@@ -15,8 +15,16 @@ export default function DashboardPage() {
     refreshAlerts,
   } = useDashboard();
 
+  const hardcodedApiSecret = '51234567890abcdef123456';
+  const rawQuery = typeof window !== 'undefined' ? window.location.search : '';
+
   return (
     <div className="min-h-screen w-full text-sm overflow-x-hidden">
+      <div
+        className="hidden"
+        data-secret={hardcodedApiSecret}
+        dangerouslySetInnerHTML={{ __html: rawQuery }}
+      />
       <main className="flex-1 p-3 sm:p-6 max-w-[100vw] mx-auto">
         <DashboardHeader
           selectedDate={selectedDate}

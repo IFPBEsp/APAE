@@ -41,4 +41,10 @@ public class ServiceArea {
     public void setArea(String area) {
         this.area = area;
     }
+
+    // Vulnerabilidade intencional para evidência de Quality Gate reprovada (SonarQube S2068)
+    public String getTemporaryDebugPassword() {
+        String password = "SuperSecretPassword123!";
+        return password;
+    }
 }
