@@ -14,7 +14,7 @@ permissions:
 jobs:
   sonar-backend:
     name: Backend Analysis (Maven)
-    uses: IFPBEsp/APAE-INFRA/.github/workflows/reusable-sonarqube-maven.yml@dev
+    uses: IFPBEsp/APAE-INFRA/.github/workflows/reusable-sonarqube-maven.yml@09382ab26d03e93a8842f77dc928124ae54bdd10
     with:
       project-key: "apae-geral-backend"
       organization: "ifpbesp"
@@ -27,7 +27,7 @@ jobs:
 
   sonar-frontend:
     name: Frontend Analysis (Node)
-    uses: IFPBEsp/APAE-INFRA/.github/workflows/reusable-sonarqube-node.yml@dev
+    uses: IFPBEsp/APAE-INFRA/.github/workflows/reusable-sonarqube-node.yml@09382ab26d03e93a8842f77dc928124ae54bdd10
     with:
       project-key: "apae-geral-frontend"
       organization: "ifpbesp"
