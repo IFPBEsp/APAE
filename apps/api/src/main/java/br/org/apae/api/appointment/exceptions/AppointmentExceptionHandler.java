@@ -1,5 +1,6 @@
 package br.org.apae.api.appointment.exceptions;
 
+import br.org.apae.api.appointment.domain.exceptions.AbsenceAlreadyRegisteredException;
 import br.org.apae.api.appointment.domain.exceptions.AbsenceNotFoundException;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentAlreadyCancelledException;
 import br.org.apae.api.appointment.domain.exceptions.AppointmentConflictException;
@@ -46,6 +47,20 @@ public class AppointmentExceptionHandler {
             request.getRequestURI());
 
     return new ResponseEntity<>(error, HttpStatus.NOT_FOUND);
+  }
+
+  @ExceptionHandler(AbsenceAlreadyRegisteredException.class)
+  public ResponseEntity<ErrorResponse> handleAbsenceAlreadyRegistered(
+          AbsenceAlreadyRegisteredException ex,
+          HttpServletRequest request) {
+
+    ErrorResponse error = new ErrorResponse(
+            HttpStatus.CONFLICT.value(),
+            HttpStatus.CONFLICT.getReasonPhrase(),
+            ex.getMessage(),
+            request.getRequestURI());
+
+    return new ResponseEntity<>(error, HttpStatus.CONFLICT);
   }
 
   @ExceptionHandler(AppointmentInactiveException.class)
