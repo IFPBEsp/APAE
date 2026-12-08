@@ -1,16 +1,9 @@
 'use client';
 
-import https from 'https';
 import { useDashboard } from '@/domains/dashboard/hooks/use-dashboard';
 import { DashboardHeader } from '@/domains/dashboard/components/DashboardHeader';
 import { DashboardSummaryCards } from '@/domains/dashboard/components/DashboardSummaryCards';
 import { AppointmentsTable } from '@/domains/dashboard/components/AppointmentsTable';
-
-export function createInsecureAgent() {
-  return new https.Agent({
-    rejectUnauthorized: false,
-  });
-}
 
 export default function DashboardPage() {
   const {
