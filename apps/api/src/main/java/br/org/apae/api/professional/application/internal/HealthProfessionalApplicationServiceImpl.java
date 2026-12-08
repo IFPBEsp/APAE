@@ -34,6 +34,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -63,18 +64,21 @@ public class HealthProfessionalApplicationServiceImpl implements HealthProfessio
     private final ServiceAreaApplicationService serviceAreaApplicationService;
     private final UserRepository userRepository;
     private final DocumentApplicationService documentService;
+    private final Clock clock;
 
     public HealthProfessionalApplicationServiceImpl(HealthProfessionalRepository repository,
             HealthProfessionalMapper mapper, ProfessionalDocumentsService documentsService,
             ServiceAreaApplicationService serviceAreaApplicationService,
             UserRepository userRepository,
-            DocumentApplicationService documentService) {
+            DocumentApplicationService documentService,
+            Clock clock) {
         this.repository = repository;
         this.mapper = mapper;
         this.documentsService = documentsService;
         this.serviceAreaApplicationService = serviceAreaApplicationService;
         this.userRepository = userRepository;
         this.documentService = documentService;
+        this.clock = clock;
     }
 
     @Override
@@ -317,9 +321,9 @@ public class HealthProfessionalApplicationServiceImpl implements HealthProfessio
             allSlots.addAll(generateSlots(LocalTime.of(13, 0), LocalTime.of(17, 0)));
         }
 
-        if (date.isEqual(LocalDate.now())) {
+        if (date.isEqual(LocalDate.now(clock))) {
 
-            LocalTime now = LocalTime.now();
+            LocalTime now = LocalTime.now(clock);
 
             allSlots = allSlots.stream()
                     .filter(slot -> slot.isAfter(now))
