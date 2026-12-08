@@ -4,7 +4,6 @@ import type { Professional } from "./professional.types";
 
 const PROFESSIONALS_PATH = "/apae-geral/api/professionals";
 const PAGE_SIZE = 100;
-const MAX_PAGES = 50;
 
 function fetchProfessionals<T>(query = "") {
   return bffFetchJson<T>(`${PROFESSIONALS_PATH}${query}`);
@@ -17,7 +16,7 @@ type GetHealthProfessionalsOptions = {
 async function fetchAllProfessionals(active?: boolean): Promise<Professional[]> {
   const all: Professional[] = [];
 
-  for (let page = 0; page < MAX_PAGES; page++) {
+  for (let page = 0; ; page++) {
     const params = new URLSearchParams({
       page: String(page),
       size: String(PAGE_SIZE),
@@ -32,7 +31,14 @@ async function fetchAllProfessionals(active?: boolean): Promise<Professional[]> 
 
     all.push(...(data.content ?? []));
 
-    if (data.last || data.empty || !data.content?.length) break;
+    if (
+      data.last ||
+      data.empty ||
+      !data.content?.length ||
+      (typeof data.totalPages === "number" && page + 1 >= data.totalPages)
+    ) {
+      break;
+    }
   }
 
   return all;
