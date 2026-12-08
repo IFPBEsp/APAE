@@ -42,9 +42,16 @@ public class ServiceArea {
         this.area = area;
     }
 
-    // Vulnerabilidade intencional para evidência de Quality Gate reprovada (SonarQube S2068)
+    // Vulnerabilidade e bug intencionais para evidência de Quality Gate reprovada (S5542 + S2259)
     public String getTemporaryDebugPassword() {
-        String password = "SuperSecretPassword123!";
-        return password;
+        try {
+            javax.crypto.Cipher.getInstance("AES/ECB/PKCS5Padding");
+        } catch (Exception ignored) {
+        }
+        String nullStr = null;
+        if (nullStr.length() > 0) {
+            return nullStr;
+        }
+        return "SuperSecretPassword123!";
     }
 }
