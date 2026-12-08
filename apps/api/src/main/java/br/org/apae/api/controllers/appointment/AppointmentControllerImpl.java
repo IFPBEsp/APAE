@@ -16,6 +16,7 @@ import br.org.apae.api.common.dto.appointment.request.appointment.CancelGenerate
 import br.org.apae.api.common.dto.appointment.request.appointment.CreateAppointmentDTO;
 import br.org.apae.api.common.dto.appointment.request.appointment.RescheduleGeneratedAppointmentDTO;
 import br.org.apae.api.common.dto.appointment.request.appointment.UpdateAppointmentDTO;
+import br.org.apae.api.common.dto.appointment.response.appointment.AppointmentCountsResponseDTO;
 import br.org.apae.api.common.dto.appointment.response.appointment.AppointmentResponseDTO;
 import br.org.apae.api.common.dto.appointment.response.appointment.GeneratedAppointmentResponseDTO;
 import br.org.apae.api.common.dto.appointment.response.appointment.TodayAppointmentsResponseDTO;
@@ -40,6 +41,11 @@ public class AppointmentControllerImpl implements AppointmentController {
   public ResponseEntity<Page<AppointmentResponseDTO>> getAll(LocalDate date, LocalTime time, Pageable pageable) {
     Page<AppointmentResponseDTO> result = service.findAll(date, time, pageable);
     return ResponseEntity.ok(result);
+  }
+
+  @Override
+  public ResponseEntity<AppointmentCountsResponseDTO> getCounts() {
+    return ResponseEntity.ok(service.getCounts());
   }
 
   @Override
