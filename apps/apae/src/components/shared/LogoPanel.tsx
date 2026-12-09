@@ -10,11 +10,6 @@ type LogoPanelProps = {
   readonly children?: ReactNode;
 };
 
-/**
- * Painel branco com o logo comemorativo "APAE 30 anos".
- * Usado no login, na recuperação/redefinição de senha e nas telas de cadastro.
- * O logo é exibido inteiro (object-contain), sem corte e sem filtros.
- */
 export function LogoPanel({ className, logoClassName, children }: LogoPanelProps) {
   return (
     <div className={cn("flex flex-col items-center justify-center bg-white", className)}>
