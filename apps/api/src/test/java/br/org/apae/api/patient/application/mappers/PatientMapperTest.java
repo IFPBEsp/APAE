@@ -360,4 +360,47 @@ class PatientMapperTest {
         assertFalse(updated.isPatient());
         assertTrue(updated.isStudent());
     }
+
+    @Test
+    void updateEntityFromDto_ShouldApplyCurrentIsPatientBeforeValidatingRoles() {
+        Patient currentPatient = new Patient(
+                patientId,
+                new PersonalInfo("Paciente", "BR", LocalDate.of(2010, 1, 1), null, null, true, true),
+                new BirthRecord("000", "0", "0", "0", LocalDate.of(2020, 1, 1)),
+                new Identification("0", "0", "0", "0", LocalDate.now(), "SSP"),
+                dummyAddress, Set.of()
+        );
+        CreateAddressDTO addressDto = new CreateAddressDTO("Cidade", "12345-678", "PB", "Bairro", "Rua A", "123", "C");
+        UpdatePatientDTO dto = new UpdatePatientDTO(
+                "Paciente", "BR", LocalDate.of(2010, 1, 1), null, "000", "0", "0", "0",
+                "0", LocalDate.now(), "SSP", "0", "0", null, false, null,
+                addressDto, null, List.of()
+        );
+        when(addressMapper.toEntity(addressDto)).thenReturn(dummyAddress);
+
+        Patient updated = patientMapper.updateEntityFromDto(currentPatient, dto);
+
+        assertFalse(updated.isStudent());
+        assertTrue(updated.isPatient());
+    }
+
+    @Test
+    void updateEntityFromDto_ShouldRejectWhenMissingPatientKeepsBothRolesFalse() {
+        Patient currentStudent = new Patient(
+                patientId,
+                new PersonalInfo("Aluno", "BR", LocalDate.of(2010, 1, 1), null, null, true, false),
+                new BirthRecord("000", "0", "0", "0", LocalDate.of(2020, 1, 1)),
+                new Identification("0", "0", "0", "0", LocalDate.now(), "SSP"),
+                dummyAddress, Set.of()
+        );
+        CreateAddressDTO addressDto = new CreateAddressDTO("Cidade", "12345-678", "PB", "Bairro", "Rua A", "123", "C");
+        UpdatePatientDTO dto = new UpdatePatientDTO(
+                "Aluno", "BR", LocalDate.of(2010, 1, 1), null, "000", "0", "0", "0",
+                "0", LocalDate.now(), "SSP", "0", "0", null, false, null,
+                addressDto, null, List.of()
+        );
+        when(addressMapper.toEntity(addressDto)).thenReturn(dummyAddress);
+
+        assertThrows(InvalidDataException.class, () -> patientMapper.updateEntityFromDto(currentStudent, dto));
+    }
 }
