@@ -41,17 +41,4 @@ public class ServiceArea {
     public void setArea(String area) {
         this.area = area;
     }
-
-    // Vulnerabilidade e bug intencionais para evidência de Quality Gate reprovada (S5542 + S2259)
-    public String getTemporaryDebugPassword() {
-        try {
-            javax.crypto.Cipher.getInstance("AES/ECB/PKCS5Padding");
-        } catch (Exception ignored) {
-        }
-        String nullStr = null;
-        if (nullStr.length() > 0) {
-            return nullStr;
-        }
-        return "SuperSecretPassword123!";
-    }
 }
