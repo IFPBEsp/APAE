@@ -32,6 +32,7 @@ import br.org.apae.api.patient.domain.exceptions.PatientConflictException;
 import br.org.apae.api.patient.domain.exceptions.PatientNotFoundException;
 import br.org.apae.api.servicearea.application.interfaces.ServiceAreaApplicationService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -177,6 +178,29 @@ public class PatientControllerTest {
      .andExpect(status().isCreated())
      .andExpect(jsonPath("$.id").value(responseDTO.id().toString()))
      .andExpect(jsonPath("$.fullName").value("João da Silva"));
+  }
+
+  @Test
+  @DisplayName("Deve tratar isPatient ausente como verdadeiro no cadastro")
+  void shouldTreatMissingIsPatientAsTrueOnCreate() throws Exception {
+   CreatePatientDTO valid = createValidPatientRequest();
+   CreatePatientDTO request = new CreatePatientDTO(valid.fullName(), valid.nationality(), valid.birthDate(), valid.contact(),
+     valid.birthCertificateNumber(), valid.registryOffice(), valid.fls(), valid.book(), valid.rg(), valid.issueDate(),
+     valid.issuingAgency(), valid.cpf(), valid.cns(), valid.nis(), valid.registrationDate(), false, null,
+     valid.address(), valid.guardian(), valid.parents(), valid.annualRegistry());
+   ObjectNode patientJson = objectMapper.valueToTree(request);
+   patientJson.remove("isPatient");
+   CreateDocumentsDTO docs = PatientCreator.createDocuments();
+   PatientResponseDTO response = PatientCreator.createResponse();
+   when(patientService.createPatient(any(CreatePatientDTO.class), any(CreateDocumentsDTO.class))).thenReturn(response);
+   MockMultipartFile patientPart = new MockMultipartFile("patient", "", MediaType.APPLICATION_JSON_VALUE,
+     objectMapper.writeValueAsBytes(patientJson));
+
+   mockMvc.perform(multipart(BASE_URL).file(patientPart).file((MockMultipartFile) docs.rg()).file((MockMultipartFile) docs.cpf())
+       .file((MockMultipartFile) docs.proof_of_address()).file((MockMultipartFile) docs.birth_certificate())
+       .file((MockMultipartFile) docs.photo()).file((MockMultipartFile) docs.reports().getFirst())
+       .header("Authorization", AuthTestHelper.bearerToken()).with(csrf()).contentType(MediaType.MULTIPART_FORM_DATA))
+     .andExpect(status().isCreated());
   }
 
   @Test
@@ -618,17 +642,20 @@ public class PatientControllerTest {
   }
 
   @Test
-  @DisplayName("Deve rejeitar atualização sem papel de paciente ou aluno")
-  void shouldRejectUpdateWithoutPatientOrStudentRole() throws Exception {
+  @DisplayName("Deve aceitar edição com isPatient ausente para preservar o valor atual")
+  void shouldAcceptUpdateWithMissingIsPatient() throws Exception {
    UpdatePatientDTO valid = PatientCreator.createUpdatePayload();
-   UpdatePatientDTO invalid = new UpdatePatientDTO(valid.fullName(), valid.nationality(), valid.birthDate(), valid.contact(),
+   UpdatePatientDTO request = new UpdatePatientDTO(valid.fullName(), valid.nationality(), valid.birthDate(), valid.contact(),
      valid.birthCertificateNumber(), valid.registryOffice(), valid.fls(), valid.book(), valid.rg(), valid.issueDate(),
-     valid.issuingAgency(), valid.cpf(), valid.cns(), valid.nis(), false, false, valid.address(), valid.guardian(), valid.parents());
+     valid.issuingAgency(), valid.cpf(), valid.cns(), valid.nis(), false, null, valid.address(), valid.guardian(), valid.parents());
+   ObjectNode updateJson = objectMapper.valueToTree(request);
+   updateJson.remove("isPatient");
+   UUID id = UUID.randomUUID();
+   when(patientService.updatePatient(eq(id), any(UpdatePatientDTO.class))).thenReturn(PatientCreator.createResponse());
 
-   mockMvc.perform(put(BASE_URL + "/{id}", UUID.randomUUID()).header("Authorization", AuthTestHelper.bearerToken())
-       .content(objectMapper.writeValueAsString(invalid)).contentType(MediaType.APPLICATION_JSON).with(csrf()))
-     .andExpect(status().isBadRequest())
-     .andExpect(jsonPath("$.fields[0].field").value("patientOrStudent"));
+   mockMvc.perform(put(BASE_URL + "/{id}", id).header("Authorization", AuthTestHelper.bearerToken())
+       .content(objectMapper.writeValueAsString(updateJson)).contentType(MediaType.APPLICATION_JSON).with(csrf()))
+     .andExpect(status().isOk());
   }
 
   @Test

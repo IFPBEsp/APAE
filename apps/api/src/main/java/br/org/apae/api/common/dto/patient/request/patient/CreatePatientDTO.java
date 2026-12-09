@@ -61,6 +61,6 @@ public record CreatePatientDTO(
 
     @AssertTrue(message = "É necessário marcar paciente, aluno ou ambos")
     public boolean isPatientOrStudent() {
-        return isStudent || Boolean.TRUE.equals(isPatient);
+        return isStudent || isPatient == null || isPatient;
     }
 }
