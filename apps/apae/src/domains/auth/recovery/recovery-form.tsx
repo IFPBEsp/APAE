@@ -51,7 +51,7 @@ export function RecoveryForm() {
         >
           <CardHeader className="flex-shrink-0 pt-10 pb-4">
             <div className="w-full flex justify-center">
-              <span className="font-baloo2 font-semibold text-[2.25rem] text-center text-blue-900 mt-10">
+              <span className="font-baloo2 font-semibold text-[2.25rem] text-center text-blue-900">
                 Recuperar Senha
               </span>
             </div>

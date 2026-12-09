@@ -11,8 +11,8 @@ import { DisordersProvider } from "@/domains/disorders/use-disorders";
 import { useParams, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Loader2, CheckCircle2, Circle } from "lucide-react";
-import Image from "@/assets/background_image.jpg";
 import { SidebarSteps } from "@/components/shared/SidebarSteps";
+import { LogoPanel } from "@/components/shared/LogoPanel";
 import { parseCivilDate } from "@/lib/date";
 import { bffFetchJson } from "@/lib/bff-client";
 import { normalizeStateToUF } from "@/lib/states";
@@ -246,7 +246,7 @@ function MobileStepIndicator() {
   const currentStepIndex = stepsList.findIndex((s) => s.id === step);
 
   return (
-    <div className="xl:hidden bg-[#0D4F97] px-4 py-3 rounded-t-lg">
+    <div className="xl:hidden bg-[#0D4F97] px-4 py-3">
       <div className="flex items-center justify-between overflow-x-auto gap-2">
         {stepsList.map((s, index) => {
           const isCompleted = index < currentStepIndex;
@@ -294,27 +294,16 @@ export default function EditPatientLayout({
       <DisordersProvider>
         <MembersRegisterProvider>
           <EditPatientDataLoader>
-            <div className="h-screen rounded-lg mx-2 sm:mx-4 md:mx-10 relative grid grid-cols-1 xl:grid-cols-[1fr_2fr] antialiased overflow-hidden">
-              <div
-                className="absolute inset-0 bg-cover bg-center bg-no-repeat grayscale-90"
-                style={{
-                  backgroundImage: `url(${Image.src})`,
-                }}
-              />
-
-              <div
-                className="absolute inset-0"
-                style={{
-                  background:
-                    "linear-gradient(180deg, rgba(13, 79, 151, 0.2) 54.32%, rgba(255, 255, 255, 0.6) 110.28%)",
-                }}
-              />
-
-              <div className="hidden xl:flex relative z-10 w-full h-full bg-[#0D4F97]/50">
+            <div className="h-[calc(100dvh-7rem)] rounded-lg mx-2 sm:mx-4 md:mx-10 grid grid-cols-1 xl:grid-cols-[1fr_2fr] bg-white antialiased overflow-hidden">
+              <div className="hidden xl:flex w-full h-full border-r border-gray-200">
                 <SidebarSteps />
               </div>
 
-              <div className="relative flex flex-col w-full h-full bg-muted overflow-y-auto">
+              <div className="flex flex-col w-full h-full bg-[#F4F4F4] overflow-y-auto">
+                <LogoPanel
+                  className="xl:hidden py-3 rounded-t-lg"
+                  logoClassName="max-w-[64px] sm:max-w-[80px]"
+                />
                 <MobileStepIndicator />
                 <div className="flex-1 p-4 sm:p-6 md:p-8 overflow-y-auto">
                   <h1 className="hidden xl:block text-2xl font-bold text-blue-900 mb-4">

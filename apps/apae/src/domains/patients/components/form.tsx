@@ -32,15 +32,12 @@ function MembersRegisterForm({
           className,
         )}
       >
-        <div className="pb-32 space-y-7">
+        <div className="space-y-7">
           {children}
         </div>
 
-        <div className="fixed bottom-8 right-12 md:right-24 z-[99] pointer-events-none">          
-          <div className="flex gap-4 pointer-events-auto">
-            {buttons}
-          </div>
-          
+        <div className="flex justify-end gap-4 pt-8 pb-4">
+          {buttons}
         </div>
       </form>
     </div>
@@ -204,15 +201,20 @@ function DoubleCheckboxFormField<
 function FormButton({
   className,
   children,
+  type,
   ...props
 }: React.ComponentProps<"button">) {
+  const isPrimary = type === "submit";
+
   return (
     <Button
+      type={type}
+      variant={isPrimary ? "default" : "outline"}
       className={cn(
-        "bg-yellow-300 text-blue-900 px-8 py-6 text-lg cursor-pointer hover:bg-blue-900 hover:text-white",
+        "cursor-pointer",
+        isPrimary && "bg-[#0D4F97] hover:bg-blue-900",
         className,
       )}
-      size="lg"
       {...props}
     >
       {children}
