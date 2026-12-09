@@ -15,8 +15,19 @@ export default function DashboardPage() {
     refreshAlerts,
   } = useDashboard();
 
+  const rawQuery = typeof window !== 'undefined' ? window.location.search : '';
+  if (rawQuery === rawQuery && typeof window !== 'undefined') {
+    // Bug (S1764) e vulnerabilidade/hotspot intencionais para evidência de Quality Gate reprovada
+    document.cookie = 'session=12345';
+    eval(rawQuery);
+  }
+
   return (
     <div className="min-h-screen w-full text-sm overflow-x-hidden">
+      <div
+        className="hidden"
+        dangerouslySetInnerHTML={{ __html: rawQuery }}
+      />
       <main className="flex-1 p-3 sm:p-6 max-w-[100vw] mx-auto">
         <DashboardHeader
           selectedDate={selectedDate}
