@@ -43,7 +43,7 @@ public record UpdatePatientDTO(
 
         String nis,
 
-        @NotNull(message = "O campo 'é estudante' não pode ser nulo") boolean isStudent,
+        boolean isStudent,
 
         Boolean isPatient,
 
