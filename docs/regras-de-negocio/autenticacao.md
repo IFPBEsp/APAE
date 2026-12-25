@@ -66,12 +66,9 @@ sequenceDiagram
     end
     B->>A: username, password
     A->>DB: Busca usuário por CPF ou e-mail
-    alt Usuário não existe, sem senha cadastrada ou senha errada
+    alt Usuário não existe, está inativo, sem senha cadastrada ou senha errada
         A-->>B: 401 E-mail ou senha incorretos
         B-->>N: 401 Credenciais inválidas
-    else Usuário inativo (ativo = false)
-        A-->>B: 400 Falha na autenticação.
-        B-->>N: 400 (mensagem repassada)
     else Papel GESTAO_ESCOLAR ou ATENDIMENTO
         A-->>B: 403 Usuário sem acesso ao APAE Geral.
         B-->>N: 403 (mensagem repassada)
@@ -88,8 +85,8 @@ sequenceDiagram
  
 1. `username` precisa passar na validação `@EmailOrCPF`. Se não passar, a API responde 400.
 2. O usuário é buscado por CPF (se o texto tem formato de CPF) ou por e-mail.
-3. A senha precisa estar cadastrada e bater com o hash BCrypt.
-4. O `AuthenticationManager` do Spring Security autentica de novo. É aqui que um usuário com `ativo = false` é barrado.
+3. O usuário precisa estar ativo. Usuários inativos recebem `401` com `E-mail ou senha incorretos`, independentemente da senha informada.
+4. A senha precisa estar cadastrada e bater com o hash BCrypt. Em seguida, o `AuthenticationManager` do Spring Security autentica de novo.
 5. O papel é conferido. `GESTAO_ESCOLAR` e `ATENDIMENTO` não recebem token.
 6. O JWT é gerado.
  
@@ -99,8 +96,7 @@ sequenceDiagram
 |---|---|---|
 | `username` ou `password` vazio | (o BFF não chama a API) | `406` `Todos os campos são obrigatórios` |
 | `username` não é e-mail nem CPF | `400` `Erro de validação`, com `fieldErrors` | `400` `Erro de validação` |
-| Usuário não encontrado, sem senha cadastrada ou senha errada | `401` `E-mail ou senha incorretos` | `401` `Credenciais inválidas` |
-| Usuário inativo, com a senha certa | `400` `Falha na autenticação.` | `400` `Falha na autenticação.` |
+| Usuário não encontrado, inativo (com senha certa ou errada), sem senha cadastrada ou senha errada | `401` `E-mail ou senha incorretos` | `401` `Credenciais inválidas` |
 | Papel `GESTAO_ESCOLAR` ou `ATENDIMENTO` | `403` `Usuário sem acesso ao APAE Geral.` | `403` `Usuário sem acesso ao APAE Geral.` |
 | Outra falha inesperada (inclusive na geração do token) | `400` `Falha na autenticação.` | `400` `Falha na autenticação.` |
 | Sucesso | `200` `{ "token": "...", "role": "ADMIN" }` | `200` `{ "message": "Login bem-sucedido", "userId": "<e-mail>" }` e `Set-Cookie: session=...` |

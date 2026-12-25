@@ -34,11 +34,15 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import br.org.apae.api.auth.domain.exceptions.AuthenticationException;
+import br.org.apae.api.auth.domain.exceptions.InvalidPasswordException;
 import br.org.apae.api.auth.domain.interfaces.TokenProvider;
 import br.org.apae.api.auth.domain.model.PasswordRecoveryToken;
 import br.org.apae.api.auth.domain.model.User;
@@ -46,11 +50,13 @@ import br.org.apae.api.auth.domain.model.UserRole;
 import br.org.apae.api.auth.domain.repository.PasswordRecoveryTokenRepository;
 import br.org.apae.api.common.dto.auth.request.PasswordRecoveryRequestDTO;
 import br.org.apae.api.common.dto.auth.request.PasswordResetDTO;
+import br.org.apae.api.common.dto.auth.request.SignInDTO;
+import br.org.apae.api.common.dto.auth.response.TokenResponseDTO;
 import br.org.apae.api.notification.domain.interfaces.EmailSender;
 import br.org.apae.api.notification.domain.model.EmailMessage;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("AuthApplicationServiceImpl - Recuperação e redefinição de senha")
+@DisplayName("AuthApplicationServiceImpl")
 class AuthApplicationServiceImplTest {
 
   private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
@@ -73,6 +79,9 @@ class AuthApplicationServiceImplTest {
 
   @Mock
   private AuthenticationConfiguration authenticationConfiguration;
+
+  @Mock
+  private AuthenticationManager authenticationManager;
 
   @Mock
   private TokenProvider tokenProvider;
@@ -134,6 +143,43 @@ class AuthApplicationServiceImplTest {
     Matcher matcher = TOKEN_LINK_PATTERN.matcher(body);
     assertTrue(matcher.find(), "O corpo do e-mail deve conter o link com ?token=");
     return matcher.group(1);
+  }
+
+  @Nested
+  @DisplayName("Login")
+  class SignInTests {
+
+    @ParameterizedTest
+    @ValueSource(strings = {"senha-correta", "senha-incorreta"})
+    @DisplayName("Usuário inativo recebe credenciais inválidas com qualquer senha")
+    void shouldRejectInactiveUserRegardlessOfPassword(String password) {
+      String hash = new BCryptPasswordEncoder().encode("senha-correta");
+      User user = User.createAuthenticatedUser(USER_EMAIL, hash, "123.456.789-00", "Usuário Teste", UserRole.APAE_GERAL);
+      ReflectionTestUtils.setField(user, "active", false);
+      when(userService.findUserByUsername(USER_EMAIL)).thenReturn(user);
+
+      InvalidPasswordException exception = assertThrows(InvalidPasswordException.class,
+          () -> serviceAt(REQUESTED_AT).signIn(new SignInDTO(USER_EMAIL, password)));
+
+      assertEquals("E-mail ou senha incorretos", exception.getMessage());
+      verifyNoInteractions(passwordEncoder, authenticationConfiguration, authenticationManager, tokenProvider);
+    }
+
+    @Test
+    @DisplayName("Usuário ativo com senha correta recebe token e papel")
+    void shouldSignInActiveUserWithCorrectPassword() throws Exception {
+      User user = createUser();
+      when(userService.findUserByUsername(USER_EMAIL)).thenReturn(user);
+      when(passwordEncoder.matches("senha-correta", user.getPassword())).thenReturn(true);
+      when(authenticationConfiguration.getAuthenticationManager()).thenReturn(authenticationManager);
+      when(authenticationManager.authenticate(any())).thenReturn(
+          UsernamePasswordAuthenticationToken.authenticated(user, null, user.getAuthorities()));
+      when(tokenProvider.generateToken(user)).thenReturn("token");
+
+      TokenResponseDTO response = serviceAt(REQUESTED_AT).signIn(new SignInDTO(USER_EMAIL, "senha-correta"));
+
+      assertEquals(new TokenResponseDTO("token", UserRole.APAE_GERAL.name()), response);
+    }
   }
 
   @Nested
