@@ -19,6 +19,8 @@ public interface HealthProfessionalRepository extends JpaRepository<HealthProfes
 
     boolean existsByProfessionalDocument(String professionalDocument);
 
+    boolean existsByServiceArea_Id(Integer serviceAreaId);
+
     @Query("""
         SELECT a.hour
         FROM Appointment a
