@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -148,6 +149,36 @@ class AuthApplicationServiceImplTest {
   @Nested
   @DisplayName("Login")
   class SignInTests {
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "   "})
+    @DisplayName("Usuário ativo sem senha cadastrada recebe credenciais inválidas")
+    void shouldRejectActiveUserWithoutConfiguredPassword(String storedPassword) {
+      User user = User.createAuthenticatedUser(USER_EMAIL, storedPassword, "123.456.789-00", "Usuário Teste",
+          UserRole.APAE_GERAL);
+      when(userService.findUserByUsername(USER_EMAIL)).thenReturn(user);
+
+      InvalidPasswordException exception = assertThrows(InvalidPasswordException.class,
+          () -> serviceAt(REQUESTED_AT).signIn(new SignInDTO(USER_EMAIL, "senha")));
+
+      assertEquals("E-mail ou senha incorretos", exception.getMessage());
+      verifyNoInteractions(passwordEncoder, authenticationConfiguration, authenticationManager, tokenProvider);
+    }
+
+    @Test
+    @DisplayName("Usuário ativo com senha incorreta recebe credenciais inválidas")
+    void shouldRejectActiveUserWithIncorrectPassword() {
+      User user = createUser();
+      when(userService.findUserByUsername(USER_EMAIL)).thenReturn(user);
+      when(passwordEncoder.matches("senha-incorreta", user.getPassword())).thenReturn(false);
+
+      InvalidPasswordException exception = assertThrows(InvalidPasswordException.class,
+          () -> serviceAt(REQUESTED_AT).signIn(new SignInDTO(USER_EMAIL, "senha-incorreta")));
+
+      assertEquals("E-mail ou senha incorretos", exception.getMessage());
+      verifyNoInteractions(authenticationConfiguration, authenticationManager, tokenProvider);
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {"senha-correta", "senha-incorreta"})
