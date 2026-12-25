@@ -190,7 +190,8 @@ class AuthControllerTest {
             mockMvc.perform(post(BASE_URL + "/signin")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(requestDto)))
-                    .andExpect(status().isUnauthorized());
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.message").value("E-mail ou senha incorretos"));
 
             verify(authService).signIn(requestDto);
         }

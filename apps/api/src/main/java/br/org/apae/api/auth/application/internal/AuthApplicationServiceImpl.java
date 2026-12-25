@@ -79,7 +79,8 @@ public class AuthApplicationServiceImpl implements AuthApplicationService {
     try {
       User user = userService.findUserByUsername(signInDto.username());
 
-      if (!user.hasConfiguredPassword() || !passwordEncoder.matches(signInDto.password(), user.getPassword())) {
+      if (!user.isEnabled() || !user.hasConfiguredPassword()
+          || !passwordEncoder.matches(signInDto.password(), user.getPassword())) {
         throw new InvalidPasswordException();
       }
 
@@ -97,7 +98,7 @@ public class AuthApplicationServiceImpl implements AuthApplicationService {
 
       return new TokenResponseDTO(token, authenticatedUser.getRole().name());
     } catch (UserNotFoundException | InvalidPasswordException e) {
-        throw new InvalidPasswordException();
+      throw new InvalidPasswordException();
     } catch (UserWithoutProductAccessException e) {
       throw e;
     } catch (Exception e) {
