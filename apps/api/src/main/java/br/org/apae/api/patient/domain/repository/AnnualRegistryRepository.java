@@ -27,6 +27,9 @@ public interface AnnualRegistryRepository extends JpaRepository<AnnualRegistry, 
     @Query("SELECT COUNT(ar) > 0 FROM AnnualRegistry ar JOIN ar.disorders d WHERE d.id = :disorderId")
     boolean isDisorderInUse(@Param("disorderId") UUID disorderId);
 
+    @Query("SELECT COUNT(ar) > 0 FROM AnnualRegistry ar JOIN ar.serviceAreas sa WHERE sa.id = :serviceAreaId")
+    boolean isServiceAreaInUse(@Param("serviceAreaId") Integer serviceAreaId);
+
     @Query("SELECT DISTINCT d.id FROM AnnualRegistry ar JOIN ar.disorders d")
     Set<UUID> findAllUseDisordersIds();
 

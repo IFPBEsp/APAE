@@ -5,6 +5,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.org.apae.api.common.dto.servicearea.request.CreateServiceAreaDTO;
@@ -12,9 +13,12 @@ import br.org.apae.api.common.dto.servicearea.request.UpdateServiceAreaDTO;
 import br.org.apae.api.common.dto.servicearea.response.ServiceAreaResponseDTO;
 import br.org.apae.api.professional.domain.exceptions.ServiceAreaConflictException;
 import br.org.apae.api.professional.domain.exceptions.ServiceAreaNotFoundException;
+import br.org.apae.api.professional.domain.repository.HealthProfessionalRepository;
+import br.org.apae.api.patient.domain.repository.AnnualRegistryRepository;
 import br.org.apae.api.servicearea.application.interfaces.ServiceAreaApplicationService;
 import br.org.apae.api.servicearea.application.mappers.ServiceAreaMapper;
 import br.org.apae.api.servicearea.domain.model.ServiceArea;
+import br.org.apae.api.servicearea.domain.exceptions.ServiceAreaInUseException;
 import br.org.apae.api.servicearea.domain.repository.ServiceAreaRepository;
 
 @Service
@@ -22,10 +26,15 @@ public class ServiceAreaApplicationServiceImpl implements ServiceAreaApplication
 
     private final ServiceAreaRepository repository;
     private final ServiceAreaMapper mapper;
+    private final HealthProfessionalRepository healthProfessionalRepository;
+    private final AnnualRegistryRepository annualRegistryRepository;
 
-    public ServiceAreaApplicationServiceImpl(ServiceAreaRepository repository, ServiceAreaMapper mapper) {
+    public ServiceAreaApplicationServiceImpl(ServiceAreaRepository repository, ServiceAreaMapper mapper,
+            HealthProfessionalRepository healthProfessionalRepository, AnnualRegistryRepository annualRegistryRepository) {
         this.repository = repository;
         this.mapper = mapper;
+        this.healthProfessionalRepository = healthProfessionalRepository;
+        this.annualRegistryRepository = annualRegistryRepository;
     }
 
     @Override
@@ -93,7 +102,15 @@ public class ServiceAreaApplicationServiceImpl implements ServiceAreaApplication
         if (!repository.existsById(id)) {
             throw new ServiceAreaNotFoundException();
         }
-        repository.deleteById(id);
+        if (healthProfessionalRepository.existsByServiceArea_Id(id) || annualRegistryRepository.isServiceAreaInUse(id)) {
+            throw new ServiceAreaInUseException();
+        }
+        try {
+            repository.deleteById(id);
+            repository.flush();
+        } catch (DataIntegrityViolationException ex) {
+            throw new ServiceAreaInUseException();
+        }
     }
 
     @Override

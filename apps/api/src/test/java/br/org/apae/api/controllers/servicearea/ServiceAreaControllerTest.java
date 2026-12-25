@@ -8,6 +8,7 @@ import br.org.apae.api.common.dto.servicearea.response.ServiceAreaResponseDTO;
 import br.org.apae.api.professional.domain.exceptions.ServiceAreaConflictException;
 import br.org.apae.api.professional.domain.exceptions.ServiceAreaNotFoundException;
 import br.org.apae.api.servicearea.application.interfaces.ServiceAreaApplicationService;
+import br.org.apae.api.servicearea.domain.exceptions.ServiceAreaInUseException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -261,6 +262,21 @@ class ServiceAreaControllerTest {
     @Nested
     @DisplayName("DELETE /service-areas/{id}")
     class DeleteServiceArea {
+
+        @Test
+        @DisplayName("Deve retornar BadRequest quando a área estiver em uso")
+        void shouldReturnBadRequestWhenServiceAreaIsInUse() throws Exception {
+            ServiceAreaInUseException exception = new ServiceAreaInUseException();
+            doThrow(exception).when(service).deleteServiceArea(1);
+
+            mockMvc.perform(delete(URI + "/{id}", 1))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.status").value(400))
+                    .andExpect(jsonPath("$.message").value(exception.getMessage()))
+                    .andExpect(jsonPath("$.path").value(URI + "/1"));
+
+            verify(service).deleteServiceArea(1);
+        }
 
         @Test
         @DisplayName("Deve excluir área de atendimento com sucesso")
