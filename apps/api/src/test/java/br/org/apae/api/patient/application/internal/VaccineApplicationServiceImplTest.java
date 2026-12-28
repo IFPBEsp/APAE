@@ -3,6 +3,7 @@ package br.org.apae.api.patient.application.internal;
 import br.org.apae.api.common.dto.patient.request.vaccine.CreateVaccineDTO;
 import br.org.apae.api.common.dto.patient.response.vaccine.VaccineResponseDTO;
 import br.org.apae.api.patient.application.mappers.VaccineMapper;
+import br.org.apae.api.patient.domain.exceptions.VaccineInUseException;
 import br.org.apae.api.patient.domain.exceptions.VaccineMismatchException;
 import br.org.apae.api.patient.domain.model.Vaccine;
 import br.org.apae.api.patient.domain.repository.PatientRepository;
@@ -21,6 +22,8 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -87,5 +90,17 @@ class VaccineApplicationServiceImplTest {
         when(vaccineRepository.findByNameInIgnoreCase(Set.of("BCG", "Inexistente"))).thenReturn(entities);
 
         assertThrows(VaccineMismatchException.class, () -> vaccineApplicationService.findVaccines(input));
+    }
+
+    @Test
+    @DisplayName("Deve lançar VaccineInUseException sem chamar deleteById quando vacina estiver em uso")
+    void shouldThrowVaccineInUseExceptionWithoutDeletingWhenVaccineIsInUse() {
+        UUID id = UUID.randomUUID();
+
+        when(vaccineRepository.existsById(id)).thenReturn(true);
+        when(patientRepository.isVaccineInUse(id)).thenReturn(true);
+
+        assertThrows(VaccineInUseException.class, () -> vaccineApplicationService.deleteVaccine(id));
+        verify(vaccineRepository, never()).deleteById(id);
     }
 }

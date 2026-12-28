@@ -58,7 +58,7 @@ export function LoginForm() {
           >
             <CardHeader className="flex-shrink-0 pt-10 pb-4">
               <div className="w-full flex justify-center">
-                <span className="font-baloo2 font-semibold text-[2.25rem] leading-normal mt-10 text-center text-blue-900">
+                <span className="font-baloo2 font-semibold text-[2.25rem] leading-normal text-center text-blue-900">
                   Entrar
                 </span>
               </div>

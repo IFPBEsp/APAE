@@ -199,10 +199,57 @@ describe("MembersRegisterAddressPage - cópia do endereço do responsável", () 
     expect(latestState.address.proofOfAddress).toBeUndefined();
   });
 
-  it("esconde o comprovante de residência durante a edição", () => {
+  it("exibe o comprovante de residência durante a edição", () => {
     pathnameMock.mockReturnValue("/patients/123/edit/address");
     render(<Harness initial={buildState()} />);
-    expect(screen.queryByLabelText(PROOF_LABEL)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(PROOF_LABEL)).toBeInTheDocument();
+  });
+
+  it("exibe indicação de arquivo atual e link Visualizar para comprovante existente na edição", () => {
+    pathnameMock.mockReturnValue("/patients/123/edit/address");
+    const initial: MembersRegisterState = {
+      ...buildState(),
+      existingPersonalDocuments: {
+        PROOF_OF_ADDRESS: {
+          id: "doc-proof",
+          name: "comprovante.pdf",
+          category: "PERSONAL",
+          type: "PROOF_OF_ADDRESS",
+          owner: "123",
+          year: 2025,
+          url: "https://example.com/comprovante.pdf",
+        },
+      },
+    };
+
+    render(<Harness initial={initial} />);
+
+    expect(screen.getByText("Arquivo atual anexado")).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: "Visualizar" });
+    expect(link).toHaveAttribute("href", "https://example.com/comprovante.pdf");
+  });
+
+  it("bloqueia o avanço ao selecionar comprovante inválido na edição", () => {
+    pathnameMock.mockReturnValue("/patients/123/edit/address");
+    const largeFile = new File(
+      [new Uint8Array(MAX_FILE_SIZE_BYTES + 1)],
+      "grande.pdf",
+      { type: "application/pdf" },
+    );
+
+    render(
+      <Harness
+        initial={{ ...buildState(), step: MembersRegisterStep.ADDRESS }}
+      />,
+    );
+
+    const input = screen.getByLabelText(PROOF_LABEL);
+    const message = "O arquivo excede o limite máximo permitido de 10MB";
+
+    fireEvent.change(input, { target: { files: [largeFile] } });
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(fireEvent.submit(input.closest("form")!)).toBe(false);
+    expect(latestState.step).toBe(MembersRegisterStep.ADDRESS);
   });
 
   it("não copia quando o endereço do paciente já possui dados", async () => {

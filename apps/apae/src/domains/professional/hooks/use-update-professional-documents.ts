@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { updateProfessionalDocuments } from "@/domains/professional/profissional-service";
+import { updateProfessionalDocuments } from "@/domains/professional/professional.api";
 
 type ApiError = {
   message?: string;

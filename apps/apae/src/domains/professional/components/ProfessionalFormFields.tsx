@@ -21,7 +21,7 @@ import {
 import Availability from "@/components/forms/AvailabilityForm";
 import HealthAreaSelect from "@/components/shared/HealthAreaSelect";
 import { STATES } from "@/lib/states";
-import type { ProfessionalFormValues } from "@/domains/professional/profissional.schema";
+import type { ProfessionalFormValues } from "@/domains/professional/professional.schema";
 import { formatRG, formatPhone } from "@/lib/formats";
 
 /**

@@ -2,17 +2,22 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { format } from 'date-fns';
-import type { TodayAppointment, AppointmentResponseDTO } from '@/domains/appointments/types/appointments.types';
+import type { TodayAppointment } from '@/domains/appointments/types/appointments.types';
+import type { AppointmentCounts } from '../dashboard.types';
 import {
   fetchTodayAppointments,
-  fetchAllAppointments,
+  fetchAppointmentCounts,
 } from '../dashboard.api';
 import { useAbsenceAlerts } from '@/domains/absences/hooks/use-absence-alerts';
 
 export function useDashboard() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [todayAppointments, setTodayAppointments] = useState<TodayAppointment[]>([]);
-  const [allAppointments, setAllAppointments] = useState<AppointmentResponseDTO[]>([]);
+  const [appointmentCounts, setAppointmentCounts] = useState<AppointmentCounts>({
+    total: 0,
+    active: 0,
+    inactive: 0,
+  });
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const { alertPatientIds, refreshAlerts } = useAbsenceAlerts();
   const lastFetchedDate = useRef<string | null>(null);
@@ -27,8 +32,8 @@ export function useDashboard() {
       .then((page) => setTodayAppointments(page.content || []))
       .catch(console.error);
 
-    fetchAllAppointments()
-      .then((page) => setAllAppointments(page.content || []))
+    fetchAppointmentCounts()
+      .then(setAppointmentCounts)
       .catch(console.error);
   }, [selectedDate]);
 
@@ -37,7 +42,7 @@ export function useDashboard() {
     setSelectedDate,
     todayAppointments,
     setTodayAppointments,
-    allAppointments,
+    appointmentCounts,
     isCreateOpen,
     setIsCreateOpen,
     alertPatientIds,

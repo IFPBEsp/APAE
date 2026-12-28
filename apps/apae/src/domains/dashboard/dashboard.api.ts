@@ -1,15 +1,16 @@
-import type { TodayAppointment, AppointmentResponseDTO } from '@/domains/appointments/types/appointments.types';
+import type { TodayAppointment } from '@/domains/appointments/types/appointments.types';
+import type { AppointmentCounts } from './dashboard.types';
 import { Page } from '@/lib/pagination';
 
 import { bffFetchJson } from '@/lib/bff-client';
-import { listTodayAppointment, getAppointments } from '@/domains/appointments/appointments.api';
+import { listTodayAppointment } from '@/domains/appointments/appointments.api';
 
 export async function fetchTodayAppointments(date: string): Promise<Page<TodayAppointment>> {
   return listTodayAppointment(date);
 }
 
-export async function fetchAllAppointments(): Promise<Page<AppointmentResponseDTO>> {
-  return getAppointments();
+export async function fetchAppointmentCounts(): Promise<AppointmentCounts> {
+  return bffFetchJson<AppointmentCounts>("/apae-geral/api/appointments/counts");
 }
 
 export async function fetchPatientsWithAbsences(): Promise<Set<string>> {

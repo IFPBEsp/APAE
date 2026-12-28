@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "react-toastify";
 import { justifyAbsence, uploadJustificationDocument } from "@/domains/absences/absences.api";
 
 export function useJustifyAbsence() {
@@ -25,15 +26,18 @@ export function useJustifyAbsence() {
       }
 
       await justifyAbsence(justifyingAbsence.id, justificationText, documentId);
-      window.location.reload();
-    } catch (error: unknown) {
-      console.error("Erro ao justificar falta:", error);
-      alert(error instanceof Error ? error.message : "Erro ao justificar falta.");
-    } finally {
-      setIsSubmittingJustification(false);
+
       setJustifyingAbsence(null);
       setJustificationText("");
       setFile(null);
+      window.location.reload();
+    } catch (error: unknown) {
+      console.error("Erro ao justificar falta:", error);
+      toast.error(
+        error instanceof Error ? error.message : "Erro ao justificar falta.",
+      );
+    } finally {
+      setIsSubmittingJustification(false);
     }
   };
 

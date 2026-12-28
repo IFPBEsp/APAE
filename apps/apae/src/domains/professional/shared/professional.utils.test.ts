@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { Professional, daysOfWeek, shifts } from "@/domains/professional/profissional.types";
-import { ProfessionalFormValues } from "@/domains/professional/profissional.schema";
+import { Professional, daysOfWeek, shifts } from "@/domains/professional/professional.types";
+import { ProfessionalFormValues } from "@/domains/professional/professional.schema";
 import {
   filterProfessionals,
   buildProfessionalPayload,

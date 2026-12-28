@@ -160,6 +160,10 @@ public class VaccineApplicationServiceImpl implements VaccineApplicationService 
             throw new VaccineNotFoundException();
         }
 
+        if (patientRepository.isVaccineInUse(id)) {
+            throw new VaccineInUseException();
+        }
+
         try {
             vaccineRepository.deleteById(id);
             vaccineRepository.flush();

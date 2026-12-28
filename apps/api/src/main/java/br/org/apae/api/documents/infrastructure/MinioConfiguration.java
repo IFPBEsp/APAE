@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 
+import io.minio.BucketExistsArgs;
 import io.minio.MinioClient;
 
 @Configuration
@@ -25,6 +26,9 @@ public class MinioConfiguration {
 
     @Value("${minio.access.secret}")
     private String accessSecret;
+
+    @Value("${minio.bucket}")
+    private String bucket;
 
     @Bean
     @Primary
@@ -49,12 +53,22 @@ public class MinioConfiguration {
     public ApplicationRunner minioConnectionCheck(MinioClient minioClient) {
         return args -> {
             try {
-                minioClient.listBuckets();
-                log.info("Conexão com MinIO validada em {}", url);
+                boolean bucketExists = minioClient.bucketExists(
+                        BucketExistsArgs.builder()
+                                .bucket(bucket)
+                                .build());
+                if (!bucketExists) {
+                    throw new IllegalStateException(
+                            "Bucket '" + bucket + "' não encontrado no MinIO em " + url + ". "
+                                    + "Verifique se o bucket foi criado e se MINIO_BUCKET está correto.");
+                }
+                log.info("Conexão com MinIO validada em {} (bucket '{}')", url, bucket);
+            } catch (IllegalStateException e) {
+                throw e;
             } catch (Exception e) {
                 throw new IllegalStateException(
-                        "Falha ao conectar no MinIO em " + url + ". "
-                                + "Confira se o serviço está de pé e se MINIO_URL/MINIO_ACCESS_KEY/MINIO_SECRET_KEY estão corretos. "
+                        "Falha ao conectar no MinIO em " + url + " (bucket '" + bucket + "'). "
+                                + "Confira se o serviço está de pé e se MINIO_URL/MINIO_BUCKET/MINIO_ACCESS_KEY/MINIO_SECRET_KEY estão corretos. "
                                 + "Causa: " + e.getClass().getSimpleName() + " - " + e.getMessage(),
                         e);
             }

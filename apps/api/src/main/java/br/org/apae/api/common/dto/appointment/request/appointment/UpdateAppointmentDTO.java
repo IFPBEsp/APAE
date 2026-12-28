@@ -16,7 +16,6 @@ public record UpdateAppointmentDTO(
     @Positive(message = "A frequência de dias deve ser maior que 0")
     Integer frequencyDays,
 
-    @FutureOrPresent(message = "A data inicial não pode ser no passado")
     LocalDate initialDate,
 
     @JsonFormat(pattern = "HH:mm:ss")

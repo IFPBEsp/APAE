@@ -13,6 +13,21 @@ public record DocumentWithUrlResponseDTO(
         DocumentType type,
         String owner,
         Year year,
-        String url
+        String url,
+        boolean replaceable
 ) {
+    public DocumentWithUrlResponseDTO(
+            UUID id,
+            String name,
+            DocumentCategory category,
+            DocumentType type,
+            String owner,
+            Year year,
+            String url) {
+        this(id, name, category, type, owner, year, url, false);
+    }
+
+    public DocumentWithUrlResponseDTO withReplaceable(boolean replaceable) {
+        return new DocumentWithUrlResponseDTO(id, name, category, type, owner, year, url, replaceable);
+    }
 }

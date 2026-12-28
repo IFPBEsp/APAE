@@ -47,4 +47,52 @@ public class DocumentReferenceBuilder {
             return buildDocumentPrefix(category, year);
         return String.format("%s_%s/%s/%s", REFERENCE_PREFIX, category, year, type);
     }
+
+    public static String buildObjectKey(String owner, String documentName) {
+        String normalizedOwner = normalizeOwner(owner);
+        if (documentName == null || documentName.isBlank()) {
+            throw new IllegalArgumentException("Nome do documento não pode ser nulo ou vazio");
+        }
+        String normalizedName = documentName.replaceAll("^/+", "");
+        String ownerPrefix = normalizedOwner + "/";
+        if (normalizedName.startsWith(ownerPrefix)) {
+            return normalizedName;
+        }
+        return ownerPrefix + normalizedName;
+    }
+
+    public static String buildObjectKey(
+            String owner,
+            DocumentCategory category,
+            DocumentType type,
+            Year year,
+            UUID id) {
+        return buildObjectKey(owner, buildDocumentName(category, type, year, id));
+    }
+
+    public static String buildOwnerPrefix(String owner) {
+        return normalizeOwner(owner) + "/";
+    }
+
+    public static String buildOwnerPrefix(
+            String owner,
+            DocumentCategory category,
+            Year year,
+            DocumentType type) {
+        if (category == null) {
+            return buildOwnerPrefix(owner);
+        }
+        return buildOwnerPrefix(owner) + buildDocumentPrefix(category, year, type);
+    }
+
+    private static String normalizeOwner(String owner) {
+        if (owner == null || owner.isBlank()) {
+            throw new IllegalArgumentException("Proprietário do documento não pode ser nulo ou vazio");
+        }
+        String normalized = owner.trim().replaceAll("^/+|/+$", "");
+        if (normalized.isEmpty()) {
+            throw new IllegalArgumentException("Proprietário do documento não pode ser nulo ou vazio");
+        }
+        return normalized;
+    }
 }

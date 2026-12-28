@@ -24,13 +24,9 @@ public interface HealthProfessionalApplicationService {
 
     Page<HealthProfessionalResponseDTO> findAllProfessionals(Boolean ativo, Pageable pageable);
 
-    // void deleteProfessional(UUID id);
-
     void activateProfessional(UUID id);
 
     void inactivateProfessional(UUID id);
-
-    void reactivateProfessional(UUID id);
 
     HealthProfessionalResponseDTO findProfessionalById(UUID id);
 

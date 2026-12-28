@@ -1,79 +1,46 @@
+import { createBaseApi } from "@/lib/axios";
+import { AxiosError } from "axios";
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8090/apae-geral/api";
+export const dynamic = "force-dynamic";
 
 export async function POST(
   request: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const { id } = await params; 
+    const { id } = await params;
     const body = await request.json();
+    const api = await createBaseApi();
+    const { data } = await api.post(`/patients/${id}/annual-registry`, body);
 
-    const cookieStore = await cookies();
-    const tokenRaw = cookieStore.get("session")?.value || 
-                     cookieStore.get("token")?.value || 
-                     cookieStore.get("access_token")?.value;
-
-    if (!tokenRaw) {
-        return NextResponse.json({ message: "Não autenticado." }, { status: 401 });
-    }
-
-    let finalToken = tokenRaw;
-
-    if (tokenRaw.trim().startsWith("{")) {
-        try {
-            const parsed = JSON.parse(tokenRaw);
-            const extracted = parsed.accessToken || parsed.token || parsed.jwt || parsed.access_token;
-            
-            if (extracted) {
-                finalToken = extracted;
-            }
-        } catch {
-        }
-    }
-
-    finalToken = finalToken.replace(/^"|"$/g, '').replace(/^Bearer\s+/i, '').trim();
-
-    const res = await fetch(`${API_BASE_URL}/patients/${id}/annual-registry`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${finalToken}`,
-      },
-      body: JSON.stringify(body),
-    });
-
-    if (!res.ok) {
-      const errorText = await res.text();
-      
-      if (res.status === 409) {
-          return NextResponse.json(
-            { message: "Já existe um registro para este ano." },
-            { status: 409 }
-          );
-      }
-
-      console.error("Erro Backend Java:", errorText);
+    return NextResponse.json(data, { status: 201 });
+  } catch (error) {
+    if (error instanceof AxiosError && error.response?.status === 409) {
       return NextResponse.json(
-        { message: "Erro ao criar registro no backend", details: errorText },
-        { status: res.status }
+        { message: "Já existe um registro para este ano." },
+        { status: 409 },
       );
     }
 
-    const data = await res.json();
-    return NextResponse.json(data, { status: 201 });
+    if (error instanceof AxiosError && error.response) {
+      const { data, status } = error.response;
 
-  } catch (error) { 
-    console.error("Erro interno rota Next.js:", error);
-    
-  
-    const errorMessage = error instanceof Error ? error.message : "Erro desconhecido";
+      return NextResponse.json(
+        {
+          message: "Erro ao criar registro no backend",
+          details: typeof data === "string" ? data : JSON.stringify(data) ?? "",
+        },
+        { status },
+      );
+    }
 
     return NextResponse.json(
-      { message: "Erro interno de conexão.", details: errorMessage },
-      { status: 500 }
+      {
+        message: "Erro interno de conexão.",
+        details: error instanceof Error ? error.message : "Erro desconhecido",
+      },
+      { status: 500 },
     );
   }
 }

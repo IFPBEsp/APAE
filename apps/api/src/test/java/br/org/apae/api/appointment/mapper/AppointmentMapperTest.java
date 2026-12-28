@@ -127,14 +127,12 @@ class AppointmentMapperTest {
                 "1234567890",
                 "10000000000",
                 LocalDate.of(2026, 1, 5),
-                "Nenhuma",
                 true,
                 true,
                 false,
                 null,
                 null,
                 List.of(),
-                Set.of(),
                 null);
     }
 

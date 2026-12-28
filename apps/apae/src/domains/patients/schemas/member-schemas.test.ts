@@ -450,17 +450,17 @@ describe("Campo Doenças opcional (#1151)", () => {
     };
 
     expect(
-      mapRegistryToFormValues("2026", { ...baseRegistry, diseases: null }, null).diseases,
+      mapRegistryToFormValues("2026", { ...baseRegistry, diseases: null }).diseases,
     ).toBe("");
     expect(
-      mapRegistryToFormValues("2026", { ...baseRegistry, diseases: "   " }, null).diseases,
+      mapRegistryToFormValues("2026", { ...baseRegistry, diseases: "   " }).diseases,
     ).toBe("");
     expect(
-      mapRegistryToFormValues("2026", { ...baseRegistry, diseases: "Não informado" }, null)
+      mapRegistryToFormValues("2026", { ...baseRegistry, diseases: "Não informado" })
         .diseases,
     ).toBe("");
     expect(
-      mapRegistryToFormValues("2026", { ...baseRegistry, diseases: "Diabetes" }, null).diseases,
+      mapRegistryToFormValues("2026", { ...baseRegistry, diseases: "Diabetes" }).diseases,
     ).toBe("Diabetes");
   });
 });
@@ -488,11 +488,9 @@ describe("Campo Vacinas tomadas opcional (#1154)", () => {
     );
   });
 
-  it("EditAdditionals aceita lista vazia ou preenchida de vacinas", () => {
+  it("EditAdditionals aceita objeto vazio na edição sem exigir vacinas ou alergias", () => {
+    expect(EditAdditionals.safeParse({}).success).toBe(true);
     expect(EditAdditionals.safeParse({ vaccines: [], allergies: "Poeira" }).success).toBe(true);
-    expect(EditAdditionals.safeParse({ vaccines: ["BCG"], allergies: "Poeira" }).success).toBe(
-      true,
-    );
   });
 
   it("annualRegistryFormSchema aceita lista vazia ou preenchida de vacinas", () => {
@@ -513,7 +511,7 @@ describe("Campo Vacinas tomadas opcional (#1154)", () => {
     ).toBe(true);
   });
 
-  it("mapRegistryToFormValues abre vacinas vazio quando não há vacinas ou vem 'Não informado'", () => {
+  it("mapRegistryToFormValues lê vacinas e alergias do registro anual e limpa 'Não informado'", () => {
     const baseRegistry = {
       bpc: false,
       familyIncome: 1500,
@@ -522,21 +520,36 @@ describe("Campo Vacinas tomadas opcional (#1154)", () => {
     };
 
     expect(
-      mapRegistryToFormValues("2026", baseRegistry, { vaccineNames: [] }).vaccines,
+      mapRegistryToFormValues("2026", { ...baseRegistry, vaccines: [] }).vaccines,
     ).toEqual([]);
     expect(
-      mapRegistryToFormValues("2026", baseRegistry, { vaccineNames: undefined }).vaccines,
+      mapRegistryToFormValues("2026", { ...baseRegistry, vaccines: undefined }).vaccines,
     ).toEqual([]);
     expect(
-      mapRegistryToFormValues("2026", baseRegistry, {
-        vaccineNames: [{ name: "Não informado" }, { name: "   " }],
+      mapRegistryToFormValues("2026", {
+        ...baseRegistry,
+        vaccines: [{ name: "Não informado" }, { name: "   " }],
       }).vaccines,
     ).toEqual([]);
     expect(
-      mapRegistryToFormValues("2026", baseRegistry, {
-        vaccineNames: [{ name: "BCG" }],
+      mapRegistryToFormValues("2026", {
+        ...baseRegistry,
+        vaccines: [{ name: "BCG" }],
       }).vaccines,
     ).toEqual([{ name: "BCG" }]);
+
+    expect(
+      mapRegistryToFormValues("2026", { ...baseRegistry, allergies: null }).allergies,
+    ).toBe("");
+    expect(
+      mapRegistryToFormValues("2026", { ...baseRegistry, allergies: "Não informado" }).allergies,
+    ).toBe("");
+    expect(
+      mapRegistryToFormValues("2026", { ...baseRegistry, allergies: "   " }).allergies,
+    ).toBe("");
+    expect(
+      mapRegistryToFormValues("2026", { ...baseRegistry, allergies: "Lactose" }).allergies,
+    ).toBe("Lactose");
   });
 });
 

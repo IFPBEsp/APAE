@@ -76,12 +76,6 @@ public class HealthProfessionalControllerImpl implements HealthProfessionalContr
     }
 
     @Override
-    public ResponseEntity<Void> reactivateHealthProfessional(UUID id) {
-        service.reactivateProfessional(id);
-        return ResponseEntity.noContent().build();
-    }
-
-    @Override
     public ResponseEntity<HealthProfessionalResponseDTO> findByIdHealthProfessional(UUID id) {
         HealthProfessionalResponseDTO dto = service.findProfessionalById(id);
         return ResponseEntity.ok(dto);

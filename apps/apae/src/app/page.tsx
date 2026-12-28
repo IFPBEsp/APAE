@@ -9,7 +9,7 @@ export default function DashboardPage() {
   const {
     selectedDate, setSelectedDate,
     todayAppointments, setTodayAppointments,
-    allAppointments,
+    appointmentCounts,
     isCreateOpen, setIsCreateOpen,
     alertPatientIds,
     refreshAlerts,
@@ -26,7 +26,7 @@ export default function DashboardPage() {
         />
         <DashboardSummaryCards
           todayAppointments={todayAppointments}
-          allAppointments={allAppointments}
+          appointmentCounts={appointmentCounts}
         />
         <AppointmentsTable
           todayAppointments={todayAppointments}

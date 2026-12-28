@@ -7,6 +7,7 @@ on:
       - main
     paths:
       - "apps/apae/**"
+      - ".github/workflows/frontend.yml"
 
 jobs:
   build:
@@ -29,6 +30,14 @@ jobs:
       - name: Instalar dependências
         working-directory: ./apps/apae
         run: pnpm install --frozen-lockfile
+
+      - name: Executar lint
+        working-directory: ./apps/apae
+        run: pnpm run lint
+
+      - name: Executar testes
+        working-directory: ./apps/apae
+        run: pnpm test
 
       - name: Construir aplicação
         working-directory: ./apps/apae

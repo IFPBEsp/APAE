@@ -20,6 +20,7 @@ import br.org.apae.api.common.dto.appointment.request.appointment.CancelGenerate
 import br.org.apae.api.common.dto.appointment.request.appointment.CreateAppointmentDTO;
 import br.org.apae.api.common.dto.appointment.request.appointment.RescheduleGeneratedAppointmentDTO;
 import br.org.apae.api.common.dto.appointment.request.appointment.UpdateAppointmentDTO;
+import br.org.apae.api.common.dto.appointment.response.appointment.AppointmentCountsResponseDTO;
 import br.org.apae.api.common.dto.appointment.response.appointment.AppointmentResponseDTO;
 import br.org.apae.api.common.dto.appointment.response.appointment.GeneratedAppointmentResponseDTO;
 import br.org.apae.api.common.dto.appointment.response.appointment.TodayAppointmentsResponseDTO;
@@ -40,6 +41,13 @@ public interface AppointmentController {
           @RequestParam(required = false) LocalDate date,
           @RequestParam(required = false) LocalTime time,
           Pageable pageable);
+
+  @Operation(
+          summary = "Contar agendamentos (regras) por situação",
+          description = "Retorna o total de regras de agendamento e quantas estão ativas e inativas."
+  )
+  @GetMapping("/counts")
+  ResponseEntity<AppointmentCountsResponseDTO> getCounts();
 
   @Operation(summary = "Buscar regra por ID")
   @GetMapping("/{id}")

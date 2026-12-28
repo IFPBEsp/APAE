@@ -1,6 +1,6 @@
-import { Professional } from "@/domains/professional/profissional.types";
-import { ProfessionalFormValues } from "@/domains/professional/profissional.schema";
-import { buildAvailabilityMatrixFromDTOs } from "./disponibilidade.utils";
+import { Professional } from "@/domains/professional/professional.types";
+import { ProfessionalFormValues } from "@/domains/professional/professional.schema";
+import { buildAvailabilityMatrixFromDTOs } from "./availability.utils";
 import { normalizeStateToUF } from "@/lib/states";
 
 type StatusFilter = "activate" | "inactivate";

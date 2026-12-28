@@ -190,7 +190,51 @@ Esses pontos foram registrados pela squad e já foram corrigidos no sistema. O r
 
 *Figuras 13 e 14 — Voluntária cadastrando um paciente no sistema a partir da ficha em papel, e registro da squad com a equipe da APAE*
 
-## 6. Conclusão
+### 5.2 Visita 2 — 03/12/2026
+
+**Participantes:** Aline Mouzinho da Silva e Valdênio Pantaleão dos Santos
+
+**Objetivo:** apresentar os ajustes feitos no sistema, cadastrar as fichas em papel dos alunos e levantar novas necessidades.
+
+A squad voltou à APAE para mostrar à voluntária os ajustes combinados na visita anterior. O principal foi a retirada da obrigatoriedade de vários campos do cadastro:
+
+- **Dados do paciente:** telefone, doenças que já teve, tipo de medicação que toma, renda familiar, vacinas tomadas e alergias;
+- **Dados do parente ou responsável:** CPF, profissão e contato de emergência.
+
+Também foi mostrado que agora é possível cadastrar a pessoa como **aluno**, como **paciente** ou como **aluno e paciente**. Antes, um aluno só podia ser cadastrado se também fosse paciente, o que impedia o cadastro de quem é apenas aluno. Além disso, o campo de encaminhamento foi retirado, porque esse documento não fica guardado na ficha da APAE.
+
+Durante a visita, a voluntária separou as fichas de alunos de uma mesma turma. Como a rematrícula estava acontecendo naquela semana, algumas fichas não estavam disponíveis. Por isso, duas alunas foram cadastradas por completo. Outros dois alunos da mesma turma, cujas fichas já tinham sido enviadas antes à squad para testes, também foram incluídos, mas seus cadastros ficaram incompletos até que as fichas em papel estejam disponíveis.
+
+Ao cadastrar as fichas, foram identificados documentos que existem na ficha em papel mas ainda não têm lugar no sistema, como os documentos dos responsáveis, o Cartão do Sistema Único de Saúde (SUS) e o cartão de vacinação. Esses pontos estão listados na seção 6. Também surgiram dois ajustes, para os quais foram abertas novas tarefas, **já concluídas** pela squad:
+
+- **Currículo e termo de voluntariado:** passaram a ser opcionais no cadastro de profissionais;
+- **Registro anual:** antes, ao editar as vacinas ou as alergias no registro de um ano, a alteração aparecia também nos registros dos outros anos. Agora cada ano guarda as suas próprias informações.
+
+<p align="center">
+  <img src="imagens/visita-apae-2/foto-01.jpeg" alt="Squad e voluntária cadastrando alunos a partir das fichas em papel" width="45%">
+  &nbsp;&nbsp;
+  <img src="imagens/visita-apae-2/foto-02.jpeg" alt="Cadastro de um aluno no sistema com a ficha digitalizada ao lado" width="45%">
+</p>
+
+*Figuras 15 e 16 — Cadastro dos alunos no sistema a partir das fichas em papel, junto com a voluntária da APAE*
+
+<p align="center">
+  <img src="imagens/visita-apae-2/foto-03.png" alt="Listagem de pacientes e alunos após os cadastros da visita" width="100%">
+</p>
+
+*Figura 17 — Listagem de pacientes e alunos com os cadastros feitos durante a visita*
+
+## 6. Próximo Semestre
+
+Algumas necessidades levantadas na visita de 03/12/2026 não puderam ser feitas neste semestre por causa do prazo. Elas ficam para o próximo semestre:
+
+- **Documentos dos responsáveis:** permitir anexar, de forma opcional, cópias do Registro Geral (RG), do CPF e do Cartão do SUS dos responsáveis;
+- **Cartão do SUS do paciente:** permitir anexar o Cartão do SUS do paciente, de forma opcional. O documento não será pedido para quem é apenas aluno;
+- **Relatórios de psicopedagogia e de psicologia:** permitir anexar esses relatórios, de forma opcional, informando apenas a data de validade de cada um;
+- **Cartão de vacinação:** permitir anexar o cartão de vacinação do paciente, de forma opcional;
+- **Troca de nome:** substituir o termo "Transtorno" por "Diagnóstico" no sistema.
+
+## 7. Conclusão
 
 Ao longo de 2026.2, o Sistema APAE evoluiu de um MVP funcional para uma ferramenta mais próxima da realidade da instituição. Os ajustes feitos a partir das conversas com as voluntárias tornaram o cadastro mais flexível. Isso vale principalmente para as famílias que não têm toda a documentação no momento do atendimento. As correções nas demais telas deixaram o uso do dia a dia mais simples e confiável.
 

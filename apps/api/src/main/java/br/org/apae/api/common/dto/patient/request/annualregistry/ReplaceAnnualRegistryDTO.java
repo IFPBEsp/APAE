@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.Set;
 
 import br.org.apae.api.common.dto.patient.request.disorder.CreateDisorderDTO;
+import br.org.apae.api.common.dto.patient.request.vaccine.CreateVaccineDTO;
 import br.org.apae.api.common.dto.servicearea.request.CreateServiceAreaDTO;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -15,6 +16,9 @@ public record ReplaceAnnualRegistryDTO(
 
         String diseases,
 
+        @Size(max = 255)
+        String allergies,
+
         @Positive
         BigDecimal familyIncome,
         String continuousMedication,
@@ -23,5 +27,7 @@ public record ReplaceAnnualRegistryDTO(
         Set<CreateDisorderDTO> disorders,
 
         @NotNull
-        Set<CreateServiceAreaDTO> serviceAreas
+        Set<CreateServiceAreaDTO> serviceAreas,
+
+        Set<CreateVaccineDTO> vaccines
 ) {}

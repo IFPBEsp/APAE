@@ -83,11 +83,16 @@ export function buildPatientPayload(
   const annualRegistryData = {
     bpc: additionals.bpc,
     diseases: additionals.diseases?.trim() || null,
+    allergies: toNullableString(additionals.allergies),
     continuousMedication: toNullableString(additionals.medications),
     serviceArea: additionals.care.types.map((area: string) => ({ area })),
     familyIncome: parseIncome(additionals.householdIncome),
     year: new Date().getFullYear(),
     disorders: additionals.disability.types.map((name: string) => ({ name })),
+    vaccines: (additionals.vaccines ?? [])
+      .map((v) => v.trim())
+      .filter((name) => name !== "" && name !== "Não informado")
+      .map((name) => ({ name })),
   };
 
   return {
@@ -112,7 +117,6 @@ export function buildPatientPayload(
     registrationDate: hasRG && personal.rg.issuing.date
       ? serializeCivilDate(personal.rg.issuing.date)
       : null,
-    allergies: additionals.allergies || null,
     continuousMedication: toNullableString(additionals.medications),
     isStudent: profile.isStudent,
     isPatient: profile.isPatient,
@@ -147,10 +151,6 @@ export function buildPatientPayload(
       isAlive: k.alive,
       kinship: k.type || "Pai/Mãe",
     })),
-    vaccineNames: (additionals.vaccines ?? [])
-      .map((v) => v.trim())
-      .filter((name) => name !== "" && name !== "Não informado")
-      .map((name) => ({ name })),
     annualRegistry: annualRegistryData,
   };
 }

@@ -36,11 +36,13 @@ export interface PatientParent extends PatientParentPayload {
 export interface PatientAnnualRegistry {
   bpc: boolean;
   diseases: string | null;
+  allergies: string | null;
   continuousMedication: string | null;
   serviceArea: { area: string }[];
   familyIncome: number | null;
   year: number;
   disorders: { name: string }[];
+  vaccines: { name: string }[];
 }
 
 export interface PatientPayload {
@@ -59,7 +61,6 @@ export interface PatientPayload {
   cns: string;
   nis: string;
   registrationDate: Date | string | null;
-  allergies: string | null;
   continuousMedication: string | null;
   isStudent: boolean;
   isPatient: boolean;
@@ -71,7 +72,6 @@ export interface PatientPayload {
     address: PatientGuardianAddress;
   };
   parents: PatientParentPayload[];
-  vaccineNames: { name: string }[];
   annualRegistry: PatientAnnualRegistry;
 }
 
@@ -122,7 +122,6 @@ export interface PatientResponse {
   cns: string;
   nis: string;
   registrationDate: string;
-  allergies: string;
   isStudent: boolean;
   isPatient: boolean;
   photoUrl?: string;
@@ -130,7 +129,6 @@ export interface PatientResponse {
   address?: PatientAddress;
   guardian?: PatientGuardian;
   parents?: PatientParent[];
-  vaccineNames?: { name: string }[];
 }
 
 export interface PatientCardData {

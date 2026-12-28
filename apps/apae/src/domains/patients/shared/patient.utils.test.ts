@@ -226,7 +226,7 @@ describe("buildPatientPayload - CPF opcional do parente (#1156)", () => {
   });
 });
 
-describe("buildPatientPayload - vacinas opcional (#1154)", () => {
+describe("buildPatientPayload - vacinas e alergias no registro anual (#1154 / #1277)", () => {
   const buildWithVaccines = (vaccines: string[]): MembersRegisterState => ({
     ...initialState,
     additionals: {
@@ -235,17 +235,38 @@ describe("buildPatientPayload - vacinas opcional (#1154)", () => {
     },
   });
 
-  it("envia array vazio (nunca null) quando nenhuma vacina é selecionada", () => {
-    const payload = buildPatientPayload(buildWithVaccines([]));
-    expect(payload.vaccineNames).toEqual([]);
-    expect(payload.vaccineNames).not.toBeNull();
+  const buildWithAllergies = (allergies: string): MembersRegisterState => ({
+    ...initialState,
+    additionals: {
+      ...initialState.additionals,
+      allergies,
+    },
   });
 
-  it("ignora itens vazios ou 'Não informado' e preserva vacinas válidas", () => {
+  it("envia array vazio (nunca null) em annualRegistry.vaccines e omite vaccineNames/allergies da raiz", () => {
+    const payload = buildPatientPayload(buildWithVaccines([]));
+    expect(payload.annualRegistry.vaccines).toEqual([]);
+    expect(payload.annualRegistry.vaccines).not.toBeNull();
+    expect("vaccineNames" in payload).toBe(false);
+    expect("allergies" in payload).toBe(false);
+  });
+
+  it("ignora itens vazios ou 'Não informado' e preserva vacinas válidas em annualRegistry.vaccines", () => {
     const payload = buildPatientPayload(
       buildWithVaccines(["", "   ", "Não informado", "BCG", "Poliomielite"]),
     );
-    expect(payload.vaccineNames).toEqual([{ name: "BCG" }, { name: "Poliomielite" }]);
+    expect(payload.annualRegistry.vaccines).toEqual([
+      { name: "BCG" },
+      { name: "Poliomielite" },
+    ]);
+  });
+
+  it("envia null em annualRegistry.allergies quando vazio ou só espaços e faz trim quando preenchido", () => {
+    expect(buildPatientPayload(buildWithAllergies("")).annualRegistry.allergies).toBeNull();
+    expect(buildPatientPayload(buildWithAllergies("   ")).annualRegistry.allergies).toBeNull();
+    expect(buildPatientPayload(buildWithAllergies("  Lactose  ")).annualRegistry.allergies).toBe(
+      "Lactose",
+    );
   });
 });
 

@@ -1,60 +1,13 @@
 "use client";
 
-import Image from "@/assets/background_image.jpg";
 import { MembersRegisterProvider } from "@/domains/patients/hooks/use-members-register-context";
 import { PageOrchestrator } from "@/domains/patients/components/orchestrator";
-import { Nunito } from "next/font/google";
 import { VaccinesProvider } from "@/domains/vaccines/use-vaccines";
 import { useMembersRegisterContext, MembersRegisterStep } from "@/domains/patients/hooks/use-members-register-context";
 import { CheckCircle2, Circle } from "lucide-react";
 import { DisordersProvider } from "@/domains/disorders/use-disorders";
-
-const nunito = Nunito({
-  subsets: ["latin"],
-  weight: ["400", "600", "700", "900"],
-});
-
-function SidebarSteps() {
-  const { state: { step } } = useMembersRegisterContext();
-
-  const stepsList = [
-    { id: MembersRegisterStep.PERSONAL, label: "Dados Pessoais" },
-    { id: MembersRegisterStep.KINSHIPS, label: "Parentesco" },
-    { id: MembersRegisterStep.GUARDIAN, label: "Responsável" },
-    { id: MembersRegisterStep.ADDRESS, label: "Endereço" },
-    { id: MembersRegisterStep.ADDITIONALS, label: "Saúde & Social" },
-    { id: MembersRegisterStep.PROFILE, label: "Perfil & Documentos" },
-  ];
-
-  const currentStepIndex = stepsList.findIndex((s) => s.id === step);
-
-  return (
-    <div className={`relative flex flex-col w-full h-full justify-center text-left text-white px-12 ${nunito.className}`}>
-      <h1 className="text-4xl font-bold mb-4">BEM-VINDO</h1>
-      <p className="text-lg font-semibold mb-12 text-blue-100">Progresso do cadastro:</p>
-
-      <div className="flex flex-col gap-6">
-        {stepsList.map((s, index) => {
-          const isCompleted = index < currentStepIndex;
-          const isCurrent = index === currentStepIndex;
-
-          return (
-            <div key={s.id} className={`flex items-center gap-4 transition-all ${isCurrent ? "opacity-100 scale-105" : "opacity-60"}`}>
-              {isCompleted ? (
-                <CheckCircle2 className="w-8 h-8 text-green-400" />
-              ) : isCurrent ? (
-                <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-[#0D4F97] font-bold shadow-lg">{index + 1}</div>
-              ) : (
-                <Circle className="w-8 h-8 text-blue-300" />
-              )}
-              <span className={`text-lg font-bold ${isCurrent ? "text-white" : "text-blue-200"}`}>{s.label}</span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
+import { SidebarSteps } from "@/components/shared/SidebarSteps";
+import { LogoPanel } from "@/components/shared/LogoPanel";
 
 function MobileStepIndicator() {
   const { state: { step } } = useMembersRegisterContext();
@@ -71,7 +24,7 @@ function MobileStepIndicator() {
   const currentStepIndex = stepsList.findIndex((s) => s.id === step);
 
   return (
-    <div className="xl:hidden bg-[#0D4F97] px-4 py-3 rounded-t-lg">
+    <div className="xl:hidden bg-[#0D4F97] px-4 py-3">
       <div className="flex items-center justify-between">
         {stepsList.map((s, index) => {
           const isCompleted = index < currentStepIndex;
@@ -112,25 +65,15 @@ export default function MembersRegisterLayout({
       <VaccinesProvider>
         <DisordersProvider>
           <PageOrchestrator>
-            <div className="h-screen rounded-lg mx-2 sm:mx-4 md:mx-10 relative grid grid-cols-1 xl:grid-cols-[1fr_2fr] antialiased overflow-hidden">
-              <div
-                className="absolute inset-0 bg-cover bg-center bg-no-repeat grayscale-90"
-                style={{
-                  backgroundImage: `url(${Image.src})`,
-                }}
-              />
-
-              <div
-                className="absolute inset-0"
-                style={{
-                  background:
-                    "linear-gradient(180deg, rgba(13, 79, 151, 0.2) 54.32%, rgba(255, 255, 255, 0.6) 110.28%)",
-                }}
-              />
-              <div className="hidden xl:flex relative z-10 w-full h-full bg-[#0D4F97]/50">
+            <div className="h-[calc(100dvh-7rem)] rounded-lg mx-2 sm:mx-4 md:mx-10 grid grid-cols-1 xl:grid-cols-[1fr_2fr] bg-white antialiased overflow-hidden">
+              <div className="hidden xl:flex w-full h-full border-r border-gray-200">
                 <SidebarSteps />
               </div>
-              <div className="relative flex flex-col w-full h-full bg-muted overflow-y-auto">
+              <div className="flex flex-col w-full h-full bg-[#F4F4F4] overflow-y-auto">
+                <LogoPanel
+                  className="xl:hidden py-3 rounded-t-lg"
+                  logoClassName="max-w-[64px] sm:max-w-[80px]"
+                />
                 <MobileStepIndicator />
                 <div className="flex-1 p-4 sm:p-6 md:p-8 overflow-y-auto">
                   <h1 className="hidden xl:block text-2xl font-bold text-blue-900 mb-4">

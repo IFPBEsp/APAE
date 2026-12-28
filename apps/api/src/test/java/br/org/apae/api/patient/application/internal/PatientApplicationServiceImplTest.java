@@ -6,7 +6,6 @@ import br.org.apae.api.appointment.mapper.AbsenceMapper;
 import br.org.apae.api.patient.application.interfaces.AnnualRegistryApplicationService;
 import br.org.apae.api.patient.application.interfaces.GuardianApplicationService;
 import br.org.apae.api.patient.application.interfaces.ParentApplicationService;
-import br.org.apae.api.patient.application.interfaces.VaccineApplicationService;
 import br.org.apae.api.common.dto.patient.request.patient.UpdatePatientDTO;
 import br.org.apae.api.controllers.patient.mocks.patient.PatientCreator;
 import br.org.apae.api.patient.application.mappers.PatientMapper;
@@ -57,9 +56,6 @@ class PatientApplicationServiceImplTest {
 
     @Mock
     private GuardianApplicationService guardianService;
-
-    @Mock
-    private VaccineApplicationService vaccineService;
 
     @Mock
     private ParentApplicationService parentService;
@@ -128,7 +124,7 @@ class PatientApplicationServiceImplTest {
         UpdatePatientDTO dto = PatientCreator.createUpdatePayload();
 
         when(patientDomainService.getByIdOrThrow(id)).thenReturn(current);
-        when(patientMapper.updateEntityFromDto(any(), any(), any())).thenReturn(studentOnly);
+        when(patientMapper.updateEntityFromDto(any(), any())).thenReturn(studentOnly);
         when(appointmentService.hasActiveAppointments(id)).thenReturn(true);
 
         InvalidDataException exception = assertThrows(InvalidDataException.class,
@@ -145,7 +141,7 @@ class PatientApplicationServiceImplTest {
         UpdatePatientDTO dto = PatientCreator.createUpdatePayload();
 
         when(patientDomainService.getByIdOrThrow(id)).thenReturn(current);
-        when(patientMapper.updateEntityFromDto(any(), any(), any())).thenReturn(studentOnly);
+        when(patientMapper.updateEntityFromDto(any(), any())).thenReturn(studentOnly);
         when(appointmentService.hasActiveAppointments(id)).thenReturn(false);
 
         patientApplicationService.updatePatient(id, dto);
@@ -161,7 +157,7 @@ class PatientApplicationServiceImplTest {
         UpdatePatientDTO dto = PatientCreator.createUpdatePayload();
 
         when(patientDomainService.getByIdOrThrow(id)).thenReturn(current);
-        when(patientMapper.updateEntityFromDto(any(), any(), any())).thenReturn(both);
+        when(patientMapper.updateEntityFromDto(any(), any())).thenReturn(both);
 
         patientApplicationService.updatePatient(id, dto);
 

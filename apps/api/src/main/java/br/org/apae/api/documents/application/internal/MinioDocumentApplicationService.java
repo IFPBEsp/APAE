@@ -8,12 +8,12 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import br.org.apae.api.common.dto.patient.response.documents.DocumentWithUrlResponseDTO;
@@ -32,11 +32,9 @@ import br.org.apae.api.documents.interfaces.exceptions.InternalException;
 import br.org.apae.api.documents.interfaces.exceptions.InvalidResponseException;
 import br.org.apae.api.documents.interfaces.exceptions.ServerException;
 import br.org.apae.api.documents.interfaces.exceptions.XmlParserException;
-import io.minio.BucketExistsArgs;
 import io.minio.GetObjectArgs;
 import io.minio.GetPresignedObjectUrlArgs;
 import io.minio.ListObjectsArgs;
-import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
 import io.minio.RemoveObjectArgs;
@@ -49,13 +47,16 @@ import io.minio.messages.Item;
 public class MinioDocumentApplicationService implements DocumentApplicationService {
     private final MinioClient client;
     private final MinioClient publicClient;
+    private final String bucket;
     private static final Logger log = LoggerFactory.getLogger(MinioDocumentApplicationService.class);
 
     public MinioDocumentApplicationService(
             MinioClient client,
-            @Qualifier("minioPublicClient") MinioClient publicClient) {
+            @Qualifier("minioPublicClient") MinioClient publicClient,
+            @Value("${minio.bucket}") String bucket) {
         this.client = client;
         this.publicClient = publicClient;
+        this.bucket = bucket;
     }
 
     private static RuntimeException translateMinioException(MinioException exception) {
@@ -70,21 +71,6 @@ public class MinioDocumentApplicationService implements DocumentApplicationServi
         return new InternalException();
     }
 
-    private void makeBucketIfNotExists(String bucket)
-            throws MinioException, InvalidKeyException, IOException, NoSuchAlgorithmException {
-        boolean found = client.bucketExists(
-                BucketExistsArgs.builder()
-                        .bucket(bucket)
-                        .build());
-
-        if (!found) {
-            client.makeBucket(
-                    MakeBucketArgs.builder()
-                            .bucket(bucket)
-                            .build());
-        }
-    }
-
     @Override
     public DocumentDTO putDocument(PutDocumentArgsDTO dto)
             throws InsufficientDataException, IOException, InvalidKeyException, InvalidResponseException,
@@ -95,23 +81,23 @@ public class MinioDocumentApplicationService implements DocumentApplicationServi
                 dto.type(),
                 dto.year(),
                 id);
+        String objectKey = DocumentReferenceBuilder.buildObjectKey(dto.owner(), name);
         Map<String, String> metadata = DocumentMetadataMapper.from(
                 id,
                 dto.category(),
                 dto.type(),
                 dto.owner(),
-                dto.year());
+                dto.year(),
+                dto.size());
 
         try {
-            makeBucketIfNotExists(dto.owner());
-
             client.putObject(
                     PutObjectArgs.builder()
-                            .bucket(dto.owner())
-                            .stream(dto.stream(), dto.stream().available(), -1)
+                            .bucket(bucket)
+                            .stream(dto.stream(), dto.size(), -1)
                             .contentType(dto.contentType())
                             .userMetadata(metadata)
-                            .object(name)
+                            .object(objectKey)
                             .build());
 
             return new DocumentDTO(
@@ -129,11 +115,12 @@ public class MinioDocumentApplicationService implements DocumentApplicationServi
     public InputStream getDocument(GetDocumentArgsDTO dto)
             throws InsufficientDataException, IOException, InvalidKeyException, InvalidResponseException,
             NoSuchAlgorithmException {
+        String objectKey = DocumentReferenceBuilder.buildObjectKey(dto.owner(), dto.name());
         try {
             return client.getObject(
                     GetObjectArgs.builder()
-                            .bucket(dto.owner())
-                            .object(dto.name())
+                            .bucket(bucket)
+                            .object(objectKey)
                             .build());
         } catch (MinioException exception) {
             throw translateMinioException(exception);
@@ -144,11 +131,12 @@ public class MinioDocumentApplicationService implements DocumentApplicationServi
     public void removeDocument(RemoveDocumentArgsDTO dto)
             throws InsufficientDataException, IOException,
             InvalidKeyException, InvalidResponseException, NoSuchAlgorithmException {
+        String objectKey = DocumentReferenceBuilder.buildObjectKey(dto.owner(), dto.name());
         try {
             client.removeObject(
                     RemoveObjectArgs.builder()
-                            .bucket(dto.owner())
-                            .object(dto.name())
+                            .bucket(bucket)
+                            .object(objectKey)
                             .build());
         } catch (MinioException exception) {
             throw translateMinioException(exception);
@@ -179,45 +167,33 @@ public class MinioDocumentApplicationService implements DocumentApplicationServi
     public Iterable<DocumentDTO> listDocuments(ListDocumentsArgsDTO dto)
             throws InsufficientDataException, IOException,
             InvalidKeyException, InvalidResponseException, NoSuchAlgorithmException {
-        try {
-            boolean bucketExists = client.bucketExists(
-                    BucketExistsArgs.builder()
-                            .bucket(dto.owner())
-                            .build());
-            if (!bucketExists) {
-                return List.of();
-            }
-        } catch (MinioException e) {
-            throw translateMinioException(e);
-        }
+        String prefix = DocumentReferenceBuilder.buildOwnerPrefix(
+                dto.owner(),
+                dto.category(),
+                dto.year(),
+                dto.type());
 
-        ListObjectsArgs.Builder builder = ListObjectsArgs.builder()
-                .bucket(dto.owner())
+        ListObjectsArgs args = ListObjectsArgs.builder()
+                .bucket(bucket)
+                .prefix(prefix)
                 .includeUserMetadata(true)
-                .recursive(true);
+                .recursive(true)
+                .build();
 
-        Optional.ofNullable(dto.category())
-                .ifPresent(category -> builder.prefix(
-                        DocumentReferenceBuilder.buildDocumentPrefix(
-                                dto.category(),
-                                dto.year(),
-                                dto.type())));
-
-        return mapDocuments(
-                client.listObjects(
-                        builder.build()));
+        return mapDocuments(client.listObjects(args));
     }
 
     @Override
     public String getPresignedDocumentUrl(GetPresignedDocumentUrlArgsDTO dto)
             throws InsufficientDataException, IOException,
             InvalidKeyException, InvalidResponseException, NoSuchAlgorithmException {
+        String objectKey = DocumentReferenceBuilder.buildObjectKey(dto.owner(), dto.name());
         try {
             return publicClient.getPresignedObjectUrl(
                     GetPresignedObjectUrlArgs.builder()
                             .method(Method.GET)
-                            .bucket(dto.owner())
-                            .object(dto.name())
+                            .bucket(bucket)
+                            .object(objectKey)
                             .expiry(dto.expiry())
                             .build());
         } catch (MinioException e) {

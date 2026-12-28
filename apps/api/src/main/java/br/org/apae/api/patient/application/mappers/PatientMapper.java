@@ -9,16 +9,13 @@ import br.org.apae.api.common.dto.patient.response.guardian.GuardianResponseDTO;
 import br.org.apae.api.common.dto.patient.response.parent.ParentResponseDTO;
 import br.org.apae.api.common.dto.patient.response.patient.PatientResponseDTO;
 import br.org.apae.api.common.dto.patient.response.patient.PatientSummaryResponseDTO;
-import br.org.apae.api.common.dto.patient.response.vaccine.VaccineResponseDTO;
 import br.org.apae.api.patient.domain.model.Patient;
-import br.org.apae.api.patient.domain.model.Vaccine;
 import br.org.apae.api.patient.domain.model.patient.BirthRecord;
 import br.org.apae.api.patient.domain.model.patient.Identification;
 import br.org.apae.api.patient.domain.model.patient.PersonalInfo;
 
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
@@ -26,26 +23,21 @@ import org.springframework.stereotype.Component;
 public class PatientMapper {
 
         private final AddressMapper addressMapper;
-        private final VaccineMapper vaccineMapper;
 
-        public PatientMapper(AddressMapper addressMapper,
-                        VaccineMapper vaccineMapper) {
+        public PatientMapper(AddressMapper addressMapper) {
                 this.addressMapper = addressMapper;
-                this.vaccineMapper = vaccineMapper;
         }
 
-        public Patient toEntity(CreatePatientDTO dto,
-                        Set<VaccineResponseDTO> vaccineDtos) {
+        public Patient toEntity(CreatePatientDTO dto) {
 
                 Address address = addressMapper.toEntity(dto.address());
-                Set<Vaccine> vaccines = vaccineMapper.toEntitySetFromResponse(vaccineDtos);
 
                 PersonalInfo personalInfo = new PersonalInfo(
                                 dto.fullName(),
                                 dto.nationality(),
                                 dto.birthDate(),
                                 dto.contact(),
-                                dto.allergies(),
+                                null,
                                 dto.isStudent(),
                                 dto.isPatient() == null || dto.isPatient());
 
@@ -64,21 +56,19 @@ public class PatientMapper {
                                 dto.issueDate(),
                                 dto.issuingAgency());
 
-                return new Patient(personalInfo, birthRecord, identification, address, vaccines);
+                return new Patient(personalInfo, birthRecord, identification, address, Set.of());
         }
 
-        public Patient updateEntityFromDto(Patient patient, UpdatePatientDTO dto,
-                        Set<VaccineResponseDTO> vaccinesDto) {
+        public Patient updateEntityFromDto(Patient patient, UpdatePatientDTO dto) {
 
                 Address address = addressMapper.toEntity(dto.address());
-                Set<Vaccine> vaccines = vaccineMapper.toEntitySetFromResponse(vaccinesDto);
 
                 PersonalInfo personalInfo = new PersonalInfo(
                                 dto.fullName(),
                                 dto.nationality(),
                                 dto.birthDate(),
                                 dto.contact(),
-                                dto.allergies(),
+                                patient.getAllergies(),
                                 dto.isStudent(),
                                 dto.isPatient() != null ? dto.isPatient() : patient.isPatient());
 
@@ -97,7 +87,7 @@ public class PatientMapper {
                                 dto.issueDate(),
                                 dto.issuingAgency());
 
-                return new Patient(patient.getId(), personalInfo, birthRecord, identification, address, vaccines);
+                return new Patient(patient.getId(), personalInfo, birthRecord, identification, address, patient.getVaccines());
         }
 
         public PatientSummaryResponseDTO toSummaryResponseDTO(Patient patient, String photoUrl) {
@@ -109,11 +99,8 @@ public class PatientMapper {
         public PatientResponseDTO toResponseDTO(Patient patient, GuardianResponseDTO guardianResponseDTO,
                         List<ParentResponseDTO> parentResponseDTOs, String photoUrl) {
                 AddressResponseDTO addressResponseDTO = new AddressResponseDTO(patient.getAddress());
-                Set<VaccineResponseDTO> vaccineResponseDTOs = patient.getVaccines().stream()
-                                .map(vaccine -> new VaccineResponseDTO(vaccine.getId(), vaccine.getName(), false))
-                                .collect(Collectors.toSet());
 
                 return new PatientResponseDTO(patient, addressResponseDTO, guardianResponseDTO, parentResponseDTOs,
-                                vaccineResponseDTOs, photoUrl);
+                                photoUrl);
         }
 }

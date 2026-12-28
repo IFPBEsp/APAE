@@ -32,15 +32,12 @@ function MembersRegisterForm({
           className,
         )}
       >
-        <div className="pb-32 space-y-7">
+        <div className="space-y-7">
           {children}
         </div>
 
-        <div className="fixed bottom-8 right-12 md:right-24 z-[99] pointer-events-none">          
-          <div className="flex gap-4 pointer-events-auto">
-            {buttons}
-          </div>
-          
+        <div className="flex justify-end gap-4 pt-8 pb-4">
+          {buttons}
         </div>
       </form>
     </div>
@@ -64,9 +61,11 @@ function OptionalDocumentField<
   control,
   label,
   onRemove,
+  existingDocument,
 }: Pick<ControllerProps<TFieldValues, TName, TTransformedValues>, "name" | "control"> & {
   label: string;
   onRemove: () => void;
+  existingDocument?: { url: string; name?: string } | null;
 }) {
   const { setError, clearErrors } = useFormContext<TFieldValues>();
   const [inputKey, setInputKey] = React.useState(0);
@@ -101,6 +100,26 @@ function OptionalDocumentField<
                 }}
               />
             </FormControl>
+            {existingDocument?.url && (
+              <div className="flex items-center justify-between gap-2 text-sm bg-gray-50 p-2 rounded border">
+                <span
+                  className="text-xs text-gray-600 truncate"
+                  title={existingDocument.name}
+                >
+                  {file
+                    ? "Arquivo atual será substituído ao salvar"
+                    : "Arquivo atual anexado"}
+                </span>
+                <a
+                  href={existingDocument.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-medium text-[#0D4F97] hover:underline shrink-0"
+                >
+                  Visualizar
+                </a>
+              </div>
+            )}
             {fieldState.error?.type === "manual" && !file && (
               <Button
                 type="button"
@@ -182,15 +201,20 @@ function DoubleCheckboxFormField<
 function FormButton({
   className,
   children,
+  type,
   ...props
 }: React.ComponentProps<"button">) {
+  const isPrimary = type === "submit";
+
   return (
     <Button
+      type={type}
+      variant={isPrimary ? "default" : "outline"}
       className={cn(
-        "bg-yellow-300 text-blue-900 px-8 py-6 text-lg cursor-pointer hover:bg-blue-900 hover:text-white",
+        "cursor-pointer",
+        isPrimary && "bg-[#0D4F97] hover:bg-blue-900",
         className,
       )}
-      size="lg"
       {...props}
     >
       {children}

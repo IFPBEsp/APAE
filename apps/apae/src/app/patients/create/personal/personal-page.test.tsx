@@ -133,14 +133,80 @@ describe("MembersRegisterPersonalPage - Cartório, Livro e Folha (#1132)", () =>
     expect(nameInput).toHaveValue("Maria da Silva");
   });
 
-  it("esconde a seleção de arquivos durante a edição do paciente", () => {
+  it("exibe os três campos de documentos pessoais durante a edição do paciente", () => {
     pathnameMock.mockReturnValue("/patients/123/edit/personal");
 
-    renderPage();
+    renderPage(validState());
 
     for (const label of DOCUMENT_LABELS) {
-      expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
+      expect(screen.getByLabelText(label)).toBeInTheDocument();
     }
+  });
+
+  it("exibe indicação de arquivo atual e links Visualizar quando há documentos existentes na edição", async () => {
+    pathnameMock.mockReturnValue("/patients/123/edit/personal");
+    const initial: MembersRegisterState = {
+      ...validState(),
+      existingPersonalDocuments: {
+        CPF: {
+          id: "doc-cpf",
+          name: "cpf.pdf",
+          category: "PERSONAL",
+          type: "CPF",
+          owner: "123",
+          year: 2025,
+          url: "https://example.com/cpf.pdf",
+        },
+        RG: {
+          id: "doc-rg",
+          name: "rg.pdf",
+          category: "PERSONAL",
+          type: "RG",
+          owner: "123",
+          year: 2025,
+          url: "https://example.com/rg.pdf",
+        },
+        BIRTH_CERTIFICATE: {
+          id: "doc-birth",
+          name: "certidao.pdf",
+          category: "PERSONAL",
+          type: "BIRTH_CERTIFICATE",
+          owner: "123",
+          year: 2025,
+          url: "https://example.com/certidao.pdf",
+        },
+      },
+    };
+
+    renderPage(initial);
+
+    await waitFor(() => {
+      expect(screen.getAllByText("Arquivo atual anexado")).toHaveLength(3);
+    });
+
+    const links = screen.getAllByRole("link", { name: "Visualizar" });
+    expect(links).toHaveLength(3);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "https://example.com/cpf.pdf",
+      "https://example.com/rg.pdf",
+      "https://example.com/certidao.pdf",
+    ]);
+  });
+
+  it("exibe erro e bloqueia o avanço ao selecionar arquivo inválido na edição", () => {
+    pathnameMock.mockReturnValue("/patients/123/edit/personal");
+
+    renderPage(validState());
+    const input = screen.getByLabelText(DOCUMENT_LABELS[0]);
+    const invalid = new File(["cópia"], "cpf.txt", { type: "text/plain" });
+    const message = "Formato inválido. Use PDF, DOCX, PNG, JPG ou WEBP";
+
+    fireEvent.change(input, { target: { files: [invalid] } });
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(fireEvent.submit(input.closest("form")!)).toBe(false);
+    expect(screen.getByLabelText("Etapa atual")).toHaveTextContent(
+      MembersRegisterStep.PERSONAL,
+    );
   });
 
   it("não exibe os campos de cartório, livro e folha quando o campo da certidão está vazio", () => {

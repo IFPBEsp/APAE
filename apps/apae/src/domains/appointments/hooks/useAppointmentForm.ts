@@ -58,7 +58,10 @@ export function useAppointmentForm(editAppointment?: Appointment) {
     const fetchData = async () => {
       try {
         dataFetched.current = true;
-        const [patients, professionals] = await Promise.all([getPatients(), getHealthProfessionals()]);
+        const [patients, professionals] = await Promise.all([
+          getPatients(),
+          getHealthProfessionals({ active: true }),
+        ]);
         setListPatients(patients.map((p) => ({ value: p.id, label: p.fullName })));
         setListaProfessionals(professionals.map((p) => ({ value: p.id, label: p.name })));
       } catch (error) {

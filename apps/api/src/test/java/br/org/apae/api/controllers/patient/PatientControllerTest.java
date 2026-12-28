@@ -32,6 +32,7 @@ import br.org.apae.api.patient.domain.exceptions.PatientConflictException;
 import br.org.apae.api.patient.domain.exceptions.PatientNotFoundException;
 import br.org.apae.api.servicearea.application.interfaces.ServiceAreaApplicationService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -139,16 +140,20 @@ public class PatientControllerTest {
   return new CreateAddressDTO("Campina Grande", "58000-000", "PB", "Centro", "Rua X", "123", "Apt 1");
  }
 
+ private CreateAnnualRegistryDTO createAnnualRegistry(Set<CreateVaccineDTO> vaccines) {
+  return new CreateAnnualRegistryDTO("123456789", "Nenhuma doença pré-existente", "Nenhuma", "Nenhum", new BigDecimal("1412.00"), Year.of(2024), Set.of(new CreateDisorderDTO("TEA")), Set.of(new CreateServiceAreaDTO("Psicologia")), vaccines);
+ }
+
  private CreateAnnualRegistryDTO createAnnualRegistry() {
-  return new CreateAnnualRegistryDTO("123456789", "Nenhuma doença pré-existente", "Nenhum", new BigDecimal("1412.00"), Year.of(2024), Set.of(new CreateDisorderDTO("TEA")), Set.of(new CreateServiceAreaDTO("Psicologia")));
+  return createAnnualRegistry(Set.of(new CreateVaccineDTO("BCG")));
  }
 
  private CreatePatientDTO createValidPatientRequest() {
-  return new CreatePatientDTO("João da Silva", "Brasileira", LocalDate.of(2010, 1, 1), "8399999999", "123456", "Cartório X", "10", "A", "123456", LocalDate.of(2015, 1, 1), "SSP/PB", "529.982.247-25", "123456789", "12345", LocalDate.now(), "Nenhuma", true, true, createAddress(), new CreateGuardianDTO("Mãe", "8399999999", "MÃE", createAddress()), List.of(new CreateParentDTO("Pai", "123456", "529.982.247-25", "Autônomo", true, "PAI")), Set.of(new CreateVaccineDTO("BCG")), createAnnualRegistry());
+  return new CreatePatientDTO("João da Silva", "Brasileira", LocalDate.of(2010, 1, 1), "8399999999", "123456", "Cartório X", "10", "A", "123456", LocalDate.of(2015, 1, 1), "SSP/PB", "529.982.247-25", "123456789", "12345", LocalDate.now(), true, true, createAddress(), new CreateGuardianDTO("Mãe", "8399999999", "MÃE", createAddress()), List.of(new CreateParentDTO("Pai", "123456", "529.982.247-25", "Autônomo", true, "PAI")), createAnnualRegistry());
  }
 
  private CreatePatientDTO createInvalidPatientRequest() {
-  return new CreatePatientDTO("", "Brasileira", LocalDate.now().plusDays(1), "8399999999", "", "Cartório X", "10", "A", "", LocalDate.of(2015, 1, 1), "SSP/PB", "", "123456789", "12345", LocalDate.now(), "", true, true, createAddress(), new CreateGuardianDTO("Mãe", "8399999999", "MÃE", createAddress()), List.of(), Set.of(), createAnnualRegistry());
+  return new CreatePatientDTO("", "Brasileira", LocalDate.now().plusDays(1), "8399999999", "", "Cartório X", "10", "A", "", LocalDate.of(2015, 1, 1), "SSP/PB", "", "123456789", "12345", LocalDate.now(), true, true, createAddress(), new CreateGuardianDTO("Mãe", "8399999999", "MÃE", createAddress()), List.of(), createAnnualRegistry(Set.of()));
  }
 
  @Nested
@@ -176,16 +181,39 @@ public class PatientControllerTest {
   }
 
   @Test
+  @DisplayName("Deve tratar isPatient ausente como verdadeiro no cadastro")
+  void shouldTreatMissingIsPatientAsTrueOnCreate() throws Exception {
+   CreatePatientDTO valid = createValidPatientRequest();
+   CreatePatientDTO request = new CreatePatientDTO(valid.fullName(), valid.nationality(), valid.birthDate(), valid.contact(),
+     valid.birthCertificateNumber(), valid.registryOffice(), valid.fls(), valid.book(), valid.rg(), valid.issueDate(),
+     valid.issuingAgency(), valid.cpf(), valid.cns(), valid.nis(), valid.registrationDate(), false, null,
+     valid.address(), valid.guardian(), valid.parents(), valid.annualRegistry());
+   ObjectNode patientJson = objectMapper.valueToTree(request);
+   patientJson.remove("isPatient");
+   CreateDocumentsDTO docs = PatientCreator.createDocuments();
+   PatientResponseDTO response = PatientCreator.createResponse();
+   when(patientService.createPatient(any(CreatePatientDTO.class), any(CreateDocumentsDTO.class))).thenReturn(response);
+   MockMultipartFile patientPart = new MockMultipartFile("patient", "", MediaType.APPLICATION_JSON_VALUE,
+     objectMapper.writeValueAsBytes(patientJson));
+
+   mockMvc.perform(multipart(BASE_URL).file(patientPart).file((MockMultipartFile) docs.rg()).file((MockMultipartFile) docs.cpf())
+       .file((MockMultipartFile) docs.proof_of_address()).file((MockMultipartFile) docs.birth_certificate())
+       .file((MockMultipartFile) docs.photo()).file((MockMultipartFile) docs.reports().getFirst())
+       .header("Authorization", AuthTestHelper.bearerToken()).with(csrf()).contentType(MediaType.MULTIPART_FORM_DATA))
+     .andExpect(status().isCreated());
+  }
+
+  @Test
   @DisplayName("Deve criar um novo paciente sem NIS com sucesso (201)")
   void shouldCreatePatientWithoutNisSuccessfully() throws Exception {
    CreatePatientDTO patientDTO = new CreatePatientDTO(
      "João da Silva", "Brasileira", LocalDate.of(2010, 1, 1), "8399999999",
      "123456", "Cartório X", "10", "A", "123456", LocalDate.of(2015, 1, 1),
-     "SSP/PB", "529.982.247-25", "123456789", "", LocalDate.now(), "Nenhuma",
+     "SSP/PB", "529.982.247-25", "123456789", "", LocalDate.now(),
      true, true, createAddress(),
      new CreateGuardianDTO("Mãe", "8399999999", "MÃE", createAddress()),
      List.of(new CreateParentDTO("Pai", "123456", "529.982.247-25", "Autônomo", true, "PAI")),
-     Set.of(new CreateVaccineDTO("BCG")), createAnnualRegistry()
+     createAnnualRegistry()
    );
    CreateDocumentsDTO docsDTO = PatientCreator.createDocuments();
    PatientResponseDTO responseDTO = PatientCreator.createResponse();
@@ -208,11 +236,11 @@ public class PatientControllerTest {
    CreatePatientDTO patientDTO = new CreatePatientDTO(
      "João da Silva", "Brasileira", LocalDate.of(2010, 1, 1), "8399999999",
      "123456", "Cartório X", "10", "A", "123456", LocalDate.of(2015, 1, 1),
-     "SSP/PB", "529.982.247-25", "123456789", "12345", LocalDate.now(), "Nenhuma",
+     "SSP/PB", "529.982.247-25", "123456789", "12345", LocalDate.now(),
      true, true, createAddress(),
      new CreateGuardianDTO("Mãe", "8399999999", "MÃE", createAddress()),
      List.of(new CreateParentDTO("Pai", "123456", "529.982.247-25", "Autônomo", true, "PAI")),
-     Set.of(), createAnnualRegistry()
+     createAnnualRegistry(Set.of())
    );
    CreateDocumentsDTO docsDTO = PatientCreator.createDocuments();
    PatientResponseDTO responseDTO = PatientCreator.createResponse();
@@ -235,11 +263,11 @@ public class PatientControllerTest {
    CreatePatientDTO patientDTO = new CreatePatientDTO(
      "João da Silva", "Brasileira", LocalDate.of(2010, 1, 1), "8399999999",
      "123456", "Cartório X", "10", "A", "123456", LocalDate.of(2015, 1, 1),
-     "SSP/PB", "529.982.247-25", "123456789", "12345", LocalDate.now(), "Nenhuma",
+     "SSP/PB", "529.982.247-25", "123456789", "12345", LocalDate.now(),
      true, true, createAddress(),
      new CreateGuardianDTO("Mãe", "8399999999", "MÃE", createAddress()),
      List.of(new CreateParentDTO("Pai", "123456", "529.982.247-25", null, true, "PAI")),
-     Set.of(new CreateVaccineDTO("BCG")), createAnnualRegistry()
+     createAnnualRegistry()
    );
    CreateDocumentsDTO docsDTO = PatientCreator.createDocuments();
    PatientResponseDTO responseDTO = PatientCreator.createResponse();
@@ -267,6 +295,69 @@ public class PatientControllerTest {
    mockMvc.perform(multipart(BASE_URL).file(patientPart).file((MockMultipartFile) docsDTO.rg()).file((MockMultipartFile) docsDTO.cpf())
        .header("Authorization", AuthTestHelper.bearerToken()).with(csrf()).contentType(MediaType.MULTIPART_FORM_DATA))
      .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  @DisplayName("Deve rejeitar paciente que não seja aluno nem paciente")
+  void shouldRejectPatientWithoutPatientOrStudentRole() throws Exception {
+   CreatePatientDTO valid = createValidPatientRequest();
+   CreatePatientDTO invalid = new CreatePatientDTO(valid.fullName(), valid.nationality(), valid.birthDate(), valid.contact(),
+     valid.birthCertificateNumber(), valid.registryOffice(), valid.fls(), valid.book(), valid.rg(), valid.issueDate(),
+     valid.issuingAgency(), valid.cpf(), valid.cns(), valid.nis(), valid.registrationDate(), false, false,
+     valid.address(), valid.guardian(), valid.parents(), valid.annualRegistry());
+   CreateDocumentsDTO docs = PatientCreator.createDocuments();
+   MockMultipartFile patientPart = new MockMultipartFile("patient", "", MediaType.APPLICATION_JSON_VALUE, objectMapper.writeValueAsString(invalid).getBytes(StandardCharsets.UTF_8));
+
+   mockMvc.perform(multipart(BASE_URL).file(patientPart).file((MockMultipartFile) docs.rg()).file((MockMultipartFile) docs.cpf())
+       .file((MockMultipartFile) docs.proof_of_address()).file((MockMultipartFile) docs.birth_certificate())
+       .file((MockMultipartFile) docs.photo()).file((MockMultipartFile) docs.reports().getFirst())
+       .header("Authorization", AuthTestHelper.bearerToken()).with(csrf()).contentType(MediaType.MULTIPART_FORM_DATA))
+     .andExpect(status().isBadRequest())
+     .andExpect(jsonPath("$.fields[0].field").value("patientOrStudent"));
+  }
+
+  @Test
+  @DisplayName("Deve rejeitar cadastro sem transtornos")
+  void shouldRejectPatientWithoutDisorders() throws Exception {
+   CreatePatientDTO valid = createValidPatientRequest();
+   CreateAnnualRegistryDTO registry = valid.annualRegistry();
+   CreateAnnualRegistryDTO invalidRegistry = new CreateAnnualRegistryDTO(registry.bpc(), registry.diseases(), registry.allergies(),
+     registry.continuousMedication(), registry.familyIncome(), registry.year(), Set.of(), registry.serviceArea(), registry.vaccines());
+   CreatePatientDTO invalid = new CreatePatientDTO(valid.fullName(), valid.nationality(), valid.birthDate(), valid.contact(),
+     valid.birthCertificateNumber(), valid.registryOffice(), valid.fls(), valid.book(), valid.rg(), valid.issueDate(),
+     valid.issuingAgency(), valid.cpf(), valid.cns(), valid.nis(), valid.registrationDate(), valid.isStudent(), valid.isPatient(),
+     valid.address(), valid.guardian(), valid.parents(), invalidRegistry);
+   CreateDocumentsDTO docs = PatientCreator.createDocuments();
+   MockMultipartFile patientPart = new MockMultipartFile("patient", "", MediaType.APPLICATION_JSON_VALUE, objectMapper.writeValueAsString(invalid).getBytes(StandardCharsets.UTF_8));
+
+   mockMvc.perform(multipart(BASE_URL).file(patientPart).file((MockMultipartFile) docs.rg()).file((MockMultipartFile) docs.cpf())
+       .file((MockMultipartFile) docs.proof_of_address()).file((MockMultipartFile) docs.birth_certificate())
+       .file((MockMultipartFile) docs.photo()).file((MockMultipartFile) docs.reports().getFirst())
+       .header("Authorization", AuthTestHelper.bearerToken()).with(csrf()).contentType(MediaType.MULTIPART_FORM_DATA))
+     .andExpect(status().isBadRequest())
+     .andExpect(jsonPath("$.fields[0].field").value("annualRegistry.disorders"));
+  }
+
+  @Test
+  @DisplayName("Deve rejeitar cadastro sem tipos de atendimento")
+  void shouldRejectPatientWithoutServiceAreas() throws Exception {
+   CreatePatientDTO valid = createValidPatientRequest();
+   CreateAnnualRegistryDTO registry = valid.annualRegistry();
+   CreateAnnualRegistryDTO invalidRegistry = new CreateAnnualRegistryDTO(registry.bpc(), registry.diseases(), registry.allergies(),
+     registry.continuousMedication(), registry.familyIncome(), registry.year(), registry.disorders(), Set.of(), registry.vaccines());
+   CreatePatientDTO invalid = new CreatePatientDTO(valid.fullName(), valid.nationality(), valid.birthDate(), valid.contact(),
+     valid.birthCertificateNumber(), valid.registryOffice(), valid.fls(), valid.book(), valid.rg(), valid.issueDate(),
+     valid.issuingAgency(), valid.cpf(), valid.cns(), valid.nis(), valid.registrationDate(), valid.isStudent(), valid.isPatient(),
+     valid.address(), valid.guardian(), valid.parents(), invalidRegistry);
+   CreateDocumentsDTO docs = PatientCreator.createDocuments();
+   MockMultipartFile patientPart = new MockMultipartFile("patient", "", MediaType.APPLICATION_JSON_VALUE, objectMapper.writeValueAsString(invalid).getBytes(StandardCharsets.UTF_8));
+
+   mockMvc.perform(multipart(BASE_URL).file(patientPart).file((MockMultipartFile) docs.rg()).file((MockMultipartFile) docs.cpf())
+       .file((MockMultipartFile) docs.proof_of_address()).file((MockMultipartFile) docs.birth_certificate())
+       .file((MockMultipartFile) docs.photo()).file((MockMultipartFile) docs.reports().getFirst())
+       .header("Authorization", AuthTestHelper.bearerToken()).with(csrf()).contentType(MediaType.MULTIPART_FORM_DATA))
+     .andExpect(status().isBadRequest())
+     .andExpect(jsonPath("$.fields[0].field").value("annualRegistry.serviceArea"));
   }
 
   @Test
@@ -520,40 +611,17 @@ public class PatientControllerTest {
   }
 
   @Test
-  @DisplayName("Deve atualizar o paciente sem vacinas (lista vazia) com sucesso (200)")
-  void shouldUpdatePatientWithoutVaccinesSuccessfully() throws Exception {
-   UUID id = UUID.randomUUID();
-   var base = PatientCreator.createUpdatePayload();
-   var updateDTO = new UpdatePatientDTO(
-     base.fullName(), base.nationality(), base.birthDate(), base.contact(),
-     base.birthCertificateNumber(), base.registryOffice(), base.fls(), base.book(),
-     base.rg(), base.issueDate(), base.issuingAgency(), base.cpf(), base.cns(),
-     base.nis(), base.allergies(), base.isStudent(), base.isPatient(), base.address(),
-     base.guardian(), base.parents(), Set.of()
-   );
-   PatientResponseDTO responseDTO = PatientCreator.createResponse();
-
-   when(patientService.updatePatient(id, updateDTO)).thenReturn(responseDTO);
-
-   mockMvc.perform(put(BASE_URL + "/{id}", id).header("Authorization", AuthTestHelper.bearerToken())
-       .content(objectMapper.writeValueAsString(updateDTO)).contentType(MediaType.APPLICATION_JSON).with(csrf()))
-     .andExpect(status().isOk())
-     .andExpect(jsonPath("$.id").value(responseDTO.id().toString()));
-  }
-
-  @Test
   @DisplayName("Deve atualizar o paciente com parente sem profissão com sucesso (200)")
   void shouldUpdatePatientWithoutParentProfessionSuccessfully() throws Exception {
    UUID id = UUID.randomUUID();
    UpdatePatientDTO updateDTO = new UpdatePatientDTO(
      "João da Silva Editado", "Brasileira", LocalDate.of(2010, 1, 1), "8399999999",
      "123456", "Cartório Novo", "10", "A", "123456", LocalDate.of(2015, 1, 1),
-     "SSP/PB", "529.982.247-25", "123456789", "12345", "Nenhuma", true,
+     "SSP/PB", "529.982.247-25", "123456789", "12345", true,
      true,
      createAddress(),
      new UpdateGuardianDTO("Mãe", "8399999999", "MÃE", createAddress()),
-     List.of(new UpdateParentDTO("Pai", "123456", "529.982.247-25", null, true, "PAI")),
-     Set.of(new CreateVaccineDTO("BCG"))
+     List.of(new UpdateParentDTO("Pai", "123456", "529.982.247-25", null, true, "PAI"))
    );
    PatientResponseDTO responseDTO = PatientCreator.createResponse();
 
@@ -571,6 +639,23 @@ public class PatientControllerTest {
    mockMvc.perform(put(BASE_URL + "/{id}", UUID.randomUUID()).header("Authorization", AuthTestHelper.bearerToken())
        .content(objectMapper.writeValueAsString(PatientCreator.createInvalidUpdateRequest())).contentType(MediaType.APPLICATION_JSON).with(csrf()))
      .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  @DisplayName("Deve aceitar edição com isPatient ausente para preservar o valor atual")
+  void shouldAcceptUpdateWithMissingIsPatient() throws Exception {
+   UpdatePatientDTO valid = PatientCreator.createUpdatePayload();
+   UpdatePatientDTO request = new UpdatePatientDTO(valid.fullName(), valid.nationality(), valid.birthDate(), valid.contact(),
+     valid.birthCertificateNumber(), valid.registryOffice(), valid.fls(), valid.book(), valid.rg(), valid.issueDate(),
+     valid.issuingAgency(), valid.cpf(), valid.cns(), valid.nis(), false, null, valid.address(), valid.guardian(), valid.parents());
+   ObjectNode updateJson = objectMapper.valueToTree(request);
+   updateJson.remove("isPatient");
+   UUID id = UUID.randomUUID();
+   when(patientService.updatePatient(eq(id), any(UpdatePatientDTO.class))).thenReturn(PatientCreator.createResponse());
+
+   mockMvc.perform(put(BASE_URL + "/{id}", id).header("Authorization", AuthTestHelper.bearerToken())
+       .content(objectMapper.writeValueAsString(updateJson)).contentType(MediaType.APPLICATION_JSON).with(csrf()))
+     .andExpect(status().isOk());
   }
 
   @Test

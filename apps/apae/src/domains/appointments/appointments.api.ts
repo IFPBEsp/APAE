@@ -68,6 +68,47 @@ export async function getAppointments(
   return ensurePageFormat<AppointmentResponseDTO>(res);
 }
 
+export async function getAllAppointments(): Promise<Page<AppointmentResponseDTO>> {
+  const PAGE_SIZE = 100;
+  const content: AppointmentResponseDTO[] = [];
+  let totalElements: number | undefined;
+  let page = 0;
+
+  while (true) {
+    const res = await getAppointments(undefined, undefined, page, PAGE_SIZE);
+
+    if (page === 0 && typeof res.totalElements === "number") {
+      totalElements = res.totalElements;
+    }
+
+    const pageContent = res.content ?? [];
+    content.push(...pageContent);
+
+    if (
+      res.last === true ||
+      res.empty ||
+      pageContent.length === 0 ||
+      (typeof res.totalPages === "number" && page + 1 >= res.totalPages)
+    ) {
+      break;
+    }
+
+    page += 1;
+  }
+
+  return {
+    content,
+    totalElements: totalElements ?? content.length,
+    totalPages: 1,
+    size: content.length,
+    length: content.length,
+    number: 0,
+    first: true,
+    last: true,
+    empty: content.length === 0,
+  };
+}
+
 export async function getAppointmentById(
   id: UUID,
 ): Promise<AppointmentResponseDTO> {

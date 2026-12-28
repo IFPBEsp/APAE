@@ -11,6 +11,7 @@ import org.springframework.data.domain.Pageable;
 
 import br.org.apae.api.common.dto.appointment.request.appointment.CreateAppointmentDTO;
 import br.org.apae.api.common.dto.appointment.request.appointment.UpdateAppointmentDTO;
+import br.org.apae.api.common.dto.appointment.response.appointment.AppointmentCountsResponseDTO;
 import br.org.apae.api.common.dto.appointment.response.appointment.AppointmentResponseDTO;
 import br.org.apae.api.common.dto.appointment.response.appointment.GeneratedAppointmentResponseDTO;
 import br.org.apae.api.common.dto.appointment.response.appointment.TodayAppointmentsResponseDTO;
@@ -25,6 +26,8 @@ public interface AppointmentApplicationService {
   Page<AppointmentResponseDTO> findAllByDate(LocalDate date, Pageable pageable);
 
   Page<AppointmentResponseDTO> findAllByDateAndTime(LocalDate date, LocalTime time, Pageable pageable);
+
+  AppointmentCountsResponseDTO getCounts();
 
   AppointmentResponseDTO findById(UUID id);
 
